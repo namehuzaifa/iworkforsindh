@@ -19,6 +19,9 @@
                                     @endif
                                     <span
                                         class="tw-text-[#0BA02C] tw-text-[12px] tw-leading-[12px] tw-font-semibold tw-bg-[#E7F6EA] tw-px-2 tw-py-1 tw-rounded-[3px]">{{ $job->job_type ? $job->job_type->name : '' }}</span>
+                                    @if ($job->is_internship)
+                                        <span class="badge rounded-pill bg-primary-50 text-primary-500">{{ __('Internship') }}</span>
+                                    @endif
                                     <span class="tw-text-sm tw-text-[#767F8C]">
                                         {{ __('salary') }}:
                                         @if ($job->salary_mode == 'range')

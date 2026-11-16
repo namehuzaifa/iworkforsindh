@@ -273,6 +273,7 @@
                                         </div>
                                     </div>
                                     {{--End Max min age --}}
+                                    <x-forms.internship-checkbox />
                                 </div>
                             </div>
                             <div class="row">

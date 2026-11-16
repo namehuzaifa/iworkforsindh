@@ -18,7 +18,8 @@ class JobListService
     {
         $data = $this->getJobs($request);
 
-        if ($data['total_jobs'] == 0 || $data['total_jobs'] < 18) {
+        if (! in_array($request->input('is_internship'), [0, 1, '0', '1'], true)
+            && ($data['total_jobs'] == 0 || $data['total_jobs'] < 18)) {
 
             // Mix jobs (Careerjet + Indeed + App Jobs)
             $page = rand(1, 10000);
@@ -66,10 +67,15 @@ class JobListService
             $query = $this->filterJobs($request);
             $query->where('id', '<', $request->id);
 
-            $jobs = $query->take(18)->latest()->get();
+            $jobs = $query->take(18)->latest()->latest('id')->get();
 
             return $jobs;
         } else {
+            // External providers do not carry our internship classification.
+            if (in_array($request->input('is_internship'), [0, 1, '0', '1'], true)) {
+                return collect();
+            }
+
             // These helpers return a Collection when the provider answers and a
             // plain array when it does not, so normalise before counting —
             // `[]->count()` was a fatal error that surfaced as a 500.
@@ -102,11 +108,16 @@ class JobListService
         $page = rand(1, 10000);
         $per_page = null;
 
-        $careerjet_job_list = $this->getCareerjetJobsCategory($request, $per_page, $page, $slug);
-        $careerjet_jobs = $careerjet_jobs = $this->careerjetJobs($careerjet_job_list);
+        $careerjet_jobs = [];
+        $indeed_jobs = [];
 
-        $indeed_job_list = $this->getIndeedJobsCategory($request, $per_page, $page, $slug);
-        $indeed_jobs = $this->indeedJobs($indeed_job_list);
+        if (! in_array($request->input('is_internship'), [0, 1, '0', '1'], true)) {
+            $careerjet_job_list = $this->getCareerjetJobsCategory($request, $per_page, $page, $slug);
+            $careerjet_jobs = $this->careerjetJobs($careerjet_job_list);
+
+            $indeed_job_list = $this->getIndeedJobsCategory($request, $per_page, $page, $slug);
+            $indeed_jobs = $this->indeedJobs($indeed_job_list);
+        }
 
         if ($indeed_jobs && $careerjet_jobs) {
             $careerjet_indeed_jobs = $indeed_jobs->merge($careerjet_jobs);

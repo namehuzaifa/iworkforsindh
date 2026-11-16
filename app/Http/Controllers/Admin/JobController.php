@@ -450,6 +450,7 @@ class JobController extends Controller
                 'apply_url' => $job->apply_url,
                 'description' => $job->description,
                 'is_remote' => $job->is_remote,
+                'is_internship' => $job->is_internship,
 
                 // map deatils
                 'address' => $job->address,

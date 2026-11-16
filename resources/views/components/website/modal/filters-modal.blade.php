@@ -29,6 +29,8 @@
                     @endforeach
                 </div>
                 <hr class="tw-bg-[#E4E5E8] tw-m-0">
+                <x-website.job.internship-filter />
+                <hr class="tw-bg-[#E4E5E8] tw-m-0">
                 <div class="tw-p-5">
                     <h2 class="tw-text-sm tw-text-[#0A65CC] tw-mb-8 tw-font-medium">{{ __('salary') }}</h2>
                     <div>

@@ -29,7 +29,7 @@
 
                 <div class="tw-flex tw-gap-2 tw-items-center tw-py-4 tw-mb-6"
                     style="border-top: 1px solid #E4E5E8; border-bottom: 1px solid #E4E5E8;">
-                    @if (request('keyword') || Route::current()->parameter('category') || request('job_type') || is_string(request('price_min')) || is_string(request('price_max')) || request('is_remote') )
+                    @if (request('keyword') || Route::current()->parameter('category') || request('job_type') || is_string(request('price_min')) || is_string(request('price_max')) || request('is_remote') || in_array(request('is_internship'), [0, 1, '0', '1'], true) )
                     <h2 class="tw-text-sm tw-text-[#767F8C] tw-mb-0">{{ __('active_filter') }}:</h2>
                     @endif
                     <div class="tw-flex tw-gap-2 tw-flex-wrap">
@@ -71,6 +71,7 @@
                                 </span>
                             </span>
                         @endif
+                        <x-website.job.internship-active-filter />
                         @if (request('is_remote'))
                         <span
                             class="tw-py-1 tw-pl-3 tw-pr-[28px] tw-bg-[#E7F0FA] tw-text-sm tw-text-[#474C54] tw-relative tw-rounded-[30px]">{{ __('remote_job') }}

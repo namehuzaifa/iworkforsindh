@@ -66,6 +66,7 @@ class JobUpdateService
             'featured' => $featured,
             'highlight' => $highlight,
             'is_remote' => $request->is_remote ?? 0,
+            'is_internship' => $request->boolean('is_internship', $job->is_internship),
             'status' => $status,
         ]);
 

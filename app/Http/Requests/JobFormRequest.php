@@ -51,6 +51,7 @@ class JobFormRequest extends FormRequest
                 'featured' => 'nullable|numeric',
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
+                'is_internship' => 'sometimes|boolean',
             ];
         } elseif ($this->method() == 'POST') {
             return [
@@ -76,6 +77,7 @@ class JobFormRequest extends FormRequest
                 'featured' => 'nullable|numeric',
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
+                'is_internship' => 'sometimes|boolean',
                 'location' => Rule::requiredIf(! session('location')),
             ];
         }

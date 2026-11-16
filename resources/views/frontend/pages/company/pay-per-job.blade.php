@@ -236,6 +236,7 @@
                                             {{ $setting->job_deadline_expiration_limit }} {{ __('days') }}
                                         </div>
                                     </div>
+                                    <x-forms.internship-checkbox />
                                 </div>
 
                             </div>

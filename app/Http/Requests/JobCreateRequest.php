@@ -41,6 +41,7 @@ class JobCreateRequest extends FormRequest
             'description' => 'required|string|min:50',
             'featured' => 'nullable|numeric',
             'is_remote' => 'nullable|numeric',
+            'is_internship' => 'sometimes|boolean',
             'apply_on' => 'required',
             'location' => $this->method() == 'PUT' ? '' : Rule::requiredIf(! session('location')),
 

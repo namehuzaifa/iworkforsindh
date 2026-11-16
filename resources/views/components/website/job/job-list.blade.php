@@ -22,6 +22,9 @@
                             <span class="badge rounded-pill bg-primary-50 text-primary-500">
                                 {{ $job->job_type ? $job->job_type->name : '' }}
                             </span>
+                            @if ($job->is_internship)
+                                <span class="badge rounded-pill bg-primary-50 text-primary-500">{{ __('Internship') }}</span>
+                            @endif
                         </div>
                         <div class="body-font-4 text-gray-600 pt-2">
                             <span class="info-tools">

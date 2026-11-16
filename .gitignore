@@ -11,7 +11,10 @@
 .htaccess
 /.vscode
 .well-known
-/public/
+/public/*
+!/public/images/
+/public/images/*
+!/public/images/internship-programs.png
 /public/manifest.json
 /storage/
 /uploads/

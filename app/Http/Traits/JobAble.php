@@ -27,7 +27,7 @@ trait JobAble
 {
     protected function getJobs($request)
     {
-        $filteredJobs = $this->filterJobs($request)->latest();
+        $filteredJobs = $this->filterJobs($request)->latest()->latest('id');
         $featured_jobs = $this->filterJobs($request)->latest()->where('featured', 1)->deadlineActive()
             ->take(18)->get();
         $jobs = $filteredJobs->paginate(18)->withQueryString();
@@ -225,6 +225,8 @@ trait JobAble
             $query->where('is_remote', 1);
         }
 
+        $query->filterInternship($request->input('is_internship'));
+
         // Job type filter
         if ($request->has('job_type') && $request->job_type != null) {
             $job_type_id = JobTypeTranslation::where('name', $request->job_type)->value('job_type_id');
@@ -406,6 +408,8 @@ trait JobAble
         if ($request->has('is_remote') && $request->is_remote != null) {
             $query->where('is_remote', 1);
         }
+
+        $query->filterInternship($request->input('is_internship'));
 
         // Job type filter
         if ($request->has('job_type') && $request->job_type != null) {

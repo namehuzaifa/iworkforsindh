@@ -554,6 +554,7 @@
                                                 </span>
                                             @enderror
                                         </div>
+                                        <x-forms.internship-checkbox :job="$job" />
                                     </div>
                                 </div>
                             </div>

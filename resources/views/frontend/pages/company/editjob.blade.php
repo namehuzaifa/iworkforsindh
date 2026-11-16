@@ -268,6 +268,7 @@
                                         </div>
                                     </div>
                                     {{--End Max min age --}}
+                                    <x-forms.internship-checkbox :job="$job" />
                                 </div>
 
                             </div>

@@ -190,6 +190,8 @@
         </div>
     </section>
     
+    @include('frontend.partials.internship-programs', ['headingId' => 'internship-programs-title'])
+
      {{-- Coming soon section --}}
     <section class="coming-soon-section tw-relative tw-overflow-hidden">
       
@@ -1821,6 +1823,7 @@
         }
         }
     </style>
+    @include('frontend.partials.internship-programs-styles')
 @endsection
 
 @section('script')
@@ -2392,6 +2395,7 @@
                 
                 <!-- Footer -->
             </div>
+            @include('frontend.partials.internship-programs', ['headingId' => 'mobile-internship-programs-title'])
             <footer class="footer mt-auto">
                 <div class="col-12 text-center custom-footer">
                     All Rights Reserved By <b>Sindh Information Department</b>

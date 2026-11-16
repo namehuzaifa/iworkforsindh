@@ -59,6 +59,7 @@ class JobCreateService
             'featured_until' => $featured_days,
             'highlight_until' => $highlight_days,
             'is_remote' => $request->is_remote ?? 0,
+            'is_internship' => $request->boolean('is_internship'),
         ]);
 
         // Benefits insert

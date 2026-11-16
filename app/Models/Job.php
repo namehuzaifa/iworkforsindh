@@ -19,6 +19,7 @@ class Job extends Model
     protected $appends = ['days_remaining', 'deadline_active', 'can_apply', 'full_address'];
 
     protected $casts = [
+        'is_internship' => 'boolean',
         'bookmarked' => 'boolean',
         'applied' => 'boolean',
         'can_apply' => 'boolean',
@@ -156,6 +157,18 @@ class Job extends Model
     public function getDeadlineActiveAttribute()
     {
         return Carbon::parse($this->deadline)->format('Y-m-d') >= Carbon::now()->toDateString();
+    }
+
+    /**
+     * An omitted or empty filter includes both regular jobs and internships.
+     */
+    public function scopeFilterInternship($query, $value)
+    {
+        if (in_array($value, [0, 1, '0', '1'], true)) {
+            $query->where('is_internship', (int) $value);
+        }
+
+        return $query;
     }
 
     /**

@@ -590,6 +590,7 @@
                                                 </span>
                                             @enderror
                                         </div>
+                                        <x-forms.internship-checkbox />
                                     </div>
                                 </div>
                             </div>
