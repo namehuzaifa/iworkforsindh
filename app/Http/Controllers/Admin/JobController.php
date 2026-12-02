@@ -151,6 +151,15 @@ class JobController extends Controller
             Job::whereIn('id', $request->job_ids)
                 ->update(['status' => $request->status]);
 
+            // The bulk update skips model events, so queue the job alert
+            // pushes here. Jobs that were already live are skipped by the
+            // push itself (push_sent_at is set).
+            if ($request->status === 'active') {
+                foreach ($request->job_ids as $jobId) {
+                    \App\Services\Push\JobAlertPushService::queue((int) $jobId);
+                }
+            }
+
             flashSuccess(__('job_status_changed'));
             return back();
 

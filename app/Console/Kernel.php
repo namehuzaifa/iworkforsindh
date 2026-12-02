@@ -30,6 +30,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('jobs:updatestatus')
             ->dailyAt('13:00')->runInBackground();
         $schedule->command('update:exchange-rates')->daily();
+        // Safety net for job alert pushes that were missed or failed.
+        $schedule->command('jobs:push-alerts')->everyFiveMinutes()->withoutOverlapping();
+        // "Last day to apply" for bookmarked jobs, before the 13:00 UTC expiry run.
+        $schedule->command('jobs:last-day-alerts')->dailyAt('09:00')->timezone('Asia/Karachi')->withoutOverlapping();
     }
 
     /**

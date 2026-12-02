@@ -194,6 +194,14 @@
                                     {{ __('Job Sources') }}
                                 </x-admin.sidebar-list>
 
+                                <!-- ======= app push notifications ======== -->
+                                @if (userCan('setting.update'))
+                                    <x-admin.sidebar-list :linkActive="Request::is('admin/push-notification*') ? true : false"
+                                        route="push-notification.index" path="push-notification.index" plus_icon="" icon="fas fa-bell">
+                                        {{ __('Push Notifications') }}
+                                    </x-admin.sidebar-list>
+                                @endif
+
                                 <!-- ======= skills ======== -->
                                 @if (userCan('skills.view'))
                                     <x-admin.sidebar-list :linkActive="request()->routeIs('skill.*') ? true : false" route="skill.index" path="skill.index"

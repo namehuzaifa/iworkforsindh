@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Str;
+
+/**
+ * Maps a job's free-text location to the district ids the mobile app
+ * subscribes to (config/job_districts.php).
+ */
+class DistrictTopics
+{
+    /**
+     * @return string[] district ids, e.g. ['karachi']
+     */
+    public static function forJob($job): array
+    {
+        $text = ' '.self::norm(implode(' ', array_filter([
+            $job->district,
+            $job->place,
+            $job->locality,
+            $job->exact_location,
+        ]))).' ';
+
+        $ids = [];
+
+        foreach (config('job_districts', []) as $id => $names) {
+            foreach ($names as $name) {
+                if (str_contains($text, ' '.self::norm($name).' ')) {
+                    $ids[] = $id;
+                    break;
+                }
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Display name for a district id, e.g. "tando_allahyar" => "Tando Allahyar".
+     */
+    public static function label(string $id): string
+    {
+        return config("job_districts.$id.0") ?? Str::title(str_replace('_', ' ', $id));
+    }
+
+    private static function norm(?string $s): string
+    {
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', strtolower(Str::ascii((string) $s))));
+    }
+}

@@ -126,49 +126,4 @@ class CloudMessageController extends Controller
         }
 
     }
-
-    public function sendNotificationAllUsers(Request $request)
-    {
-
-        $request->validate([
-            'title' => 'required',
-            'body' => 'required',
-        ]);
-
-        $deviceTokens = DeviceToken::pluck('device_token')->all();
-
-        if (empty($deviceTokens)) {
-            return response()->json([
-                'data' => [
-                    'message' => 'Not device token found',
-                ],
-            ]);
-        }
-
-        $notification = Notification::fromArray([
-            'title' => $request->title,
-            'body' => $request->body,
-        ]);
-
-        $topic = 'topic-A';
-        $message = CloudMessage::withTarget('topic', $topic)->withNotification($notification);
-
-        try {
-            $response = $this->messaging->sendMulticast($message, $deviceTokens);
-
-            return response()->json([
-                'data' => [
-                    'response' => $response,
-                ],
-            ], 200);
-
-        } catch (Exception $e) {
-            return response()->json([
-                'data' => [
-                    'message' => $e->getMessage(),
-                ],
-            ], 500);
-
-        }
-    }
 }

@@ -42,6 +42,7 @@ use App\Http\Controllers\Admin\CounselorController;
 use App\Http\Controllers\Admin\CounselingCategoryController;
 use App\Http\Controllers\Admin\JobPostingReportController;
 use App\Http\Controllers\Admin\JobSourceController;
+use App\Http\Controllers\Admin\PushBroadcastController;
 use App\Http\Controllers\Admin\TeamMemberController;
 use App\Http\Controllers\SearchCountryController;
 use App\Http\Controllers\StateController;
@@ -129,6 +130,12 @@ Route::prefix('admin')->group(function () {
             Route::put('/{teamMember}', 'update')->name('update');
             Route::get('/{teamMember}/toggle', 'toggle')->name('toggle');
             Route::delete('/{teamMember}', 'destroy')->name('destroy');
+        });
+
+        // Push notifications to app users who have alerts on
+        Route::controller(PushBroadcastController::class)->prefix('push-notification')->name('push-notification.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
         });
 
         Route::controller(JobPostingReportController::class)->prefix('job-posting-report')->name('job-posting-report.')->group(function () {

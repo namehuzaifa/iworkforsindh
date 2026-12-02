@@ -230,5 +230,21 @@ return [
                 'guzzle_middlewares' => [],
             ],
         ],
+
+        /*
+         * The iwork4sindh mobile app's own Firebase project, used only for job
+         * alert pushes (see config/job_push.php). It is kept apart from the
+         * "app" project above so login keeps working against that project.
+         *
+         * The key file is a secret: it lives in storage/ (outside git) and is
+         * copied onto each server by hand.
+         */
+        'iwork4sindh' => [
+            'credentials' => env('FIREBASE_PUSH_CREDENTIALS', 'storage/app/firebase/service-account.json'),
+            'cache_store' => env('FIREBASE_CACHE_STORE', 'file'),
+            'http_client_options' => [
+                'timeout' => 15,
+            ],
+        ],
     ],
 ];

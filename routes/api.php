@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CandidateJobsController;
 use App\Http\Controllers\Api\CloudMessageController;
+use App\Http\Controllers\Api\FollowCompanyController;
+use App\Http\Controllers\Api\PushTopicController;
 use App\Http\Controllers\Api\SkilledLabourController;
 use App\Http\Controllers\CoursesController;
 use App\Http\Controllers\Api\CompanyController;
@@ -128,12 +130,21 @@ Route::middleware('auth:sanctum')->group(function () {
     //send notification to auth user
     Route::post('/send-notification', [CloudMessageController::class, 'sendNotification']);
 
-    //send notification to all users
-    Route::post('/send-notification-all-users', [CloudMessageController::class, 'sendNotificationAllUsers']);
+    // "send-notification-all-users" was removed: it let any signed-in user push
+    // to every stored device. Broadcasts go through Admin > Push Notifications.
 });
 
 //store device token for anonymous user
 Route::post('/store-token-anonymous-user', [CloudMessageController::class, 'storeTokenAnonymous'])->name('store.token.anonymous.user');
+
+// FCM topics the app subscribes to while Job alerts is on (guest or signed in)
+Route::get('/push/topics', [PushTopicController::class, 'index']);
+
+// Candidates following companies (followers get a push when it posts a job)
+Route::middleware('auth:sanctum')->prefix('candidate')->group(function () {
+    Route::get('/followed-companies', [FollowCompanyController::class, 'index']);
+    Route::post('/companies/{company}/follow', [FollowCompanyController::class, 'toggle']);
+});
 
 //  Candidate Apis
 Route::middleware('auth:sanctum')->prefix('candidate')->group(function () {

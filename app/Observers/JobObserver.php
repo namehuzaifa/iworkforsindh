@@ -8,6 +8,7 @@ use App\Models\JobPostingLog;
 use App\Models\JobSource;
 use App\Models\TeamMember;
 use App\Services\Admin\Job\DuplicateJobService;
+use App\Services\Push\JobAlertPushService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
@@ -138,6 +139,27 @@ class JobObserver
         } catch (\Throwable $e) {
             // Tracking must never be able to stop a job from being posted.
             Log::error('Job posting log failed for job '.$job->id.': '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Queue the mobile job alert push when a job goes live: created as
+     * active, or switched to active from pending/expired. Editing a job that
+     * is already live does not push again, and the push itself only goes out
+     * while jobs.push_sent_at is empty.
+     */
+    public function saved(Job $job): void
+    {
+        try {
+            $wentLive = $job->status === 'active'
+                && ($job->wasRecentlyCreated || $job->wasChanged('status'));
+
+            if ($wentLive && ! $job->push_sent_at && ! $job->waiting_for_edit_approval) {
+                JobAlertPushService::queue($job->id);
+            }
+        } catch (\Throwable $e) {
+            // A push must never be able to stop a job being saved.
+            Log::error('Queueing job alert push failed for job '.$job->id.': '.$e->getMessage());
         }
     }
 
