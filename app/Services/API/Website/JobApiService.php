@@ -157,7 +157,9 @@ class JobApiService
 
         $paginate = $request->has('paginate') ? $request->paginate : 12;
 
-        return $query->latest()->paginate($paginate)->withQueryString()->onEachSide(0)->through(function ($data) {
+        // id last, so jobs posted in the same second keep one order and a
+        // job never shows on two pages or on none
+        return $query->latest()->orderByDesc('id')->paginate($paginate)->withQueryString()->onEachSide(0)->through(function ($data) {
             $salary = $data->salary_mode == 'range' ? currencyAmountShort($data->min_salary).' - '.currencyAmountShort($data->max_salary).' '.currentCurrencyCode() : $data->custom_salary;
 
             return [

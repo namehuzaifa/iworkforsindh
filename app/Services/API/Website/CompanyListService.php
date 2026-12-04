@@ -92,7 +92,16 @@ class CompanyListService
 
         $paginate = $request->has('paginate') ? $request->paginate : 12;
 
-        return $query->latest('activejobs')
+        if ($request->input('sort') === 'activejobs') {
+            // Most active jobs first, replacing the date order above
+            $query->reorder()->orderByDesc('activejobs');
+        } else {
+            $query->latest('activejobs');
+        }
+
+        // id last, so companies with equal values keep one order and a
+        // company never shows on two pages or on none
+        return $query->orderByDesc('id')
             ->paginate($paginate)
             ->withQueryString()
             ->through(function ($data) {
