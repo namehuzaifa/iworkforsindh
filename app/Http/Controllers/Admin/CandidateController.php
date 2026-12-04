@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\AccountDeletionService;
 use App\Export\CandidateExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CandidateRequest;
@@ -696,22 +697,8 @@ class CandidateController extends Controller {
         try {
             abort_if(! userCan('candidate.delete'), 403);
 
-            $user = User::FindOrFail($candidate->user_id);
-            CandidateCvView::query()
-                ->where('candidate_id', $candidate->id)
-                ->delete();
-            $user->delete();
-
-            if (file_exists($candidate->cv)) {
-                unlink($candidate->cv);
-            }
-
-            if (file_exists($candidate->photo)) {
-                if ($candidate->photo != 'backend/image/default.png') {
-                    unlink($candidate->photo);
-                }
-            }
-            $candidate->delete();
+            // the same deletion as the user's own "Close account" (files included)
+            (new AccountDeletionService)->delete(User::findOrFail($candidate->user_id));
 
             flashSuccess(__('candidate_deleted_successfully'));
 

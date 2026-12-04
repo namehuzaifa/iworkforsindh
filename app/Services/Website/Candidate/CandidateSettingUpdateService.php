@@ -2,6 +2,7 @@
 
 namespace App\Services\Website\Candidate;
 
+use App\Services\AccountDeletionService;
 use App\Mail\SendEmailUpdateVerification;
 use App\Models\Candidate;
 use App\Models\ContactInfo;
@@ -415,13 +416,7 @@ class CandidateSettingUpdateService
      */
     public function accountDelete($user)
     {
-        DB::table('candidate_cv_views')->whereIn('candidate_id', function ($query) use ($user) {
-            $query->select('id')
-                ->from('candidates')
-                ->where('user_id', $user->id);
-        })->delete();
-        Candidate::where('user_id', $user->id)->delete();
-        $user->delete();
+        (new AccountDeletionService)->delete($user);
 
         return true;
     }

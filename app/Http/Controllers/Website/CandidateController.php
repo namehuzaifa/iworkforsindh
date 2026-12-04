@@ -20,6 +20,7 @@ use App\Models\Skill;
 use App\Services\Website\Candidate\CandidateSettingUpdateService;
 use App\Services\Website\Candidate\DashboardService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class CandidateController extends Controller
@@ -261,6 +262,10 @@ class CandidateController extends Controller
         try {
             (new CandidateSettingUpdateService)->update($request);
 
+            if ($request->type == 'account-delete') {
+                return $this->afterAccountDeleted($request);
+            }
+
             return back();
         } catch (ValidationException $e) {
             // Let Laravel redirect back with the errors bound to their fields.
@@ -272,6 +277,20 @@ class CandidateController extends Controller
 
             return back();
         }
+    }
+
+    /**
+     * The account is gone: sign out and go to the home page.
+     */
+    private function afterAccountDeleted(Request $request)
+    {
+        Auth::guard('user')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        flashSuccess(__('Your account and its data have been deleted.'));
+
+        return redirect()->route('website.home');
     }
 
     /**

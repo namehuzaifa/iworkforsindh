@@ -80,6 +80,8 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::get('/faq', 'faq')->name('faq');
     Route::get('/terms-condition', 'termsCondition')->name('termsCondition');
     Route::get('/privacy-policy', 'privacyPolicy')->name('privacyPolicy');
+    // public, no login: how to delete an account (linked from Google Play)
+    Route::view('/delete-account', 'frontend.pages.delete-account')->name('deleteAccount');
     Route::get('/refund-policy', 'refundPolicy')->name('refundPolicy');
     Route::get('/coming-soon', 'comingSoon')->name('comingsoon');
     Route::get('/careerjet/jobs', 'careerjetJobs')->name('careerjet.job');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\AccountDeletionService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CompanyCreateFormRequest;
 use App\Http\Requests\CompanyUpdateFormRequest;
@@ -170,15 +171,8 @@ class CompanyController extends Controller
 
             $company = Company::findOrFail($id);
 
-            // company image delete
-            deleteFile($company->logo);
-            deleteFile($company->banner);
-            deleteFile($company->user->image);
-
-            // company cv view items delete
-            $company->cv_views()->delete();
-            $company->user->delete();
-            $company->delete();
+            // the same deletion as the user's own "Close account" (files included)
+            (new AccountDeletionService)->delete($company->user);
 
             flashSuccess(__('company_deleted_successfully'));
 

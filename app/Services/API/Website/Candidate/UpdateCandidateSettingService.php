@@ -2,6 +2,7 @@
 
 namespace App\Services\API\Website\Candidate;
 
+use App\Services\AccountDeletionService;
 use App\Models\CandidateLanguage;
 use App\Models\ContactInfo;
 use App\Models\Profession;
@@ -405,10 +406,17 @@ class UpdateCandidateSettingService
             }
 
             if (Hash::check($request->current_password, $user->password)) {
-                tap($user, function ($user) {
-                    $user->tokens()->delete();
-                    $user->delete();
-                });
+                $deletion = new AccountDeletionService;
+
+                // riders / skilled labour data: never deleted
+                if (! $deletion->canDelete($user)) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => AccountDeletionService::BLOCKED,
+                    ], 403);
+                }
+
+                $deletion->delete($user);
 
                 return $this->respondWithSuccess([
                     'message' => 'Account Deleted Successful!',

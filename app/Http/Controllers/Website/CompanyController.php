@@ -685,6 +685,16 @@ class CompanyController extends Controller
         try {
             (new CompanySettingUpdateService)->update($request);
 
+            if ($request->type == 'account-delete') {
+                // the account is gone: sign out and go to the home page
+                Auth::guard('user')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                flashSuccess(__('Your account and its data have been deleted.'));
+
+                return redirect()->route('website.home');
+            }
+
             flashSuccess(__('profile_updated'));
 
             return back();

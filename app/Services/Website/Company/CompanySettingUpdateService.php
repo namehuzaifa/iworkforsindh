@@ -2,6 +2,7 @@
 
 namespace App\Services\Website\Company;
 
+use App\Services\AccountDeletionService;
 use App\Mail\SendEmailUpdateVerification;
 use App\Models\Company;
 use App\Models\ContactInfo;
@@ -70,8 +71,8 @@ class CompanySettingUpdateService
         }
 
         if ($request->type == 'account-delete') {
+            // the controller signs the user out and redirects
             $this->accountDelete($user);
-            flashSuccess(__('profile_updated'));
 
             return back();
         }
@@ -377,46 +378,7 @@ class CompanySettingUpdateService
      */
     public function accountDelete($user)
     {
-
-        DB::table('jobs')->whereIn('company_id', function ($query) use ($user) {
-            $query->select('id')
-                ->from('companies')
-                ->where('user_id', $user->id);
-        })->delete();
-
-        DB::table('company_bookmark_categories')->whereIn('company_id', function ($query) use ($user) {
-            $query->select('id')
-                ->from('companies')
-                ->where('user_id', $user->id);
-        })->delete();
-
-        DB::table('bookmark_company')->whereIn('company_id', function ($query) use ($user) {
-            $query->select('id')
-                ->from('companies')
-                ->where('user_id', $user->id);
-        })->delete();
-
-        DB::table('company_questions')->whereIn('company_id', function ($query) use ($user) {
-            $query->select('id')
-                ->from('companies')
-                ->where('user_id', $user->id);
-        })->delete();
-
-        DB::table('candidate_cv_views')->whereIn('company_id', function ($query) use ($user) {
-            $query->select('id')
-                ->from('companies')
-                ->where('user_id', $user->id);
-        })->delete();
-
-        DB::table('bookmark_candidate_company')->whereIn('company_id', function ($query) use ($user) {
-            $query->select('id')
-                ->from('companies')
-                ->where('user_id', $user->id);
-        })->delete();
-
-        Company::where('user_id', $user->id)->delete();
-
-        $user->delete();
+        (new AccountDeletionService)->delete($user);
 
         return true;
     }
