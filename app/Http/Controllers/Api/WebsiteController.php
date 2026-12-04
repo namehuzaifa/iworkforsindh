@@ -409,4 +409,31 @@ class WebsiteController extends Controller
         }
 
     }
+
+    /**
+     * Mark one of the signed-in user's notifications as read. Marking one
+     * that is already read is fine; someone else's id is not found.
+     */
+    public function markNotificationRead(string $id): JsonResponse
+    {
+        $notification = auth('sanctum')->user()->notifications()->whereKey($id)->first();
+
+        if (! $notification) {
+            return response()->json(['status' => false, 'message' => 'Notification not found'], 404);
+        }
+
+        $notification->markAsRead();
+
+        return response()->json(['status' => true]);
+    }
+
+    /**
+     * Mark all of the signed-in user's unread notifications as read.
+     */
+    public function markAllNotificationsRead(): JsonResponse
+    {
+        auth('sanctum')->user()->unreadNotifications()->update(['read_at' => now()]);
+
+        return response()->json(['status' => true]);
+    }
 }

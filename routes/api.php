@@ -122,6 +122,8 @@ Route::controller(AuthController::class)->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::controller(WebsiteController::class)->group(function () {
         Route::get('/notifications', 'getAllNotification');
+        Route::post('/notifications/read-all', 'markAllNotificationsRead');
+        Route::post('/notifications/{id}/read', 'markNotificationRead');
     });
 
     //store device token for auth user

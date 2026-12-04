@@ -20,7 +20,7 @@ class JobPageService
     public function execute($request)
     {
         if (auth()->user()) {
-            $query = Job::with('company.user', 'category', 'job_type:id,name')
+            $query = Job::with('company.user', 'category', 'job_type:id')
                 ->withCount([
                     'bookmarkJobs', 'appliedJobs',
                     'bookmarkJobs as bookmarked' => function ($q) {
@@ -32,7 +32,7 @@ class JobPageService
                 ->active()->withoutEdited();
         } else {
 
-            $query = Job::with('company.user', 'category', 'job_type:id,name')
+            $query = Job::with('company.user', 'category', 'job_type:id')
                 ->withCount([
                     'bookmarkJobs', 'appliedJobs',
                     'bookmarkJobs as bookmarked' => function ($q) {
@@ -162,6 +162,9 @@ class JobPageService
             $job_type_id = JobType::where('name', $request->job_type)->value('id');
             $query->where('job_type_id', $job_type_id);
         }
+
+        // Internship filter: 1 = internships only, 0 = regular only, absent = both.
+        $query->filterInternship($request->input('is_internship'));
 
         return JobListResource::collection($query->latest()->paginate(12)->withQueryString());
     }

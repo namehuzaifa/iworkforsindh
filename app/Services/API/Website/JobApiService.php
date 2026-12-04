@@ -168,6 +168,10 @@ class JobApiService
             $query->where('job_type_id', $job_type_id);
         }
 
+        // Internship filter, same as the website's /jobs?is_internship=1:
+        // 1 = internships only, 0 = regular jobs only, absent = both.
+        $query->filterInternship($request->input('is_internship'));
+
         $paginate = $request->has('paginate') ? $request->paginate : 12;
 
         return $query->latest()->paginate($paginate)->withQueryString()->onEachSide(0)->through(function ($data) {
@@ -193,6 +197,7 @@ class JobApiService
                 'address' => $data->address,
                 'is_featured' => $data->featured,
                 'is_highlighted' => $data->highlight,
+                'is_internship' => (bool) $data->is_internship,
                 'deadline' => $data->deadline,
                 'salary' => $salary,
                 'salary_mode' => $data->salary_mode,
