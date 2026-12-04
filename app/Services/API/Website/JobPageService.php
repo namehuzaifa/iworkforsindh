@@ -4,11 +4,9 @@ namespace App\Services\API\Website;
 
 use App\Http\Resources\Job\JobListResource;
 use App\Http\Traits\Jobable;
-use App\Models\Education;
-use App\Models\Experience;
 use App\Models\Job;
-use App\Models\JobType;
 use App\Models\Setting;
+use App\Support\JobAttributeFilter;
 use App\Models\TagTranslation;
 use Illuminate\Support\Str;
 use Modules\Location\Entities\Country;
@@ -140,27 +138,12 @@ class JobPageService
             }
         }
 
-        // Experience filter
-        if ($request->has('experience') && $request->experience != null) {
-            $experience_id = Experience::where('name', $request->experience)->value('id');
-            $query->where('experience_id', $experience_id);
-        }
-
-        // Education filter
-        if ($request->has('education') && $request->education != null) {
-            $education_id = Education::where('name', $request->education)->value('id');
-            $query->where('education_id', $education_id);
-        }
+        // Job type, education and experience: an id or a name each
+        JobAttributeFilter::apply($query, $request);
 
         // Work type filter
         if ($request->has('is_remote') && $request->is_remote != null) {
             $query->where('is_remote', 1);
-        }
-
-        // Job type filter
-        if ($request->has('job_type') && $request->job_type != null) {
-            $job_type_id = JobType::where('name', $request->job_type)->value('id');
-            $query->where('job_type_id', $job_type_id);
         }
 
         // Internship filter: 1 = internships only, 0 = regular only, absent = both.
