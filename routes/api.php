@@ -58,7 +58,8 @@ Route::controller(WebsiteController::class)->group(function () {
     Route::get('/terms-condition', 'termsCondition');
     Route::get('/privacy-policy', 'privacyPolicy');
     Route::get('/refund-policy', 'refundPolicy');
-    Route::post('/contact', 'contact');
+    // Contact form; it emails every admin, so it is rate limited (see RouteServiceProvider)
+    Route::post('/contact', 'contact')->middleware('throttle:contact');
     Route::get('/page-list', 'pageList');
 
    

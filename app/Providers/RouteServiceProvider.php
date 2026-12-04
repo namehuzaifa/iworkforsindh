@@ -60,5 +60,15 @@ class RouteServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by(optional($request->user())->id ?: $request->ip());
         });
+
+        // POST /api/contact emails every admin: 10 messages per 10 minutes per IP
+        RateLimiter::for('contact', function (Request $request) {
+            return Limit::perMinutes(10, 10)->by($request->ip())->response(function (Request $request, array $headers) {
+                return response()->json([
+                    'status' => false,
+                    'message' => __('Too many messages. Please try again in a few minutes.'),
+                ], 429, $headers);
+            });
+        });
     }
 }

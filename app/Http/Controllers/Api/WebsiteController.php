@@ -353,12 +353,9 @@ class WebsiteController extends Controller
         ]);
     }
 
-    public function contact(Request $request)
+    public function contact(Request $request): JsonResponse
     {
-        return $this->respondWithSuccess([
-            'data' => (new ContactService)->execute($request),
-        ]);
-
+        return (new ContactService)->execute($request);
     }
 
     public function comment(Post $post, Request $request)

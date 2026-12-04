@@ -3,60 +3,67 @@
 namespace App\Services\API\Website;
 
 use App\Models\Admin;
-use F9Web\ApiResponseHelpers;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Modules\Contact\Notifications\ContactNotification;
 
+/**
+ * POST /api/contact: the website's contact form for the app. Same fields and
+ * rules as the form; the message is emailed to every admin, as the form does.
+ * The website's reCAPTCHA can't be shown in the app, so the route is rate
+ * limited instead.
+ */
 class ContactService
 {
-    use ApiResponseHelpers;
-
-    public function execute($request)
+    public function execute($request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
-            'name' => 'required|min:3',
-            'email' => 'required',
-            'subject' => 'required|min:5',
-            'message' => 'required|min:10',
-            'g-recaptcha-response' => config('captcha.active') ? 'required|captcha' : '',
-        ], [
-            'g-recaptcha-response.required' => 'Please verify that you are not a robot.',
-            'g-recaptcha-response.captcha' => 'Captcha error! try again later or contact site admin.',
+            'name' => 'required|string|min:3|max:255',
+            'email' => 'required|email|max:255',
+            'subject' => 'required|string|min:5|max:255',
+            'message' => 'required|string|min:10|max:5000',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(
-                ['errors' => $validator->messages()],
-                422
-            );
+            return response()->json([
+                'status' => false,
+                'message' => $validator->errors()->first(),
+                'errors' => $validator->errors(),
+            ], 422);
         }
 
-        // to form creator first step
-        if (checkMailConfig()) {
+        if (! checkMailConfig()) {
+            return response()->json([
+                'status' => false,
+                'message' => __('Messages cannot be sent right now. Please try again later.'),
+            ], 503);
+        }
 
-            $name = $request->name;
-            $email = $request->email;
-            $subject = $request->subject;
-            $message = $request->message;
+        $contact = [
+            'name' => $request->input('name'),
+            'email' => $request->input('email'),
+            'subject' => $request->input('subject'),
+            'message' => $request->input('message'),
+            'token' => Str::random(12),
+        ];
 
-            $contact = [
-                'name' => $name,
-                'email' => $email,
-                'subject' => $subject,
-                'message' => $message,
-                'token' => Str::random(12),
-            ];
-
+        try {
             Admin::all()->each(function ($admin) use ($contact) {
                 $admin->notify(new ContactNotification($contact));
             });
+        } catch (\Throwable $e) {
+            report($e);
 
-            return $this->respondOk(__('your_contact_mail_has_been_sent'));
+            return response()->json([
+                'status' => false,
+                'message' => __('Messages cannot be sent right now. Please try again later.'),
+            ], 500);
         }
 
-        return $this->respondOk(__('your_contact_mail_has_been_sent'));
-        // return $this->respondError('Please set mail config to send message.');
-
+        return response()->json([
+            'status' => true,
+            'message' => __('your_contact_mail_has_been_sent'),
+        ]);
     }
 }
