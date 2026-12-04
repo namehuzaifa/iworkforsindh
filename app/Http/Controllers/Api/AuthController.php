@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthController extends Controller
 {
@@ -171,6 +172,22 @@ class AuthController extends Controller
         ], 422);
 
         // return $this->respondError('Registration Failed');
+    }
+
+    /**
+     * Log out of the app: revoke the access token this request was made
+     * with, so it stops working on the server too. Other devices stay
+     * signed in. A browser session on the site has no token to revoke.
+     */
+    public function logout(Request $request)
+    {
+        $token = $request->user()->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        return response()->json(['status' => true]);
     }
 
     public function profile()
