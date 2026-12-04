@@ -81,10 +81,6 @@ $max_salary = $job->max_salary ? currencyConversion($job->max_salary, $currency)
 @endsection
 
 @section('main')
-@php
-$lat = $job->lat;
-$long = $job->long;
-@endphp
 <div class="breadcrumbs breadcrumbs-height">
     <div class="container">
         <div class="breadcrumb-menu">
@@ -620,24 +616,6 @@ $long = $job->long;
                 @endif
                 @endif
                 <!-- google adsense area end -->
-                <div class="border border-2 border-primary-50 rt-rounded-12 rt-mb-24 lg:max-536">
-                    <div class="body-font-1 ft-wt-5 custom-p">
-                        {{ __('location') }} <br>
-                        <p class="body-font-3">{{ $job->exact_location ? $job->exact_location : $job->full_address }}
-                        </p>
-                    </div>
-                    <div>
-                        @php
-                        $map = $setting->default_map;
-                        @endphp
-
-                        @if ($map == 'google-map')
-                        <div class="map mymap" id="google-map"></div>
-                        @else
-                        <div id="leaflet-map"></div>
-                        @endif
-                    </div>
-                </div>
             </div>
         </div>
     </div>
@@ -741,9 +719,6 @@ $long = $job->long;
 @endsection
 
 @section('css')
-<!-- >=>Leaflet Map<=< -->
-<x-map.leaflet.map_links />
-@include('map::links')
 
 <style>
     .post-main-title2 h1 {
@@ -752,10 +727,6 @@ $long = $job->long;
 
     .max-311 {
         min-width: 70% !important;
-    }
-
-    .mymap {
-        border-radius: 0 0 12px 12px;
     }
 
     .custom-p {
@@ -774,11 +745,6 @@ $long = $job->long;
         top: 0;
         z-index: 998 !important;
         margin-bottom: 0 !important;
-    }
-
-    .leaflet-container {
-        position: relative;
-        z-index: 900 !important;
     }
 
     /* Sticky Job Details Title Heading End */
@@ -807,77 +773,6 @@ $long = $job->long;
             alert('Copyied to clipboard')
         }
 </script>
-{{-- Leaflet --}}
-<x-map.leaflet.map_scripts />
-<script>
-    var oldlat = {!! $lat ? $lat : $setting->default_lat !!};
-        var oldlng = {!! $long ? $long : $setting->default_long !!};
-
-        // Map preview
-        var element = document.getElementById('leaflet-map');
-
-        // Height has to be set. You can do this in CSS too.
-        element.style = 'height:300px;';
-
-        // Create Leaflet map on map element.
-        var leaflet_map = L.map(element);
-
-        // Add OSM tile layer to the Leaflet map.
-        L.tileLayer('http://{s}.tile.osm.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(leaflet_map);
-
-        // Target's GPS coordinates.
-        var target = L.latLng(oldlat, oldlng);
-
-        // Set map's center to target with zoom 14.
-        const zoom = 7;
-        leaflet_map.setView(target, zoom);
-
-        // Place a marker on the same location.
-        L.marker(target).addTo(leaflet_map);
-</script>
-
-<!-- ================ google map ============== -->
-@if ($map == 'google-map')
-<script>
-    function initMap() {
-                var token = "{{ $setting->google_map_key }}";
-
-                const map = new google.maps.Map(document.getElementById("google-map"), {
-                    zoom: 7,
-                    center: {
-                        lat: oldlat,
-                        lng: oldlng
-                    },
-                });
-
-                const image =
-                    "https://gisgeography.com/wp-content/uploads/2018/01/map-marker-3-116x200.png";
-                const beachMarker = new google.maps.Marker({
-
-                    draggable: false,
-                    position: {
-                        lat: oldlat,
-                        lng: oldlng
-                    },
-                    map,
-                    // icon: image
-                });
-            }
-            window.initMap = initMap;
-</script>
-<script>
-    @php
-                $link1 = 'https://maps.googleapis.com/maps/api/js?key=';
-                $link2 = $setting->google_map_key;
-                $Link3 = '&callback=initMap&libraries=places,geometry';
-                $scr = $link1 . $link2 . $Link3;
-            @endphp;
-</script>
-<script src="{{ $scr }}" async defer></script>
-@endif
-<!-- ================ google map ============== -->
 
 <!-- for resume modal -->
 <x-website.candidate.add-resume-modal-script />

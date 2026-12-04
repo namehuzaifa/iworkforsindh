@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\JobLocation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -52,6 +53,8 @@ class JobFormRequest extends FormRequest
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
                 'is_internship' => 'sometimes|boolean',
+                // Empty keeps the job's current location.
+                'job_city' => ['nullable', Rule::in(JobLocation::ids())],
             ];
         } elseif ($this->method() == 'POST') {
             return [
@@ -78,8 +81,32 @@ class JobFormRequest extends FormRequest
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
                 'is_internship' => 'sometimes|boolean',
-                'location' => Rule::requiredIf(! session('location')),
+                'job_city' => ['required', Rule::in(JobLocation::ids())],
             ];
+        }
+    }
+
+    public function attributes()
+    {
+        return [
+            'job_city' => __('city'),
+        ];
+    }
+
+    /**
+     * The job services save session('location') onto the job (updateMap),
+     * so the chosen city goes there. With no city (edit, keep current
+     * location) anything left in the session is dropped so the job's
+     * location stays as it is.
+     */
+    protected function passedValidation()
+    {
+        $location = JobLocation::forCity($this->input('job_city'));
+
+        if ($location) {
+            session()->put('location', $location);
+        } else {
+            session()->forget('location');
         }
     }
 }

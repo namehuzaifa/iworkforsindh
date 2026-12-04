@@ -277,90 +277,31 @@
                                 </div>
                             </div>
                             <div class="row">
-                                @if (config('templatecookie.map_show'))
-                                    <div class="col-12 rt-mb-15">
-                                        @php
-                                            $map = $setting->default_map;
-                                        @endphp
-                                        <div class="location-wrapper">
-                                            <div class="row">
-                                                <div class="col-12">
-                                                    <h2>
-                                                        {{ __('location') }} <span class="text-danger">*</span>
-                                                        <small class="h6">
-                                                            ({{ __('click_to_add_a_pointer') }})
-                                                        </small>
-                                                    </h2>
-                                                </div>
-                                                <div class="col-md-12 col-sm-12 rt-mb-24">
-                                                    <x-website.map.map-warning />
-
-                                                    <div id="google-map-div"
-                                                        class="{{ $map == 'google-map' ? '' : 'd-none' }}">
-                                                        <input id="searchInput" class="mapClass" type="text"
-                                                            placeholder="{{ __('enter_location') }}">
-                                                        <div class="map mymap" id="google-map"></div>
-                                                    </div>
-                                                    <div class="{{ $map == 'leaflet' ? '' : 'd-none' }}">
-                                                        <input type="text" autocomplete="off" id="leaflet_search"
-                                                            placeholder="{{ __('enter_city_name') }}"
-                                                            class="full-width" />
-                                                        <br>
-                                                        <div id="leaflet-map"></div>
-                                                    </div>
-                                                    @error('location')
-                                                        <span class="ml-3 text-md text-danger">{{ $message }}</span>
-                                                    @enderror
-                                                </div>
-                                                <div class="col-12 mt-4 custom-checkbox-wrap">
-                                                    <label class="main tw-text-sm"
-                                                        for="remoteWork">{{ __('fully_remote_position') }}-<span
-                                                            class="tw-font-medium">{{ __('worldwide') }}</span>
-                                                        <input type="checkbox" name="is_remote" id="remoteWork"
-                                                            value="1" {{ old('is_remote') ? 'checked' : '' }}>
-                                                        <span class="custom-checkbox"></span>
-                                                    </label>
+                                <div class="col-12 rt-mb-15">
+                                    <div class="location-wrapper">
+                                        <div class="row">
+                                            <div class="col-12">
+                                                <h2>
+                                                    <label for="job_city" class="mb-0">{{ __('location') }}</label> <span class="text-danger">*</span>
+                                                </h2>
+                                            </div>
+                                            <div class="col-md-6 col-sm-12 rt-mb-24">
+                                                <x-forms.job-city-select />
+                                            </div>
+                                            <div class="col-12 mt-4 custom-checkbox-wrap">
+                                                <label class="main tw-text-sm"
+                                                    for="remoteWork">{{ __('fully_remote_position') }}-<span
+                                                        class="tw-font-medium">{{ __('worldwide') }}</span>
                                                     <input type="checkbox" name="is_remote" id="remoteWork"
                                                         value="1" {{ old('is_remote') ? 'checked' : '' }}>
-                                                </div>
-
-                                                <div class="col-12 mt-4">
-                                                    @php
-                                                        $session_location = session()->get('location');
-                                                        $session_country = $session_location && array_key_exists('country', $session_location) ? $session_location['country'] : '-';
-                                                        $session_exact_location = $session_location && array_key_exists('exact_location', $session_location) ? $session_location['exact_location'] : '-';
-                                                    @endphp
-                                                    <div class="card-footer row mt-4 border-0">
-                                                        <span>
-                                                            <img src="{{ asset('frontend/assets/images/loader.gif') }}"
-                                                                alt="loading" width="50px" height="50px"
-                                                                class="loader_position d-none">
-                                                        </span>
-                                                        <div class="location_secion">
-                                                            {{ __('country') }}: <span
-                                                                class="location_country">{{ $session_country }}</span>
-                                                            </br>
-                                                            {{ __('full_address') }}: <span
-                                                                class="location_full_address">{{ $session_exact_location }}</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-
+                                                    <span class="custom-checkbox"></span>
+                                                </label>
+                                                <input type="checkbox" name="is_remote" id="remoteWork"
+                                                    value="1" {{ old('is_remote') ? 'checked' : '' }}>
                                             </div>
                                         </div>
                                     </div>
-                                @else
-                                    <x-forms.label name="location" :required="true" class="tw-text-sm tw-mb-2" />
-                                    <div class="card-body pt-0">
-                                        <div>
-                                            @livewire('country-state-city', ['row' => true])
-                                            @error('location')
-                                                <span class="ml-3 text-md text-danger">{{ $message }}</span>
-                                            @enderror
-                                        </div>
-                                    </div>
-                                @endif
+                                </div>
                             </div>
                             <div class="post-job-item rt-mb-32 tw-w-full tw-overflow-hidden">
                                 <h4 class="f-size-18 ft-wt-5 rt-mb-20 lh-1">{{ __('benefits') }}</h4>
@@ -630,9 +571,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/locales/bootstrap-datepicker.ar.min.js
     "></script>
     @endif --}}
-        <x-map.leaflet.map_links />
-        <x-map.leaflet.autocomplete_links />
-        @include('map::links')
         <style>
             .ck-editor__editable_inline {
                 min-height: 300px;
@@ -817,7 +755,6 @@
             <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/locales/bootstrap-datepicker.ar.min.js
                                                 "></script>
         @endif
-        @include('map::set-leafletmap')
         <script>
             var max_days = '{{ $setting->job_deadline_expiration_limit }}'
 
@@ -836,7 +773,6 @@
                 }
             );
         </script>
-        @include('map::set-googlemap')
 
 
         <script>

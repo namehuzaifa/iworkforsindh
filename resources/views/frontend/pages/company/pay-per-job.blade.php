@@ -242,43 +242,15 @@
                             </div>
                             <div class="row">
                                 <div class="col-12 rt-mb-15">
-                                    @php
-                                        $map = $setting->default_map;
-                                    @endphp
                                     <div class="location-wrapper">
                                         <div class="row">
                                             <div class="col-12">
                                                 <h2>
-                                                    {{ __('location') }} <span class="text-danger">*</span>
-                                                    <small class="h6">
-                                                        ({{ __('click_to_add_a_pointer') }})
-                                                    </small>
+                                                    <label for="job_city" class="mb-0">{{ __('location') }}</label> <span class="text-danger">*</span>
                                                 </h2>
                                             </div>
-                                            <div class="col-md-12 col-sm-12 rt-mb-24">
-                                                <x-website.map.map-warning />
-
-                                                <div id="google-map-div"
-                                                    class="{{ $map == 'google-map' ? '' : 'd-none' }}">
-                                                    <input id="searchInput" class="mapClass" type="text"
-                                                        placeholder="{{ __('enter_location') }}">
-                                                    <div class="map mymap" id="google-map"></div>
-                                                </div>
-                                                <div id="google-map-div"
-                                                    class="{{ $map == 'google-map' ? '' : 'd-none' }}">
-                                                    <input id="searchInput" class="mapClass" type="text"
-                                                        placeholder="{{ __('enter_location') }}">
-                                                    <div class="map mymap" id="google-map"></div>
-                                                </div>
-                                                <div class="{{ $map == 'leaflet' ? '' : 'd-none' }}">
-                                                    <input type="text" autocomplete="off" id="leaflet_search"
-                                                        placeholder="{{ __('enter_city_name') }}" class="full-width" />
-                                                    <br>
-                                                    <div id="leaflet-map"></div>
-                                                </div>
-                                                @error('location')
-                                                    <span class="ml-3 text-md text-danger">{{ $message }}</span>
-                                                @enderror
+                                            <div class="col-md-6 col-sm-12 rt-mb-24">
+                                                <x-forms.job-city-select />
                                             </div>
                                             <div class="col-12 mt-4 custom-checkbox-wrap">
                                                 <label class="main tw-text-sm"
@@ -587,9 +559,6 @@
 
 @section('css')
     <link rel="stylesheet" href="{{ asset('frontend') }}/assets/css/bootstrap-datepicker.min.css">
-    <x-map.leaflet.map_links />
-    <x-map.leaflet.autocomplete_links />
-    @include('map::links')
     <style>
         .ck-editor__editable_inline {
             min-height: 300px;
@@ -753,7 +722,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-datepicker/1.9.0/locales/bootstrap-datepicker.ar.min.js
     "></script>
     @endif --}}
-    @include('map::set-leafletmap')
     <script>
         var max_days = '{{ $setting->job_deadline_expiration_limit }}'
 
@@ -770,7 +738,6 @@
             }
         );
     </script>
-    @include('map::set-googlemap')
 
 
     <script>
