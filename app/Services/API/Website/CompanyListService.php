@@ -3,8 +3,10 @@
 namespace App\Services\API\Website;
 
 use App\Models\Company;
-use App\Models\IndustryType;
+use App\Models\IndustryTypeTranslation;
+use App\Models\OrganizationTypeTranslation;
 use App\Models\Setting;
+use App\Support\JobAttributeFilter;
 use F9Web\ApiResponseHelpers;
 use Modules\Location\Entities\Country;
 
@@ -18,7 +20,7 @@ class CompanyListService
             return $this->respondError(__('unauthorized_access'));
         }
 
-        $query = Company::with('user', 'user.contactInfo')->withCount([
+        $query = Company::with('user', 'user.contactInfo', 'industry.translations', 'organization.translations')->withCount([
             'jobs as activejobs' => function ($q) {
                 $q->where('status', 'active');
 
@@ -54,26 +56,29 @@ class CompanyListService
             });
         }
 
-        // location search
-        if ($request->has('lat') && $request->has('long') && $request->lat != null && $request->long != null) {
-            $ids = $this->company_location_filter($request->lat, $request->long);
-            $query->whereIn('id', $ids)->orWhere('country', $request->location ? $request->location : '');
-        }
+        // location: a place name and/or a point (see applyLocation)
+        $this->applyLocation($query, $request);
 
-        // industry_type
-        if ($request->has('industry_type') && $request->industry_type !== null) {
-            $industry_type_id = IndustryType::where('name', $request->industry_type)->value('id');
-            $query->where('industry_type_id', $industry_type_id);
-        }
+        // industry_type / organization_type: the id (as /api/industry-types and
+        // /api/organization-types list it) or the name, like the job filters.
+        // A value that matches nothing returns no companies.
+        foreach ([
+            'industry_type' => ['industry_type_id', IndustryTypeTranslation::class],
+            'organization_type' => ['organization_type_id', OrganizationTypeTranslation::class],
+        ] as $param => [$column, $translation]) {
+            $value = $request->input($param);
 
-        // organization_type
-        if ($request->has('organization_type') && $request->organization_type !== null) {
+            if ($value === null || $value === '') {
+                continue;
+            }
 
-            $organization_type = $request->organization_type;
+            $id = JobAttributeFilter::resolveId($translation, $column, $value);
 
-            $query->whereHas('organization', function ($q) use ($organization_type) {
-                $q->where('name', $organization_type);
-            });
+            if ($id === null) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where($column, $id);
+            }
         }
         // sortBy search
         if ($request->has('sortBy') && $request->sortBy) {
@@ -84,10 +89,6 @@ class CompanyListService
             }
         } else {
             $query->latest();
-        }
-
-        if ($request->filled('location')) {
-            $query->where('country', $request->location);
         }
 
         $paginate = $request->has('paginate') ? $request->paginate : 12;
@@ -112,32 +113,60 @@ class CompanyListService
                     'country' => $data->country,
                     'logo_url' => $data->logo_url,
                     'activejobs' => $data->activejobs,
+                    'industry_type' => $data->industry ? ['id' => $data->industry->id, 'name' => $data->industry->name] : null,
+                    'organization_type' => $data->organization ? ['id' => $data->organization->id, 'name' => $data->organization->name] : null,
                 ];
             });
     }
 
-    public function company_location_filter($latitude, $longitude)
+    /**
+     * location: a place name such as Karachi, Hyderabad or Sindh, matched
+     * (case-insensitive, part of the text) against the company's map address:
+     * district, place, region, exact_location and country.
+     * lat + long: companies within 50 km of that point.
+     * With both, a company matching either is returned.
+     */
+    private function applyLocation($query, $request): void
     {
-        $distance = 50;
+        $name = trim((string) $request->input('location', ''));
+        $point = is_numeric($request->input('lat')) && is_numeric($request->input('long'));
 
-        $haversine = '(
-                    6371 * acos(
-                        cos(radians('.$latitude.'))
-                        * cos(radians(`lat`))
-                        * cos(radians(`long`) - radians('.$longitude.'))
-                        + sin(radians('.$latitude.')) * sin(radians(`lat`))
-                    )
-                )';
-
-        $data = Company::select('id')->selectRaw("$haversine AS distance")
-            ->having('distance', '<=', $distance)->get();
-
-        $ids = [];
-
-        foreach ($data as $id) {
-            array_push($ids, $id->id);
+        if ($name === '' && ! $point) {
+            return;
         }
 
-        return $ids;
+        $query->where(function ($q) use ($name, $point, $request) {
+            if ($name !== '') {
+                $like = '%'.addcslashes($name, '%_\\').'%';
+
+                $q->where(function ($q) use ($like) {
+                    foreach (['district', 'place', 'region', 'exact_location', 'country'] as $column) {
+                        $q->orWhere($column, 'LIKE', $like);
+                    }
+                });
+            }
+
+            if ($point) {
+                $q->orWhereIn('id', $this->company_location_filter((float) $request->input('lat'), (float) $request->input('long')));
+            }
+        });
+    }
+
+    /** Ids of companies within 50 km of the point. */
+    public function company_location_filter(float $latitude, float $longitude): array
+    {
+        // LEAST(1, ..): rounding can push the cosine just above 1 for a company
+        // at the exact point, and acos() of that is NULL
+        $haversine = '(6371 * acos(LEAST(1,
+            cos(radians(?)) * cos(radians(`lat`)) * cos(radians(`long`) - radians(?))
+            + sin(radians(?)) * sin(radians(`lat`))
+        )))';
+
+        return Company::query()
+            ->whereNotNull('lat')
+            ->whereNotNull('long')
+            ->whereRaw("$haversine <= ?", [$latitude, $longitude, $latitude, 50])
+            ->pluck('id')
+            ->all();
     }
 }

@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Education;
 use App\Models\Experience;
+use App\Models\IndustryType;
 use App\Models\JobCategory;
 use App\Models\JobRole;
 use App\Models\JobType;
+use App\Models\OrganizationType;
 use App\Models\Profession;
 use App\Models\Tag;
 use F9Web\ApiResponseHelpers;
@@ -176,6 +178,31 @@ class AttributeController extends Controller
         return $this->respondWithSuccess([
             'data' => $educations,
         ]);
+    }
+
+    /** For the industry_type filter of GET /api/companies (id or name). */
+    public function industry_types()
+    {
+        return $this->respondWithSuccess([
+            'data' => $this->idAndName(IndustryType::with('translations')->get()),
+        ]);
+    }
+
+    /** For the organization_type filter of GET /api/companies (id or name). */
+    public function organization_types()
+    {
+        return $this->respondWithSuccess([
+            'data' => $this->idAndName(OrganizationType::with('translations')->get()),
+        ]);
+    }
+
+    /** [{id, name}], sorted by name like the website's filter lists. */
+    private function idAndName($items)
+    {
+        return $items
+            ->map(fn ($item) => ['id' => $item->id, 'name' => $item->name])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     public function job_types()

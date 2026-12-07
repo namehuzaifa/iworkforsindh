@@ -103,6 +103,9 @@ Route::controller(AttributeController::class)->group(function () {
     Route::get('/experiences', 'experiences');
     Route::get('/educations', 'educations');
     Route::get('/job-types', 'job_types');
+    // options for the industry_type / organization_type filters of /api/companies
+    Route::get('/industry-types', 'industry_types');
+    Route::get('/organization-types', 'organization_types');
     Route::get('/popular-tags', 'popular_tags');
     Route::get('/professions', 'professions');
     Route::get('/current-session', 'currentSession');
