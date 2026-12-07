@@ -8,6 +8,7 @@ use App\Http\Resources\Counseling\CounselingSessionResource;
 use App\Models\CounselingBooking;
 use App\Models\CounselingCategory;
 use App\Models\CounselingSession;
+use Carbon\Carbon;
 use F9Web\ApiResponseHelpers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Validator;
 class CounselingController extends Controller
 {
     use ApiResponseHelpers;
+
+    /** Counsellors enter their times in Pakistan time. */
+    private const TIMEZONE = 'Asia/Karachi';
 
     // ─────────────────────────────────────────────────────────────────
     // PUBLIC ENDPOINTS (no auth required)
@@ -114,22 +118,50 @@ class CounselingController extends Controller
             ], 422);
         }
 
-        if (! $session->is_active) {
-            return $this->respondWithSuccess([
-                'slots'   => [],
-                'message' => 'Session is not active.',
-            ]);
-        }
-
-        $slots = $session->getSlotsForDate($request->date);
+        $date = Carbon::parse($request->date)->toDateString();
 
         return $this->respondWithSuccess([
             'data' => [
                 'session_id' => $session->id,
-                'date'       => $request->date,
-                'slots'      => $slots,
+                'date'       => $date,
+                // an inactive session has no times (same shape, so the app can parse it)
+                'slots'      => $session->is_active ? $this->slotsFor($session, $date) : [],
             ],
         ]);
+    }
+
+    /**
+     * The session's 30-minute times on a date, each with is_booked (someone
+     * already booked it; as on the website it can still be booked) and
+     * is_past (today's times that have started, Pakistan time).
+     */
+    private function slotsFor(CounselingSession $session, string $date): array
+    {
+        $now = now(self::TIMEZONE);
+
+        return array_map(function ($slot) use ($date, $now) {
+            $slot['is_past'] = Carbon::parse($date.' '.$slot['start_time'], self::TIMEZONE)->lte($now);
+
+            return $slot;
+        }, $session->getSlotsForDate($date));
+    }
+
+    /**
+     * Null when start/end is one of the session's times on that date and has
+     * not started; otherwise the error to return.
+     */
+    private function slotError(CounselingSession $session, string $date, string $start, string $end): ?JsonResponse
+    {
+        foreach ($this->slotsFor($session, $date) as $slot) {
+            if ($slot['start_time'] === $start && $slot['end_time'] === $end && ! $slot['is_past']) {
+                return null;
+            }
+        }
+
+        return response()->json([
+            'status'  => false,
+            'message' => 'This time is not available. Please choose one of the session\'s free times.',
+        ], 422);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -178,10 +210,16 @@ class CounselingController extends Controller
             ], 403);
         }
 
+        $date = Carbon::parse($request->date)->toDateString();
+
+        if ($error = $this->slotError($session, $date, $request->start_time, $request->end_time)) {
+            return $error;
+        }
+
         // Check duplicate booking: same session, same candidate, same date
         $duplicateBooking = CounselingBooking::where('counseling_session_id', $request->session_id)
             ->where('candidate_id', $candidate->id)
-            ->where('booking_date', $request->date)
+            ->where('booking_date', $date)
             ->whereIn('status', ['pending', 'confirmed'])
             ->exists();
 
@@ -192,25 +230,14 @@ class CounselingController extends Controller
             ], 422);
         }
 
-        // Check if slot is taken by someone else
-        $slotTaken = CounselingBooking::where('counseling_session_id', $request->session_id)
-            ->where('booking_date', $request->date)
-            ->where('start_time', $request->start_time)
-            ->whereIn('status', ['pending', 'confirmed'])
-            ->exists();
-
-        if ($slotTaken) {
-            return response()->json([
-                'status'  => false,
-                'message' => 'This slot is already booked. Please choose another time.',
-            ], 422);
-        }
+        // As on the website, a time another candidate booked can still be
+        // booked (one Zoom meeting per session); is_booked only informs.
 
         try {
             $booking = CounselingBooking::create([
                 'counseling_session_id' => $request->session_id,
                 'candidate_id'          => $candidate->id,
-                'booking_date'          => $request->date,
+                'booking_date'          => $date,
                 'start_time'            => $request->start_time,
                 'end_time'              => $request->end_time,
                 'status'                => 'confirmed',
@@ -312,10 +339,17 @@ class CounselingController extends Controller
             ], 422);
         }
 
-        // Check if new slot is taken by someone else (exclude current booking)
+        $date = Carbon::parse($request->date)->toDateString();
+
+        if ($error = $this->slotError($session, $date, $request->start_time, $request->end_time)) {
+            return $error;
+        }
+
+        // Check if new slot is taken by someone else (exclude current booking);
+        // the website's reschedule checks this too
         $slotTaken = CounselingBooking::where('counseling_session_id', $session->id)
             ->where('id', '!=', $booking->id)
-            ->where('booking_date', $request->date)
+            ->where('booking_date', $date)
             ->where('start_time', $request->start_time)
             ->whereIn('status', ['pending', 'confirmed'])
             ->exists();
@@ -329,7 +363,7 @@ class CounselingController extends Controller
 
         try {
             $booking->update([
-                'booking_date' => $request->date,
+                'booking_date' => $date,
                 'start_time'   => $request->start_time,
                 'end_time'     => $request->end_time,
                 'notes'        => $request->notes ?? $booking->notes,

@@ -16,6 +16,8 @@ class CounselingBookingResource extends JsonResource
     {
         $session  = $this->counselingSession;
         $counselor = $session ? $session->counselor : null;
+        // Zoom details only while the booking is active (not cancelled/completed)
+        $active = in_array($this->status, ['pending', 'confirmed']);
 
         return [
             'id'           => $this->id,
@@ -31,10 +33,9 @@ class CounselingBookingResource extends JsonResource
                 'title'       => $session->title,
                 'description' => $session->description,
                 'fee'         => (float) $session->fee,
-                // Zoom info — relevant once booking is confirmed
-                'zoom_link'       => $session->zoom_link,
-                'zoom_meeting_id' => $session->zoom_meeting_id,
-                'zoom_passcode'   => $session->zoom_passcode,
+                'zoom_link'       => $active ? $session->zoom_link : null,
+                'zoom_meeting_id' => $active ? $session->zoom_meeting_id : null,
+                'zoom_passcode'   => $active ? $session->zoom_passcode : null,
             ] : null,
 
             // Counselor info

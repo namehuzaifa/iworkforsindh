@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Counseling;
 
+use App\Models\CounselingBooking;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class CounselingSessionResource extends JsonResource
@@ -24,10 +25,12 @@ class CounselingSessionResource extends JsonResource
             'fee'         => (float) $this->fee,
             'is_active'   => $this->is_active,
 
-            // Zoom info (only for booked candidates — ya hamesha bhej do, app side decide kare)
-            'zoom_link'       => $this->zoom_link,
-            'zoom_meeting_id' => $this->zoom_meeting_id,
-            'zoom_passcode'   => $this->zoom_passcode,
+            // Zoom info: only for the signed-in candidate with an active
+            // booking of this session (the website shows it only in their
+            // bookings); null for everyone else, as these routes are public
+            'zoom_link'       => $this->viewerHasBooking($request) ? $this->zoom_link : null,
+            'zoom_meeting_id' => $this->viewerHasBooking($request) ? $this->zoom_meeting_id : null,
+            'zoom_passcode'   => $this->viewerHasBooking($request) ? $this->zoom_passcode : null,
 
             // Category
             'category' => $this->whenLoaded('counselingCategory', function () {
@@ -80,5 +83,29 @@ class CounselingSessionResource extends JsonResource
             'created_at' => $this->created_at ? $this->created_at->toDateTimeString() : null,
             'updated_at' => $this->updated_at ? $this->updated_at->toDateTimeString() : null,
         ];
+    }
+
+    /**
+     * Whether the request's signed-in candidate (optional Bearer token) has a
+     * pending or confirmed booking of this session. Looked up once per request.
+     */
+    private function viewerHasBooking($request): bool
+    {
+        $ids = $request->attributes->get('counseling_booked_session_ids');
+
+        if ($ids === null) {
+            $candidate = auth('sanctum')->user()?->candidate;
+
+            $ids = $candidate
+                ? CounselingBooking::where('candidate_id', $candidate->id)
+                    ->whereIn('status', ['pending', 'confirmed'])
+                    ->pluck('counseling_session_id')
+                    ->all()
+                : [];
+
+            $request->attributes->set('counseling_booked_session_ids', $ids);
+        }
+
+        return in_array($this->id, $ids);
     }
 }
