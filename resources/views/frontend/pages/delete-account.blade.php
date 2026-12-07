@@ -118,7 +118,7 @@
                             </li>
                             <li>
                                 Skilled labour registrations, including the worker's details, CNIC and photos. These are
-                                not deleted, and accounts used to register skilled labour cannot be deleted.
+                                not deleted.
                             </li>
                         </ul>
 
