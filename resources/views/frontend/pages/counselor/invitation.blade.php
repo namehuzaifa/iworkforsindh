@@ -4,6 +4,16 @@
 
 @section('title', 'Set up your counselor account')
 
+@section('css')
+    <style>
+        .inv-photo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0;
+            border: 1px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; cursor: pointer; }
+        .inv-photo input { display: none !important; }
+        .inv-photo img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #fff; flex-shrink: 0; }
+        .inv-photo span { font-size: 14px; color: #475569; word-break: break-all; }
+    </style>
+@endsection
+
 @section('main')
     <div class="container tw-py-10">
         <div class="row justify-content-center">
@@ -97,10 +107,15 @@
                             </div>
                             <div class="col-md-6 tw-mb-3">
                                 <label class="tw-font-medium tw-text-sm tw-mb-1" for="photo">Photo</label>
-                                <input type="file" id="photo" name="photo" accept="image/*"
-                                    class="form-control @error('photo') is-invalid @enderror">
+                                {{-- the theme stretches every file input over its nearest positioned
+                                     parent (for its drop boxes), so the input is hidden and this box opens it --}}
+                                <label class="inv-photo" for="photo">
+                                    <input type="file" id="photo" name="photo" accept="image/*">
+                                    <img id="photoPreview" src="{{ asset('backend/image/default.png') }}" alt="">
+                                    <span id="photoName">Click to choose a photo</span>
+                                </label>
                                 <small class="text-gray-500">Optional. Max 2 MB.</small>
-                                @error('photo') <span class="invalid-feedback">{{ $message }}</span> @enderror
+                                @error('photo') <span class="text-danger d-block">{{ $message }}</span> @enderror
                             </div>
                         </div>
 
@@ -127,6 +142,15 @@
                 input.attr('type', 'password');
             }
         }
+
+        // show the chosen photo in the box
+        document.getElementById('photo').addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            document.getElementById('photoName').textContent = file ? file.name : 'Click to choose a photo';
+            if (file) {
+                document.getElementById('photoPreview').src = URL.createObjectURL(file);
+            }
+        });
 
         // no double submit
         document.getElementById('setupForm').addEventListener('submit', function () {
