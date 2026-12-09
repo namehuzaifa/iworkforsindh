@@ -49,6 +49,15 @@ class JobListService
             $query->where('status', $request->filter_by);
         }
 
+        // posted_by: a team member's id, or "none" for jobs without one
+        // (the "Posted By" column shows a dash for those)
+        $postedBy = (string) $request->posted_by;
+        if ($postedBy === 'none') {
+            $query->whereDoesntHave('postingLog.teamMember');
+        } elseif (ctype_digit($postedBy)) {
+            $query->whereHas('postingLog', fn ($q) => $q->where('team_member_id', (int) $postedBy));
+        }
+
         // postingLog is eager loaded so the "posted by" column does not fire a
         // query per row; it stays null for companies without job tracking.
         $jobs = $query->withoutEdited()

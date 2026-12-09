@@ -124,6 +124,21 @@
                                 </option>
                             </select>
                         </div>
+                        <div class="col-xl-2 col-lg-4 col-md-6 col-12">
+                            <label>{{ __('Posted By') }}</label>
+                            <select name="posted_by" class="form-control select2bs4">
+                                <option value="">{{ __('all') }}</option>
+                                @foreach ($team_members as $member)
+                                    <option {{ (string) request('posted_by') === (string) $member->id ? 'selected' : '' }}
+                                        value="{{ $member->id }}">
+                                        {{ $member->name }}{{ $member->is_active ? '' : ' ('.__('inactive').')' }}
+                                    </option>
+                                @endforeach
+                                <option {{ request('posted_by') === 'none' ? 'selected' : '' }} value="none">
+                                    {{ __('No team member') }} (-)
+                                </option>
+                            </select>
+                        </div>
                     </div>
                 </form>
                 <div class="card-body table-responsive p-0 m-0">

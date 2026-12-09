@@ -19,6 +19,7 @@ use App\Models\JobType;
 use App\Models\SalaryType;
 use App\Models\Skill;
 use App\Models\Tag;
+use App\Models\TeamMember;
 use App\Notifications\JobApprovalNotification;
 use App\Notifications\Website\Candidate\RelatedJobNotification;
 use App\Services\Admin\Job\DuplicateJobService;
@@ -57,6 +58,8 @@ class JobController extends Controller
             $job_types = JobType::all();
             $companies = Company::with('user:id,name')->get(['id', 'user_id']);
             $edited_jobs = Job::edited()->count();
+            // "Posted by" filter: team members who have posted jobs
+            $team_members = TeamMember::whereHas('postingLogs')->orderBy('name')->get(['id', 'name', 'is_active']);
 
             return view('backend.Job.index', [
                 'jobs' => $jobs,
@@ -65,6 +68,7 @@ class JobController extends Controller
                 'job_types' => $job_types,
                 'companies' => $companies,
                 'edited_jobs' => $edited_jobs,
+                'team_members' => $team_members,
             ]);
         } catch (\Exception $e) {
             flashError('An error occurred: '.$e->getMessage());
