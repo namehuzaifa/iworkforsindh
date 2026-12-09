@@ -40,6 +40,7 @@ use App\Http\Controllers\CityController;
 use App\Http\Controllers\Admin\SkilledLaborController;
 use App\Http\Controllers\Admin\CounselorController;
 use App\Http\Controllers\Admin\CounselingSessionController as AdminCounselingSessionController;
+use App\Http\Controllers\Admin\CounselingBookingController as AdminCounselingBookingController;
 use App\Http\Controllers\Admin\CounselingCategoryController;
 use App\Http\Controllers\Admin\JobPostingReportController;
 use App\Http\Controllers\Admin\JobSourceController;
@@ -106,6 +107,7 @@ Route::prefix('admin')->group(function () {
         Route::get('/counseling-sessions/{session}', [AdminCounselingSessionController::class, 'show'])->name('admin.counseling-sessions.show');
         Route::post('/counseling-sessions/{session}/status', [AdminCounselingSessionController::class, 'statusChange'])->name('admin.counseling-sessions.status');
         Route::delete('/counseling-sessions/{session}', [AdminCounselingSessionController::class, 'destroy'])->name('admin.counseling-sessions.destroy');
+        Route::get('/counseling-bookings', [AdminCounselingBookingController::class, 'index'])->name('admin.counseling-bookings.index');
         
         //Dashboard Route
         Route::get('/', [AdminController::class, 'dashboard']);

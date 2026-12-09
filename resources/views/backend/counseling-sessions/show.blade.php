@@ -95,6 +95,9 @@
             <div class="card">
                 <div class="card-header">
                     <h3 class="card-title mb-0">Bookings ({{ $session->bookings->count() }})</h3>
+                    @if ($session->bookings->count())
+                        <a href="{{ route('admin.counseling-bookings.index', ['session' => $session->id]) }}" class="float-right small">Filter these bookings</a>
+                    @endif
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
@@ -117,7 +120,7 @@
                                         </td>
                                         <td>{{ $booking->booking_date?->format('d M Y') }}</td>
                                         <td>{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }} - {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}</td>
-                                        <td><span class="badge badge-secondary">{{ ucfirst($booking->status) }}</span></td>
+                                        <td>@include('backend.counseling-bookings.partials.status-badge', ['status' => $booking->display_status])</td>
                                         <td class="small" style="max-width: 220px;">{{ $booking->notes ?: '-' }}</td>
                                     </tr>
                                 @empty

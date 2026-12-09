@@ -18,8 +18,8 @@ class CounselingSessionController extends Controller
         $query = CounselingSession::with(['counselor.user', 'counselingCategory', 'schedules'])
             ->withCount([
                 'bookings',
-                'bookings as open_bookings_count' => function ($q) {
-                    $q->whereIn('status', ['pending', 'confirmed']);
+                'bookings as upcoming_bookings_count' => function ($q) {
+                    $q->yetToHappen();
                 },
             ]);
 

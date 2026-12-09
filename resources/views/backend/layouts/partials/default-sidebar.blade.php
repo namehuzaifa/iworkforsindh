@@ -74,6 +74,12 @@
                             plus_icon="" icon="fas fa-calendar-check">
                             {{ __('Counseling Sessions') }}
                         </x-admin.sidebar-list>
+
+                        {{-- Counseling Bookings --}}
+                        <x-admin.sidebar-list :linkActive="Route::is('admin.counseling-bookings.*') ? true : false" route="admin.counseling-bookings.index" path="admin.counseling-bookings.index"
+                            plus_icon="" icon="fas fa-clipboard-list">
+                            {{ __('Counseling Bookings') }}
+                        </x-admin.sidebar-list>
                     @endif
                     @if (userCan('job.view') ||
                             userCan('job_category.view') ||

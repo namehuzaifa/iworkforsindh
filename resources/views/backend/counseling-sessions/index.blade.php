@@ -119,9 +119,13 @@
                                             @endforelse
                                         </td>
                                         <td class="text-center">
-                                            {{ $session->bookings_count }}
-                                            @if ($session->open_bookings_count)
-                                                <div class="text-muted small">{{ $session->open_bookings_count }} open</div>
+                                            @if ($session->bookings_count)
+                                                <a href="{{ route('admin.counseling-bookings.index', ['session' => $session->id]) }}">{{ $session->bookings_count }}</a>
+                                            @else
+                                                0
+                                            @endif
+                                            @if ($session->upcoming_bookings_count)
+                                                <div class="text-muted small">{{ $session->upcoming_bookings_count }} upcoming</div>
                                             @endif
                                         </td>
                                         <td class="text-muted small">{{ $session->created_at?->format('d M Y, h:i A') }}</td>

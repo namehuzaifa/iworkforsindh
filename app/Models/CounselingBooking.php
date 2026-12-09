@@ -60,6 +60,86 @@ class CounselingBooking extends Model
     }
 
     /**
+     * Booking dates and times are Pakistan time.
+     */
+    public const TIMEZONE = 'Asia/Karachi';
+
+    /**
+     * Status for admin screens: a pending/confirmed booking is "upcoming"
+     * until its end time, then "expired" (the time passed and nobody marked
+     * it completed). Completed and cancelled stay as they are.
+     */
+    public const DISPLAY_STATUSES = [
+        'upcoming' => 'Pending / Upcoming',
+        'expired' => 'Expired',
+        'completed' => 'Completed',
+        'cancelled' => 'Cancelled',
+    ];
+
+    /**
+     * Scope: pending/confirmed bookings whose end time has not passed yet.
+     */
+    public function scopeYetToHappen($query)
+    {
+        $now = now(self::TIMEZONE);
+        $today = $now->toDateString();
+        $time = $now->format('H:i:s');
+
+        return $query->whereIn('status', ['pending', 'confirmed'])
+            ->where(function ($q) use ($today, $time) {
+                $q->where('booking_date', '>', $today)
+                    ->orWhere(function ($q2) use ($today, $time) {
+                        $q2->where('booking_date', $today)->where('end_time', '>', $time);
+                    });
+            });
+    }
+
+    /**
+     * Scope: pending/confirmed bookings whose end time has passed.
+     */
+    public function scopeExpired($query)
+    {
+        $now = now(self::TIMEZONE);
+        $today = $now->toDateString();
+        $time = $now->format('H:i:s');
+
+        return $query->whereIn('status', ['pending', 'confirmed'])
+            ->where(function ($q) use ($today, $time) {
+                $q->where('booking_date', '<', $today)
+                    ->orWhere(function ($q2) use ($today, $time) {
+                        $q2->where('booking_date', $today)->where('end_time', '<=', $time);
+                    });
+            });
+    }
+
+    /**
+     * Scope: one of the DISPLAY_STATUSES keys.
+     */
+    public function scopeDisplayStatus($query, string $status)
+    {
+        return match ($status) {
+            'upcoming' => $query->yetToHappen(),
+            'expired' => $query->expired(),
+            'completed', 'cancelled' => $query->where('status', $status),
+            default => $query,
+        };
+    }
+
+    /**
+     * upcoming / expired / completed / cancelled (see DISPLAY_STATUSES).
+     */
+    public function getDisplayStatusAttribute(): string
+    {
+        if (in_array($this->status, ['completed', 'cancelled'], true)) {
+            return $this->status;
+        }
+
+        $end = \Carbon\Carbon::parse($this->booking_date->toDateString().' '.$this->end_time, self::TIMEZONE);
+
+        return $end->isPast() ? 'expired' : 'upcoming';
+    }
+
+    /**
      * Scope: past bookings
      */
     public function scopePast($query)
