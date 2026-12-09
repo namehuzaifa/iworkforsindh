@@ -141,6 +141,7 @@
                                     <th>Registered</th>
                                     <th class="text-center">Sessions</th>
                                     <th class="text-center">Status</th>
+                                    <th class="text-center">Delete</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -190,11 +191,31 @@
                                                     </div>
                                                 </div>
                                             </td>
+                                            <td class="text-center">
+                                                @php
+                                                    $bookings = $bookingCounts[$counselor->id] ?? ['total' => 0, 'upcoming' => 0];
+                                                    $warning = 'Delete ' . $counselor->name . ' permanently?' . "\n\n"
+                                                        . 'This deletes the account, its ' . $counselor->counseling_sessions_count . ' counseling session(s) and '
+                                                        . $bookings['total'] . ' booking(s) on them.';
+                                                    if ($bookings['upcoming'] > 0) {
+                                                        $warning .= "\n\n" . $bookings['upcoming'] . ' booking(s) have not happened yet. Those candidates are not told; contact them first if needed.';
+                                                    }
+                                                    $warning .= "\n\n" . 'This cannot be undone.';
+                                                @endphp
+                                                <form action="{{ route('admin.counselors.destroy', $counselor->id) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete counselor"
+                                                        onclick="return confirm({{ \Illuminate\Support\Js::from($warning) }});">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
                                         </tr>
                                     @endforeach
                                 @else
                                     <tr>
-                                        <td colspan="7" class="text-center py-5">
+                                        <td colspan="8" class="text-center py-5">
                                             <div class="empty py-4">
                                                 <x-not-found message="No counselors found" />
                                             </div>

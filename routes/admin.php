@@ -105,6 +105,7 @@ Route::prefix('admin')->group(function () {
         Route::post('/counselors/invitations/{invitation}/resend', [CounselorController::class, 'resendInvitation'])->name('admin.counselors.invitations.resend');
         Route::delete('/counselors/invitations/{invitation}', [CounselorController::class, 'cancelInvitation'])->name('admin.counselors.invitations.cancel');
         Route::post('/counselors/status-change', [CounselorController::class, 'statusChange'])->name('admin.counselors.status.change');
+        Route::delete('/counselors/{user}', [CounselorController::class, 'destroy'])->whereNumber('user')->name('admin.counselors.destroy');
 
         // Counseling Sessions (all counselors)
         Route::get('/counseling-sessions', [AdminCounselingSessionController::class, 'index'])->name('admin.counseling-sessions.index');

@@ -3,13 +3,18 @@
 namespace App\Services;
 
 use App\Models\CandidateCvView;
+use App\Models\CounselingBooking;
+use App\Models\CounselingReview;
+use App\Models\CounselingSchedule;
+use App\Models\CounselingSession;
+use App\Models\CounselorInvitation;
 use App\Models\Courses;
 use App\Models\SkilledLabour;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Permanently deletes a candidate or employer account and the data that
+ * Permanently deletes a candidate, employer or counselor account and the data that
  * belongs to it. The website settings, the app API and the admin panel all
  * call this, so every route deletes the same things; the public page at
  * /delete-account describes exactly this.
@@ -80,7 +85,22 @@ class AccountDeletionService
                 DB::table('bookmark_candidate_company')->where('company_id', $company->id)->delete();
             }
 
+            if ($counselor = $user->counselor()->first()) {
+                $files[] = $counselor->getRawOriginal('photo');
+
+                // the counselor's sessions with their time slots, bookings and
+                // reviews; deleted here rather than left to the foreign keys,
+                // which a database may not have
+                $sessionIds = CounselingSession::where('counselor_id', $counselor->id)->pluck('id');
+                CounselingReview::whereIn('counseling_session_id', $sessionIds)->delete();
+                CounselingBooking::whereIn('counseling_session_id', $sessionIds)->delete();
+                CounselingSchedule::whereIn('counseling_session_id', $sessionIds)->delete();
+                CounselingSession::whereIn('id', $sessionIds)->delete();
+                $counselor->delete();
+            }
+
             // linked without a foreign key
+            CounselorInvitation::where('user_id', $user->id)->delete();
             Courses::where('user_id', $user->id)->delete();
             $user->notifications()->delete();
             $user->tokens()->delete();

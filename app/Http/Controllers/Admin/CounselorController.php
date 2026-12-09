@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CounselingBooking;
 use App\Models\CounselorInvitation;
 use App\Models\User;
 use App\Notifications\CounselorApprovedNotification;
 use App\Notifications\CounselorInvitationNotification;
+use App\Services\AccountDeletionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 
@@ -49,7 +51,10 @@ class CounselorController extends Controller
             // invitations not used yet (expired ones too, so they can be resent)
             $invitations = CounselorInvitation::pending()->latest()->get();
 
-            return view('backend.counselors.index', compact('counselors', 'pendingCount', 'invitations'));
+            // bookings per counselor on this page, for the delete warning
+            $bookingCounts = $this->bookingCounts($counselors->pluck('id')->all());
+
+            return view('backend.counselors.index', compact('counselors', 'pendingCount', 'invitations', 'bookingCounts'));
         } catch (\Exception $e) {
             flashError('An error occurred: ' . $e->getMessage());
             return back();
@@ -131,6 +136,59 @@ class CounselorController extends Controller
                 'link' => $invitation->link($token),
             ]);
         }
+    }
+
+    /**
+     * Delete a counselor for good: the account, the profile and photo, and
+     * all their counseling sessions with the bookings and reviews on them
+     * (the same deletion as when a user deletes their own account).
+     */
+    public function destroy(User $user)
+    {
+        abort_unless($user->role === 'counselor', 404);
+
+        $name = $user->name;
+
+        try {
+            (new AccountDeletionService)->delete($user);
+        } catch (\Throwable $e) {
+            report($e);
+            flashError(__('The counselor could not be deleted: :error', ['error' => $e->getMessage()]));
+
+            return redirect()->route('admin.counselors.index');
+        }
+
+        flashSuccess(__(':name has been deleted, with all their counseling sessions and bookings.', ['name' => $name]));
+
+        return redirect()->route('admin.counselors.index');
+    }
+
+    /**
+     * Bookings on each counselor's sessions, keyed by user id:
+     * ['total' => all bookings, 'upcoming' => pending/confirmed, not over yet].
+     */
+    private function bookingCounts(array $userIds): array
+    {
+        if (! $userIds) {
+            return [];
+        }
+
+        $base = fn () => CounselingBooking::query()
+            ->join('counseling_sessions', 'counseling_sessions.id', '=', 'counseling_bookings.counseling_session_id')
+            ->join('counselors', 'counselors.id', '=', 'counseling_sessions.counselor_id')
+            ->whereIn('counselors.user_id', $userIds)
+            ->groupBy('counselors.user_id')
+            ->selectRaw('counselors.user_id, count(*) as aggregate');
+
+        $total = $base()->toBase()->pluck('aggregate', 'user_id');
+        $upcoming = $base()->yetToHappen()->toBase()->pluck('aggregate', 'user_id');
+
+        $counts = [];
+        foreach ($userIds as $id) {
+            $counts[$id] = ['total' => (int) ($total[$id] ?? 0), 'upcoming' => (int) ($upcoming[$id] ?? 0)];
+        }
+
+        return $counts;
     }
 
     /**
