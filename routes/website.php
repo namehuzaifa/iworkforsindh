@@ -14,6 +14,7 @@ use App\Http\Controllers\Website\CompanyController;
 use App\Http\Controllers\Website\CompanyVerifyDocuments;
 use App\Http\Controllers\Website\CounselingController;
 use App\Http\Controllers\Website\CounselingBookingController;
+use App\Http\Controllers\Website\CounselorInvitationController;
 use App\Http\Controllers\Website\GlobalController;
 use App\Http\Controllers\Website\MessengerController;
 use App\Http\Controllers\Website\WebsiteController;
@@ -145,6 +146,12 @@ Route::get('/counseling-sessions', [CounselingBookingController::class, 'index']
 Route::get('/counseling-sessions/{session}', [CounselingBookingController::class, 'show'])->name('counseling.session.show');
 Route::post('/counseling/slots', [CounselingBookingController::class, 'getSlots'])->name('counseling.slots');
 Route::post('/counseling/book', [CounselingBookingController::class, 'book'])->name('counseling.book')->middleware(['auth:user', 'verified']);
+
+// A counselor invited by the admin sets up the account from the emailed link (no login needed)
+Route::middleware('throttle:20,1')->group(function () {
+    Route::get('/counselor-invitation/{token}', [CounselorInvitationController::class, 'show'])->name('counselor.invitation.show');
+    Route::post('/counselor-invitation/{token}', [CounselorInvitationController::class, 'accept'])->name('counselor.invitation.accept');
+});
 
 
 Route::get('/resume-maker', function () {

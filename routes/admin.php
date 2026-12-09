@@ -100,6 +100,10 @@ Route::prefix('admin')->group(function () {
 
         // Counselor Routes
         Route::get('/counselors', [CounselorController::class, 'index'])->name('admin.counselors.index');
+        Route::get('/counselors/create', [CounselorController::class, 'create'])->name('admin.counselors.create');
+        Route::post('/counselors', [CounselorController::class, 'store'])->name('admin.counselors.store');
+        Route::post('/counselors/invitations/{invitation}/resend', [CounselorController::class, 'resendInvitation'])->name('admin.counselors.invitations.resend');
+        Route::delete('/counselors/invitations/{invitation}', [CounselorController::class, 'cancelInvitation'])->name('admin.counselors.invitations.cancel');
         Route::post('/counselors/status-change', [CounselorController::class, 'statusChange'])->name('admin.counselors.status.change');
 
         // Counseling Sessions (all counselors)

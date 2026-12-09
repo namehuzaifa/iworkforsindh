@@ -6,8 +6,11 @@
 
 @section('breadcrumbs')
     <div class="row mb-2">
-        <div class="col-sm-6">
+        <div class="col-sm-6 d-flex align-items-center" style="gap: 12px;">
             <h1 class="m-0">Counselors</h1>
+            <a href="{{ route('admin.counselors.create') }}" class="btn btn-primary btn-sm">
+                <i class="fas fa-paper-plane mr-1"></i> Invite Counselor
+            </a>
         </div>
         <div class="col-sm-6">
             <ol class="breadcrumb float-sm-right">
@@ -21,12 +24,75 @@
 @section('content')
     <div class="row">
         <div class="col-12">
+            @if (session('counselor_invite_link'))
+                <div class="alert alert-warning">
+                    <strong>The invitation email to {{ session('counselor_invite_link')['email'] }} could not be sent.</strong>
+                    Send the counselor this link yourself (for example on WhatsApp). It is shown only once;
+                    use Resend below to make a new one.
+                    <input type="text" class="form-control form-control-sm mt-2" readonly
+                        value="{{ session('counselor_invite_link')['link'] }}" onclick="this.select()">
+                </div>
+            @endif
             @if ($pendingCount > 0)
                 <div class="alert alert-warning">
                     <i class="fas fa-user-clock mr-1"></i>
                     {{ $pendingCount }} counselor account(s) are inactive. New counselors stay inactive until you approve them.
                     Turn the switch on to approve; the counselor gets an approval email and can then log in.
                     <a href="{{ route('admin.counselors.index', ['status' => 0]) }}" class="alert-link ml-1">Show them</a>
+                </div>
+            @endif
+            @if ($invitations->isNotEmpty())
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Invited, not joined yet ({{ $invitations->count() }})</h3>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-vcenter mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Invited</th>
+                                        <th>Link</th>
+                                        <th class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($invitations as $invitation)
+                                        <tr>
+                                            <td class="font-weight-medium">{{ $invitation->name }}</td>
+                                            <td>{{ $invitation->email }}</td>
+                                            <td>{{ $invitation->created_at->format('d M Y') }}</td>
+                                            <td>
+                                                @if ($invitation->isExpired())
+                                                    <span class="badge badge-danger">Expired</span>
+                                                @else
+                                                    <span class="text-muted">Works until {{ $invitation->expires_at->format('d M Y') }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="text-right text-nowrap">
+                                                <form action="{{ route('admin.counselors.invitations.resend', $invitation) }}" method="POST" class="d-inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                        <i class="fas fa-redo mr-1"></i> Resend
+                                                    </button>
+                                                </form>
+                                                <form action="{{ route('admin.counselors.invitations.cancel', $invitation) }}" method="POST" class="d-inline"
+                                                    onsubmit="return confirm('Cancel this invitation? Its link will stop working.');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="fas fa-times mr-1"></i> Cancel
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             @endif
             <div class="card">

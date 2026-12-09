@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CounselorInvitation;
 use App\Models\User;
 use App\Notifications\CounselorApprovedNotification;
+use App\Notifications\CounselorInvitationNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 
 class CounselorController extends Controller
 {
@@ -43,10 +46,90 @@ class CounselorController extends Controller
 
             $pendingCount = User::where('role', 'counselor')->where('status', 0)->count();
 
-            return view('backend.counselors.index', compact('counselors', 'pendingCount'));
+            // invitations not used yet (expired ones too, so they can be resent)
+            $invitations = CounselorInvitation::pending()->latest()->get();
+
+            return view('backend.counselors.index', compact('counselors', 'pendingCount', 'invitations'));
         } catch (\Exception $e) {
             flashError('An error occurred: ' . $e->getMessage());
             return back();
+        }
+    }
+
+    public function create()
+    {
+        return view('backend.counselors.create');
+    }
+
+    /**
+     * Admin invites a counselor by name and email. The counselor gets an
+     * email with a link to set up the rest of the account; the account is
+     * active as soon as they finish. Inviting the same email again sends a
+     * new link (the old one stops working).
+     */
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email',
+        ], [
+            'email.unique' => 'This email already has an account on the website.',
+        ]);
+
+        $invitation = CounselorInvitation::pending()->where('email', $data['email'])->first()
+            ?? new CounselorInvitation(['email' => $data['email']]);
+        $invitation->fill(['name' => $data['name'], 'invited_by' => auth('admin')->id()]);
+
+        $this->sendInvitation($invitation);
+
+        return redirect()->route('admin.counselors.index');
+    }
+
+    /** A new link for a pending invitation (also for an expired one). */
+    public function resendInvitation(CounselorInvitation $invitation)
+    {
+        if ($invitation->accepted_at) {
+            flashError(__('This invitation has already been used.'));
+
+            return redirect()->route('admin.counselors.index');
+        }
+
+        $this->sendInvitation($invitation);
+
+        return redirect()->route('admin.counselors.index');
+    }
+
+    /** Withdraw a pending invitation: its link stops working. */
+    public function cancelInvitation(CounselorInvitation $invitation)
+    {
+        if (! $invitation->accepted_at) {
+            $invitation->delete();
+            flashSuccess(__('Invitation cancelled. Its link no longer works.'));
+        }
+
+        return redirect()->route('admin.counselors.index');
+    }
+
+    /**
+     * Save the invitation with a new link and email it. When the email
+     * cannot be sent, the link is shown once on the list page so the admin
+     * can send it another way (a toast would disappear too soon).
+     */
+    private function sendInvitation(CounselorInvitation $invitation): void
+    {
+        $token = $invitation->renewToken();
+
+        try {
+            Notification::route('mail', $invitation->email)
+                ->notify(new CounselorInvitationNotification($invitation, $token));
+            flashSuccess(__('Invitation sent to :email.', ['email' => $invitation->email]));
+        } catch (\Throwable $e) {
+            report($e);
+            flashWarning(__('The invitation email could not be sent.'));
+            session()->flash('counselor_invite_link', [
+                'email' => $invitation->email,
+                'link' => $invitation->link($token),
+            ]);
         }
     }
 
