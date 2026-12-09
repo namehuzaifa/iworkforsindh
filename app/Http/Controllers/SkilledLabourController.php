@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\SkilledLabour;
-use App\Models\Profession;
 use App\Models\Skill;
 use App\Models\User;
 use App\Http\Controllers\Controller;
@@ -69,19 +68,16 @@ class SkilledLabourController extends Controller
 
         // A rider sees the labors they registered; everyone else sees only
         // approved ones (candidates' own listings wait for admin approval)
+        // that the candidate has not hidden
         if (Auth::check() && Auth::user()->role === 'rider') {
             $query->where('user_id', Auth::id());
         } else {
-            $query->where('status', 1);
+            $query->onWebsite();
         }
 
         // Apply filters if present
         if ($request->filled('profession_id')) {
-            $query->where('profession_id', $request->profession_id);
-        }
-
-        if ($request->filled('skill_id')) {
-            $query->where('skill_id', $request->skill_id);
+            $query->whereIn('profession_id', SkilledLabour::sameNameProfessionIds((int) $request->profession_id));
         }
 
         if ($request->filled('location')) {
@@ -90,10 +86,8 @@ class SkilledLabourController extends Controller
 
         $labors = $query->latest()->paginate(25);
 
-        $professions = Profession::all();
-        $skills = Skill::all();
-
-        return view('skilledLabor.index', compact('labors', 'professions', 'skills'));
+        $professions = SkilledLabour::professionOptions();
+        return view('skilledLabor.index', compact('labors', 'professions'));
     }
 
     /**
@@ -102,10 +96,8 @@ class SkilledLabourController extends Controller
     public function create()
     {
         // You need to pass professions and skills to the view
-        $professions = Profession::all();
-        $skills = Skill::all();
-        
-        return view('skilledLabor.create', compact('professions', 'skills'));
+        $professions = SkilledLabour::professionOptions();
+        return view('skilledLabor.create', compact('professions'));
     }
 
     /**
@@ -122,10 +114,9 @@ class SkilledLabourController extends Controller
             'name' => 'required|string|max:255',
             // 'email' => 'required|email|unique:skilled_labours,email',
             'vage_per_day' => 'required|string|max:255',
-            'work_location' => 'required|string',
+            'work_location' => ['required', 'string', SkilledLabour::locationRule()],
             'description' => 'required|string',
-            'profession_id' => 'required|exists:professions,id',
-            'skill_id' => 'required|exists:skills,id',
+            'profession_id' => ['required', 'exists:professions,id', SkilledLabour::professionRule()],
             'cnic' => 'required|string|unique:skilled_labours,cnic',
             'gender' => 'required|in:male,female,other',
             'marital_status' => 'nullable|string',
@@ -180,7 +171,6 @@ class SkilledLabourController extends Controller
             'work_location' => $validated['work_location'],
             'description' => $validated['description'],
             'profession_id' => $validated['profession_id'],
-            'skill_id' => $validated['skill_id'],
             'cnic' => $validated['cnic'],
             'gender' => $validated['gender'],
             'marital_status' => $validated['marital_status'],
@@ -204,8 +194,8 @@ class SkilledLabourController extends Controller
 
     public function show(SkilledLabour $labor)
     {
-        // not approved yet: only the one who added it may see it
-        if (! $labor->status && $labor->user_id != Auth::id()) {
+        // not approved yet, or hidden by its owner: only the one who added it may see it
+        if (! $labor->isOnWebsite() && $labor->user_id != Auth::id()) {
             abort(404);
         }
 
@@ -226,9 +216,8 @@ class SkilledLabourController extends Controller
         if ($labor->user_id != auth()->id()) {
             return redirect()->back()->with('error', 'You must be logged in to perform this action');
         }
-        $professions = Profession::all();
-        $skills = Skill::all();
-        return view('skilledLabor.edit', compact('labor', 'professions', 'skills'));
+        $professions = SkilledLabour::professionOptions([$labor->profession_id]);
+        return view('skilledLabor.edit', compact('labor', 'professions'));
     }
 
     /**
@@ -251,10 +240,9 @@ class SkilledLabourController extends Controller
             'name' => 'required|string|max:255',
             // 'email' => 'required|email|unique:skilled_labours,email,'.$labor->id,
             'vage_per_day' => 'required|string|max:255',
-            'work_location' => 'required|string',
+            'work_location' => ['required', 'string', SkilledLabour::locationRule($labor->work_location)],
             'description' => 'required|string',
-            'profession_id' => 'required|exists:professions,id',
-            'skill_id' => 'required|exists:skills,id',
+            'profession_id' => ['required', 'exists:professions,id', SkilledLabour::professionRule($labor->profession_id)],
             'cnic' => 'required|string|unique:skilled_labours,cnic,'.$labor->id,
             'gender' => 'required|in:male,female,other',
             'marital_status' => 'nullable|string',
@@ -329,7 +317,6 @@ class SkilledLabourController extends Controller
             'work_location' => $validated['work_location'],
             'description' => $validated['description'],
             'profession_id' => $validated['profession_id'],
-            'skill_id' => $validated['skill_id'],
             'cnic' => $validated['cnic'],
             'gender' => $validated['gender'],
             'marital_status' => $validated['marital_status'],

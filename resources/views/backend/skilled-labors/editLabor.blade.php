@@ -96,17 +96,6 @@
                                     @endforeach
                                 </select>
                             </div>
-                            <div class="col-md-6 mb-3">
-                                <label for="skill_id" class="form-label required-field">Skill</label>
-                                <select class="js-example-basic-single" id="skill_id" name="skill_id" required>
-                                    <option value="">Select Skill</option>
-                                    @foreach($skills as $skill)
-                                        <option value="{{ $skill->id }}" {{ old('skill_id', $labor->skill_id) == $skill->id ? 'selected' : '' }}>
-                                            {{ $skill->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
                             
                             <div class="row">
                                 <div class="col-md-6 mb-3">
@@ -115,7 +104,7 @@
                                 </div>
                                 <div class="col-md-6 mb-3">
                                     <label for="work_location" class="form-label required-field">Work location</label>
-                                    <input type="text" class="form-control" id="work_location" name="work_location" value="{{ old('work_location', $labor->work_location) }}" required>
+                                    <x-forms.sindh-city-select name="work_location" :selected="$labor->work_location" />
                                 </div>
                             </div>
                         </div>

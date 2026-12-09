@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CandidateCvView;
 use App\Models\Courses;
+use App\Models\SkilledLabour;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -20,16 +21,17 @@ use Illuminate\Support\Facades\DB;
  */
 class AccountDeletionService
 {
-    public const BLOCKED = 'This account has skilled labour registrations, so it cannot be deleted.';
+    public const BLOCKED = 'This account is used to register skilled labour, so it cannot be deleted.';
 
     /**
-     * Skilled labour data must never be deleted. Riders register it, and the
-     * user row's foreign key would cascade to it, so their accounts (and any
-     * other account that owns skilled labour records) are never deleted.
+     * Skilled labour registered by riders must never be deleted, and the
+     * user row's foreign key would cascade to it, so rider accounts are
+     * never deleted. A candidate who listed themself as skilled labour can
+     * delete their account; their own listing is deleted with it.
      */
     public function canDelete(User $user): bool
     {
-        return $user->role !== 'rider' && ! $user->skilledLabors()->exists();
+        return $user->role !== 'rider';
     }
 
     public function delete(User $user): void
@@ -39,9 +41,16 @@ class AccountDeletionService
         }
 
         $files = [];
+        $labourFiles = [];
 
-        DB::transaction(function () use ($user, &$files) {
+        DB::transaction(function () use ($user, &$files, &$labourFiles) {
             $files[] = $user->getRawOriginal('image');
+
+            // the candidate's own skilled labour listing (riders never get here)
+            foreach (SkilledLabour::where('user_id', $user->id)->get() as $labor) {
+                array_push($labourFiles, ...$labor->uploadedFiles());
+                $labor->delete();
+            }
 
             if ($candidate = $user->candidate()->first()) {
                 $files[] = $candidate->getRawOriginal('photo');
@@ -85,6 +94,10 @@ class AccountDeletionService
 
         foreach (array_unique(array_filter($files)) as $path) {
             $this->deleteUpload($path);
+        }
+
+        foreach (array_unique($labourFiles) as $path) {
+            SkilledLabour::deleteUnusedFile($path);
         }
     }
 

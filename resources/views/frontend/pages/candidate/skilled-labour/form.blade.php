@@ -12,6 +12,7 @@
         .sl-upload { cursor: pointer; display: block; }
         .sl-upload input { display: none; }
         .sl-preview { width: 100%; height: 140px; object-fit: contain; border: 1px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; }
+        .sl-from-profile { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f8fafc; }
         .sl-intro { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; }
     </style>
 @endsection
@@ -77,7 +78,7 @@
                                         </div>
                                         <div class="col-md-4 mb-3">
                                             <label for="gender" class="form-label required-field">{{ __('Gender') }}</label>
-                                            @php($gender = old('gender', $prefill['gender'] ?? 'male'))
+                                            @php $gender = old('gender', $prefill['gender'] ?? 'male'); @endphp
                                             <select class="form-control" id="gender" name="gender" required>
                                                 <option value="male" {{ $gender === 'male' ? 'selected' : '' }}>{{ __('Male') }}</option>
                                                 <option value="female" {{ $gender === 'female' ? 'selected' : '' }}>{{ __('Female') }}</option>
@@ -86,7 +87,7 @@
                                         </div>
                                         <div class="col-md-4 mb-3">
                                             <label for="marital_status" class="form-label">{{ __('Marital Status') }}</label>
-                                            @php($marital = old('marital_status', $prefill['marital_status'] ?? ''))
+                                            @php $marital = old('marital_status', $prefill['marital_status'] ?? ''); @endphp
                                             <select class="form-control" id="marital_status" name="marital_status">
                                                 <option value="">{{ __('Select') }}</option>
                                                 @foreach (['single' => 'Single', 'married' => 'Married', 'divorced' => 'Divorced', 'widowed' => 'Widowed'] as $value => $label)
@@ -107,25 +108,26 @@
                                 <div class="sl-card-header">{{ __('Work Information') }}</div>
                                 <div class="sl-card-body">
                                     <div class="row">
-                                        <div class="col-md-6 mb-3">
+                                        <div class="col-md-12 mb-3">
                                             <label for="profession_id" class="form-label required-field">{{ __('Profession') }}</label>
-                                            @php($professionId = (string) old('profession_id', $prefill['profession_id'] ?? ''))
-                                            <select class="form-control sl-select2" id="profession_id" name="profession_id" required>
-                                                <option value="">{{ __('Select Profession') }}</option>
-                                                @foreach ($professions as $profession)
-                                                    <option value="{{ $profession->id }}" {{ $professionId === (string) $profession->id ? 'selected' : '' }}>{{ $profession->name }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                        <div class="col-md-6 mb-3">
-                                            <label for="skill_id" class="form-label required-field">{{ __('Skill') }}</label>
-                                            @php($skillId = (string) old('skill_id', $prefill['skill_id'] ?? ''))
-                                            <select class="form-control sl-select2" id="skill_id" name="skill_id" required>
-                                                <option value="">{{ __('Select Skill') }}</option>
-                                                @foreach ($skills as $skill)
-                                                    <option value="{{ $skill->id }}" {{ $skillId === (string) $skill->id ? 'selected' : '' }}>{{ $skill->name }}</option>
-                                                @endforeach
-                                            </select>
+                                            @php $professionId = (string) old('profession_id', $prefill['profession_id'] ?? ''); @endphp
+                                            {{-- profession already chosen in profile settings: show it, ask only if they want to change --}}
+                                            @php $useProfileProfession = $profileProfession && ! $errors->has('profession_id') && $professionId === (string) $profileProfession->id; @endphp
+                                            @if ($useProfileProfession)
+                                                <div class="sl-from-profile" id="professionSummary">
+                                                    <span><strong>{{ $profileProfession->name }}</strong>
+                                                        <small class="text-muted">({{ __('from your profile') }})</small></span>
+                                                    <button type="button" class="btn btn-sm btn-outline-primary" id="changeProfession">{{ __('Change') }}</button>
+                                                </div>
+                                            @endif
+                                            <div id="professionSelect" class="{{ $useProfileProfession ? 'd-none' : '' }}">
+                                                <select class="form-control sl-select2" id="profession_id" name="profession_id" required>
+                                                    <option value="">{{ __('Select Profession') }}</option>
+                                                    @foreach ($professions as $profession)
+                                                        <option value="{{ $profession->id }}" {{ $professionId === (string) $profession->id ? 'selected' : '' }}>{{ $profession->name }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label for="vage_per_day" class="form-label required-field">{{ __('Wage per day') }}</label>
@@ -133,7 +135,7 @@
                                         </div>
                                         <div class="col-md-6 mb-3">
                                             <label for="work_location" class="form-label required-field">{{ __('Work location') }}</label>
-                                            <input type="text" class="form-control" id="work_location" name="work_location" value="{{ old('work_location', $prefill['work_location'] ?? '') }}" placeholder="e.g. Karachi" required maxlength="255">
+                                            <x-forms.sindh-city-select name="work_location" class="form-control sl-select2" :selected="$prefill['work_location'] ?? null" />
                                         </div>
                                         <div class="col-12 mb-3">
                                             <label for="description" class="form-label required-field">{{ __('About your work') }}</label>
@@ -157,15 +159,28 @@
                                             'cnic_front_image' => __('CNIC Front'),
                                             'cnic_back_image' => __('CNIC Back'),
                                         ] as $field => $label)
+                                            @php
+                                                // the profile photo is used unless they pick another one
+                                                $fromProfile = $field === 'image' && ! $labor && $profilePhoto;
+                                                $required = ! $labor && ! $fromProfile;
+                                                $preview = match (true) {
+                                                    $labor && (bool) $labor->$field => asset($labor->$field),
+                                                    $fromProfile => asset($profilePhoto),
+                                                    default => asset('backend/image/default.png'),
+                                                };
+                                            @endphp
                                             <div class="col-md-4 mb-3">
-                                                <label class="form-label {{ $labor ? '' : 'required-field' }}" for="{{ $field }}">{{ $label }}</label>
+                                                <label class="form-label {{ $required ? 'required-field' : '' }}" for="{{ $field }}">{{ $label }}</label>
                                                 <label class="sl-upload" for="{{ $field }}">
-                                                    <input type="file" id="{{ $field }}" name="{{ $field }}" accept="image/*" {{ $labor ? '' : 'required' }}
+                                                    <input type="file" id="{{ $field }}" name="{{ $field }}" accept="image/*" {{ $required ? 'required' : '' }}
                                                         data-preview="{{ $field }}_preview">
-                                                    <img id="{{ $field }}_preview" class="sl-preview" alt="{{ $label }}"
-                                                        src="{{ $labor && $labor->$field ? asset($labor->$field) : asset('backend/image/default.png') }}">
+                                                    <img id="{{ $field }}_preview" class="sl-preview" alt="{{ $label }}" src="{{ $preview }}">
                                                 </label>
-                                                <small class="text-muted">{{ __('Click to choose. Max 2 MB.') }}</small>
+                                                @if ($fromProfile)
+                                                    <small class="text-muted">{{ __('Your profile photo will be used. Click to choose a different one.') }}</small>
+                                                @else
+                                                    <small class="text-muted">{{ __('Click to choose. Max 2 MB.') }}</small>
+                                                @endif
                                             </div>
                                         @endforeach
                                     </div>
@@ -201,6 +216,13 @@
             });
 
             $('.sl-select2').select2({ width: '100%' });
+
+            // profession from profile: show the list only when they want to change it
+            $('#changeProfession').on('click', function () {
+                $('#professionSummary').addClass('d-none');
+                $('#professionSelect').removeClass('d-none');
+                $('#profession_id').select2('open');
+            });
 
             // picture preview
             $('input[type=file][data-preview]').on('change', function () {

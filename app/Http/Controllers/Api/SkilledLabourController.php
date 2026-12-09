@@ -15,8 +15,8 @@ class SkilledLabourController extends Controller
 
     public function index(Request $request)
     {
-        $query = SkilledLabour::with(['profession', 'skill'])
-            ->where('status', 1); // approved labors
+        // approved, and not hidden by the candidate who listed themself
+        $query = SkilledLabour::with(['profession', 'skill'])->onWebsite();
 
         // Profession filter
         if ($request->filled('profession_id')) {
@@ -54,11 +54,11 @@ class SkilledLabourController extends Controller
     public function show($id)
     {
         $labor = SkilledLabour::with(['profession', 'skill'])
-            ->where('status', 1)
+            ->onWebsite()
             ->find($id);
 
         if (!$labor) {
-            $this->respondNotFound('Labor not found');
+            return $this->respondNotFound('Labor not found');
         }
 
         return $this->respondWithSuccess([

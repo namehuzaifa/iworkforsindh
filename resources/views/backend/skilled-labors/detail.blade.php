@@ -6,7 +6,10 @@
             <div class="text-center mb-4">
                 <img src="{{ asset($labor->image) }}" class="img-fluid rounded" alt="{{ $labor->name }}" style="max-height: 300px;">
                 <h3 class="mt-3">{{ $labor->name }}</h3>
-                <p class="text-muted">{{ $labor->profession->name }} - {{ $labor->skill->name }}</p>
+                <p class="text-muted">{{ $labor->profession?->name }}@if ($labor->skill) - {{ $labor->skill->name }}@endif</p>
+                @if ($labor->hidden_by_owner)
+                    <span class="badge badge-secondary">Hidden from the website by the candidate</span>
+                @endif
             </div>
             
             <div class="mb-3">
@@ -54,10 +57,12 @@
                     <span class="detail-label">Profession:</span>
                     <span class="detail-value">{{ $labor->profession->name }}</span>
                 </div>
+                @if ($labor->skill)
                 <div class="detail-row">
                     <span class="detail-label">Skill:</span>
                     <span class="detail-value">{{ $labor->skill->name }}</span>
                 </div>
+                @endif
                 <div class="detail-row">
                     <span class="detail-label">Experience:</span>
                     <span class="detail-value">{{ $labor->experience ?? 'Not specified' }}</span>

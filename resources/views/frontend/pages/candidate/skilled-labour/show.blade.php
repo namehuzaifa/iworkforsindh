@@ -8,6 +8,10 @@
         .sl-status i { font-size: 28px; line-height: 1; }
         .sl-status.pending { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
         .sl-status.approved { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+        .sl-status.hidden { background: #f3f4f6; border: 1px solid #d1d5db; color: #374151; }
+        .sl-manage { border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; padding: 18px; margin-top: 20px; }
+        .sl-manage-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .sl-manage-row + .sl-manage-row { border-top: 1px solid #f1f5f9; margin-top: 14px; padding-top: 14px; }
         .sl-detail { border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; padding: 18px; }
         .sl-detail dt { color: #6b7280; font-weight: 500; font-size: 13px; }
         .sl-detail dd { margin-bottom: 12px; }
@@ -33,7 +37,20 @@
                             </span>
                         </div>
 
-                        @if ($labor->status)
+                        @if ($labor->hidden_by_owner)
+                            <div class="sl-status hidden">
+                                <i class="ph-eye-slash"></i>
+                                <div>
+                                    <strong>{{ __('Hidden from the website') }}</strong>
+                                    <div>
+                                        {{ __('You have hidden your listing, so people cannot see it now.') }}
+                                        @if (! $labor->status)
+                                            {{ __('It is also still waiting for admin approval.') }}
+                                        @endif
+                                    </div>
+                                </div>
+                            </div>
+                        @elseif ($labor->status)
                             <div class="sl-status approved">
                                 <i class="ph-check-circle"></i>
                                 <div>
@@ -93,6 +110,43 @@
                                     <div class="small text-muted mb-1">{{ __('CNIC Back') }}</div>
                                     <img src="{{ asset($labor->cnic_back_image) }}" alt="CNIC back" class="sl-doc">
                                 </div>
+                            </div>
+                        </div>
+
+                        {{-- the candidate can take their listing off the website, or delete it --}}
+                        <div class="sl-manage">
+                            <h6 class="mb-3">{{ __('Manage your listing') }}</h6>
+                            <div class="sl-manage-row">
+                                <div>
+                                    @if ($labor->hidden_by_owner)
+                                        <strong>{{ __('Show on the website again') }}</strong>
+                                        <div class="small text-muted">{{ __('People will be able to find and call you again.') }}</div>
+                                    @else
+                                        <strong>{{ __('Hide from the website') }}</strong>
+                                        <div class="small text-muted">{{ __('Not available for work right now? Hide your listing. You can show it again any time.') }}</div>
+                                    @endif
+                                </div>
+                                <form method="POST" action="{{ route('candidate.skilled-labour.visibility') }}">
+                                    @csrf
+                                    <input type="hidden" name="hidden" value="{{ $labor->hidden_by_owner ? 0 : 1 }}">
+                                    @if ($labor->hidden_by_owner)
+                                        <button type="submit" class="btn btn-success"><i class="ph-eye"></i> {{ __('Show listing') }}</button>
+                                    @else
+                                        <button type="submit" class="btn btn-outline-secondary"><i class="ph-eye-slash"></i> {{ __('Hide listing') }}</button>
+                                    @endif
+                                </form>
+                            </div>
+                            <div class="sl-manage-row">
+                                <div>
+                                    <strong class="text-danger">{{ __('Delete listing') }}</strong>
+                                    <div class="small text-muted">{{ __('Your listing, photo and CNIC pictures will be deleted. This cannot be undone.') }}</div>
+                                </div>
+                                <form method="POST" action="{{ route('candidate.skilled-labour.destroy') }}"
+                                    onsubmit="return confirm(@js(__('Delete your skilled labour listing? This cannot be undone.')))">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-outline-danger"><i class="ph-trash"></i> {{ __('Delete listing') }}</button>
+                                </form>
                             </div>
                         </div>
                     </div>

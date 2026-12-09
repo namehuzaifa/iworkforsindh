@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\SkilledLabour;
-use App\Models\Profession;
 use App\Models\Skill;
 use App\Models\User;
 use App\Http\Controllers\Controller;
@@ -130,9 +129,8 @@ class SkilledLaborController extends Controller
         // if ($labor->user_id != auth()->id()) {
         //     return redirect()->back()->with('error', 'You must be logged in to perform this action');
         // }
-        $professions = Profession::all();
-        $skills = Skill::all();
-        return view('backend.skilled-labors.editLabor', compact('labor', 'professions', 'skills'));
+        $professions = SkilledLabour::professionOptions([$labor->profession_id]);
+        return view('backend.skilled-labors.editLabor', compact('labor', 'professions'));
     }
 
     /**
@@ -154,10 +152,9 @@ class SkilledLaborController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'vage_per_day' => 'required|string|max:255',
-            'work_location' => 'required|string',
+            'work_location' => ['required', 'string', SkilledLabour::locationRule($labor->work_location)],
             'description' => 'required|string',
-            'profession_id' => 'required|exists:professions,id',
-            'skill_id' => 'required|exists:skills,id',
+            'profession_id' => ['required', 'exists:professions,id', SkilledLabour::professionRule($labor->profession_id)],
             'cnic' => 'required|string|unique:skilled_labours,cnic,'.$labor->id,
             'gender' => 'required|in:male,female,other',
             'marital_status' => 'nullable|string',
@@ -209,7 +206,6 @@ class SkilledLaborController extends Controller
             'work_location' => $validated['work_location'],
             'description' => $validated['description'],
             'profession_id' => $validated['profession_id'],
-            'skill_id' => $validated['skill_id'],
             'cnic' => $validated['cnic'],
             'gender' => $validated['gender'],
             'marital_status' => $validated['marital_status'],

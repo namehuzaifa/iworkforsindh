@@ -111,6 +111,9 @@
                                 <p class="{{ $labor->status == 1 ? 'active' : '' }}" id="status_{{ $labor->id }}">
                                     {{ $labor->status == 1 ? __('activated') : __('deactivated') }}</p>
                             </a>
+                            @if ($labor->hidden_by_owner)
+                                <span class="badge badge-secondary" title="The candidate has hidden their listing from the website">Hidden by candidate</span>
+                            @endif
                             <p>{{ $labor->created_at }}</p>
                         </td>
                         <td>

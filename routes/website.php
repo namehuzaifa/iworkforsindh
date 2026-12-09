@@ -198,6 +198,8 @@ Route::middleware(['auth:user', 'verified'])->group(function () {
         Route::post('skilled-labour', [CandidateSkilledLabourController::class, 'store'])->name('skilled-labour.store');
         Route::get('skilled-labour/edit', [CandidateSkilledLabourController::class, 'edit'])->name('skilled-labour.edit');
         Route::put('skilled-labour', [CandidateSkilledLabourController::class, 'update'])->name('skilled-labour.update');
+        Route::post('skilled-labour/visibility', [CandidateSkilledLabourController::class, 'visibility'])->name('skilled-labour.visibility');
+        Route::delete('skilled-labour', [CandidateSkilledLabourController::class, 'destroy'])->name('skilled-labour.destroy');
     });
 
     // Company Routes

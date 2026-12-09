@@ -763,7 +763,7 @@
                     </div>
                     @endif
                 <form method="GET" class="row" style="width: 100%;">
-                    <div class="col-md-3">
+                    <div class="col-md-5">
                         <select name="profession_id" class="form-control select2 profession">
                             <option value="">-- Select Profession --</option>
                             @foreach($professions as $profession)
@@ -774,19 +774,13 @@
                         </select>
                     </div>
                 
-                    <div class="col-md-3">
-                        <select name="skill_id" class="form-control select2 skill">
-                            <option value="">-- Select Skill --</option>
-                            @foreach($skills as $skill)
-                                <option value="{{ $skill->id }}" {{ request('skill_id') == $skill->id ? 'selected' : '' }}>
-                                    {{ $skill->name }}
-                                </option>
+                    <div class="col-md-4">
+                        <select name="location" class="form-control select2 location">
+                            <option value="">-- Select City --</option>
+                            @foreach (\App\Models\SkilledLabour::cities() as $city)
+                                <option value="{{ $city }}" {{ request('location') === $city ? 'selected' : '' }}>{{ $city }}</option>
                             @endforeach
                         </select>
-                    </div>
-                
-                    <div class="col-md-3">
-                        <input type="text" name="location" class="form-control" placeholder="Enter Location" value="{{ request('location') }}">
                     </div>
                 
                     <div class="col-md-3 d-flex gap-2">
@@ -846,8 +840,10 @@
                             <div class="worker-body">
                                 <h3 class="worker-name">{{ $labor->name }}</h3>
                                 <p class="worker-profession"><strong>Status:</strong> {{ $labor->status == 1 ? 'Approved' : 'Pending' }}</p>
-                                <p class="worker-profession"><strong>Tailor:</strong> {{ $labor->profession->name }}</p>
-                                <p class="worker-skill"><strong>Skill:</strong> {{ $labor->skill->name }}</p>
+                                <p class="worker-profession"><strong>Profession:</strong> {{ $labor->profession?->name }}</p>
+                                @if ($labor->work_location)
+                                    <p class="worker-skill"><strong>City:</strong> {{ $labor->work_location }}</p>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -963,8 +959,8 @@
             width: '100%' // important for responsiveness
         });
 
-        $('.select2.skill').select2({
-            placeholder: 'Select Skill',
+        $('.select2.location').select2({
+            placeholder: 'Select City',
             allowClear: true,
             width: '100%' // important for responsiveness
         });

@@ -4,7 +4,7 @@
             <div class="text-center mb-4">
                 <img src="{{ asset($labor->image) }}" class="img-fluid rounded" alt="{{ $labor->name }}" style="max-height: 300px;">
                 <h3 class="mt-3">{{ $labor->name }}</h3>
-                <p class="text-muted">{{ $labor->profession->name }} - {{ $labor->skill->name }}</p>
+                <p class="text-muted">{{ $labor->profession?->name }}@if ($labor->skill) - {{ $labor->skill->name }}@endif</p>
             </div>
             
             <div class="mb-3">
@@ -68,10 +68,12 @@
                     <span class="detail-label">Profession:</span>
                     <span class="detail-value">{{ $labor->profession->name }}</span>
                 </div>
+                @if ($labor->skill)
                 <div class="detail-row">
                     <span class="detail-label">Skill:</span>
                     <span class="detail-value">{{ $labor->skill->name }}</span>
                 </div>
+                @endif
                 <div class="detail-row">
                     <span class="detail-label">Vage Per Day:</span>
                     <span class="detail-value">{{ $labor->vage_per_day ?? 'Not specified' }}</span>
@@ -86,42 +88,7 @@
                 <h5>Description</h5>
                 <p>{{ $labor->description }}</p>
             </div>
-            @auth
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card mb-3">
-                        <div class="card-header">CNIC Front Image</div>
-                        <div class="card-body p-2 text-center">
-                            <img src="{{ asset($labor->cnic_front_image) }}" class="img-fluid" style="max-height: 150px;">
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card mb-3">
-                        <div class="card-header">CNIC Back Image</div>
-                        <div class="card-body p-2 text-center">
-                            <img src="{{ asset($labor->cnic_back_image) }}" class="img-fluid" style="max-height: 150px;">
-                        </div>
-                    </div>
-                </div>
-                {{-- <div class="col-md-6">
-                    <div class="card mb-3">
-                        <div class="card-header">Fingerprint Right Hand Image</div>
-                        <div class="card-body p-2 text-center">
-                            <img src="{{ asset($labor->fingerprint_right_hand_image) }}" class="img-fluid" style="max-height: 150px;">
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card mb-3">
-                        <div class="card-header">Fingerprint Left Hand Image</div>
-                        <div class="card-body p-2 text-center">
-                            <img src="{{ asset($labor->fingerprint_left_hand_image) }}" class="img-fluid" style="max-height: 150px;">
-                        </div>
-                    </div>
-                </div> --}}
-            </div>
-            @endauth
+            {{-- CNIC pictures are shown to the admin only (Admin > Skilled Labors) --}}
         </div>
     </div>
 </div>

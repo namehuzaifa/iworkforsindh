@@ -69,7 +69,7 @@
                 </a>
             </li>
             <li>
-                <a class="{{ request()->routeIs('counseling.sessions') ? 'active' : '' }}"
+                <a class="sl-new-item {{ request()->routeIs('counseling.sessions') ? 'active' : '' }}"
                     href="{{ route('counseling.sessions') }}">
                     <span class="button-content-wrapper ">
                         <span class="button-icon align-icon-left tw-flex tw-items-center">
@@ -78,6 +78,7 @@
                         <span class="button-text">
                             {{ __('Browse Counseling') }}
                         </span>
+                        <span class="sl-new-badge">{{ __('NEW') }}</span>
                     </span>
                 </a>
             </li>
@@ -171,7 +172,7 @@
             transform: skewX(-20deg);
             animation: sl-new-shine 2.4s ease-in-out infinite;
         }
-        .sl-new-item .ph-wrench {
+        .sl-new-item .button-icon i {
             display: inline-block;
             animation: sl-new-wiggle 2.4s ease-in-out infinite;
             transform-origin: 70% 70%;
@@ -199,7 +200,7 @@
         @media (prefers-reduced-motion: reduce) {
             .sl-new-badge,
             .sl-new-badge::after,
-            .sl-new-item .ph-wrench {
+            .sl-new-item .button-icon i {
                 animation: none;
             }
         }
