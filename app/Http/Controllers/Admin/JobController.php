@@ -53,8 +53,6 @@ class JobController extends Controller
             abort_if(! userCan('job.view'), 403);
 
             $jobs = (new JobListService)->execute($request);
-            $job_categories = JobCategory::all()->sortBy('name');
-            $experiences = Experience::all();
             $job_types = JobType::all();
             $companies = Company::with('user:id,name')->get(['id', 'user_id']);
             $edited_jobs = Job::edited()->count();
@@ -63,18 +61,47 @@ class JobController extends Controller
 
             return view('backend.Job.index', [
                 'jobs' => $jobs,
-                'job_categories' => $job_categories,
-                'experiences' => $experiences,
                 'job_types' => $job_types,
                 'companies' => $companies,
                 'edited_jobs' => $edited_jobs,
                 'team_members' => $team_members,
+                'locations' => $this->locationOptions(),
             ]);
         } catch (\Exception $e) {
             flashError('An error occurred: '.$e->getMessage());
 
             return back();
         }
+    }
+
+    /**
+     * Job counts for the "Location" filter: Pakistan, other countries and
+     * jobs with no country chosen (as in the list: edit copies left out).
+     */
+    private function locationOptions(): array
+    {
+        $rows = Job::withoutEdited()
+            ->selectRaw("LOWER(TRIM(COALESCE(country, ''))) AS country_key, MIN(TRIM(country)) AS country_name, COUNT(*) AS total")
+            ->groupBy('country_key')
+            ->toBase()
+            ->get();
+
+        $options = ['pakistan' => 0, 'outside' => 0, 'none' => 0, 'countries' => []];
+
+        foreach ($rows as $row) {
+            if ($row->country_key === '') {
+                $options['none'] += $row->total;
+            } elseif ($row->country_key === 'pakistan') {
+                $options['pakistan'] += $row->total;
+            } else {
+                $options['outside'] += $row->total;
+                $options['countries'][$row->country_name] = (int) $row->total;
+            }
+        }
+
+        ksort($options['countries'], SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $options;
     }
 
     /**

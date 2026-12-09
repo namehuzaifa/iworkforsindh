@@ -31,12 +31,7 @@
                             {{-- <a href="{{ route('admin.job.bulk.index') }}" class="btn bg-info"><i class="fas fa-plus mr-1"></i>
                                 {{ __('bulk_import') }}
                             </a> --}}
-                            @if (request('title') ||
-                                    request('job_category') ||
-                                    request('job_type') ||
-                                    request('experience') ||
-                                    request('sort_by') ||
-                                    request('filter_by'))
+                            @if (request()->anyFilled(['title', 'job_category', 'job_type', 'experience', 'filter_by', 'posted_by', 'location']))
                                 <a href="{{ route('job.index') }}" class="btn bg-danger"><i class="fas fa-times"></i>
                                     &nbsp;{{ __('clear') }}
                                 </a>
@@ -54,20 +49,6 @@
                                 value="{{ request('title') }}">
                         </div>
                         <div class="col-xl-2 col-lg-4 col-md-6 col-12">
-                            <label>{{ __('job_category') }}</label>
-                            <select name="job_category" class="form-control select2bs4">
-                                <option value="">
-                                    {{ __('all') }}
-                                </option>
-                                @foreach ($job_categories as $job_category)
-                                    <option {{ request('job_category') == $job_category->id ? 'selected' : '' }}
-                                        value="{{ $job_category->id }}">
-                                        {{ $job_category->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-xl-2 col-lg-4 col-md-6 col-12">
                             <label>{{ __('job_type') }}</label>
                             <select name="job_type" class="form-control select2bs4">
                                 <option value="">
@@ -82,29 +63,26 @@
                             </select>
                         </div>
                         <div class="col-xl-2 col-lg-4 col-md-6 col-12">
-                            <label>{{ __('experience') }}</label>
-                            <select name="experience" class="form-control select2bs4">
-                                <option value="">
-                                    {{ __('all') }}
+                            <label>{{ __('Location') }}</label>
+                            <select name="location" class="form-control select2bs4">
+                                <option value="">{{ __('all') }}</option>
+                                <option {{ request('location') === 'pakistan' ? 'selected' : '' }} value="pakistan">
+                                    Pakistan ({{ $locations['pakistan'] }})
                                 </option>
-                                @foreach ($experiences as $experience)
-                                    <option {{ request('experience') == $experience->slug ? 'selected' : '' }}
-                                        value="{{ $experience->slug }}">
-                                        {{ $experience->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-xl-2 col-lg-4 col-md-6 col-12">
-                            <label>{{ __('sort_by') }}</label>
-                            <select name="sort_by" class="form-control select2bs4">
-                                <option {{ !request('sort_by') || request('sort_by') == 'latest' ? 'selected' : '' }}
-                                    value="latest" selected>
-                                    {{ __('latest') }}
+                                <option {{ request('location') === 'outside' ? 'selected' : '' }} value="outside">
+                                    {{ __('Outside Pakistan') }} ({{ $locations['outside'] }})
                                 </option>
-                                <option {{ request('sort_by') == 'oldest' ? 'selected' : '' }} value="oldest">
-                                    {{ __('oldest') }}
+                                <option {{ request('location') === 'none' ? 'selected' : '' }} value="none">
+                                    {{ __('Country not selected') }} ({{ $locations['none'] }})
                                 </option>
+                                @if ($locations['countries'])
+                                    <optgroup label="{{ __('Other countries') }}">
+                                        @foreach ($locations['countries'] as $country => $total)
+                                            <option {{ request('location') === $country ? 'selected' : '' }}
+                                                value="{{ $country }}">{{ $country }} ({{ $total }})</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endif
                             </select>
                         </div>
                         <div class="col-xl-2 col-lg-4 col-md-6 col-12">
@@ -157,32 +135,31 @@
                     <div class="row">
 
                         <div class="col-sm-12">
-                            <table class="ll-table table table-hover text-nowrap">
+                            <table class="ll-table table table-hover jobs-compact">
                                 <thead>
                                     <tr>
-                                        <th width="2%">{{ __('id') }}</th>
-                                        <th width="5%">{{ __('job') }}</th>
-                                        <th width="10%">{{ __('category') }}/{{ __('role') }}</th>
-                                        <th width="10%">{{ __('Posted By') }}</th>
-                                        <th width="10%">{{ __('Apply type') }}</th>
-                                        <th width="10%">{{ __('salary') }}</th>
-                                        <th width="10%">{{ __('deadline') }}</th>
-                                        <th width="10%">{{ __('status') }}</th>
-                                        @if (userCan('job.update') || userCan('job.delete'))
-                                            <th width="10%">{{ __('action') }}</th>
+                                        <th>{{ __('id') }}</th>
+                                        <th>{{ __('job') }}</th>
+                                        <th>{{ __('Posted By') }}</th>
+                                        <th>{{ __('deadline') }}</th>
+                                        @if (userCan('job.update'))
+                                            <th>{{ __('status') }}</th>
                                         @endif
+                                        <th>{{ __('action') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @if ($jobs->count() > 0)
                                         @foreach ($jobs as $job)
                                             <tr>
-                                                <td style="display: flex; flex-wrap: wrap; justify-content: center;">
+                                                <td class="nowrap">
                                                     <input id="job_{{ $job->id }}" type="checkbox" class="job-checkbox"
                                                         value="{{ $job->id }}">
-                                                        <label for="job_{{ $job->id }}">{{ $job->id }}</label>
+                                                    <label for="job_{{ $job->id }}" class="mb-0">{{ $job->id }}</label>
                                                 </td>
-                                                <td tabindex="0">
+                                                {{-- title, company, type, category and city; apply type, salary
+                                                     and role are on the job's details page --}}
+                                                <td tabindex="0" class="job-cell">
                                                     <a href="{{ route('job.show', $job->id) }}" class="company">
                                                         @if ($job->company)
                                                             <img src="{{ asset($job->company->logo_url) }}" alt="image">
@@ -191,34 +168,37 @@
                                                         @endif
                                                         <div>
                                                             <h2>{{ $job->title }}</h2>
-                                                            <p>
-
+                                                            <p class="job-meta">
                                                                 <span>{{ $job->company && $job->company->user ? $job->company->user->name : $job->company_name }}</span>
-                                                                <span>·</span>
-                                                                <span>{{ $job->job_type->name ?? '' }}</span>
+                                                                @if ($job->job_type)
+                                                                    <span>·</span>
+                                                                    <span>{{ $job->job_type->name }}</span>
+                                                                @endif
                                                                 @if ($job->is_remote)
                                                                     <span>·</span>
                                                                     <span>{{ __('remote') }}</span>
                                                                 @endif
                                                             </p>
-                                                            <p>
-                                                                {{ $job->exact_location }}
+                                                            <p class="job-meta">
+                                                                @if ($job->category)
+                                                                    <span>{{ $job->category->name }}</span>
+                                                                @endif
+                                                                @if ($job->category && $job->exact_location)
+                                                                    <span>·</span>
+                                                                @endif
+                                                                @if ($job->exact_location)
+                                                                    <span>{{ $job->exact_location }}</span>
+                                                                @endif
+                                                                @if (trim((string) $job->country) === '')
+                                                                    <span class="text-danger">({{ __('Country not selected') }})</span>
+                                                                @endif
                                                             </p>
                                                         </div>
                                                     </a>
                                                 </td>
-                                                <td tabindex="0">
-                                                    <div class="category">
-                                                        <x-svg.table-layer />
-                                                        <div>
-                                                            <h3>{{ $job->category?->name }}</h3>
-                                                            <p>{{ $job->role?->name }}</p>
-                                                        </div>
-                                                    </div>
-                                                </td>
                                                 {{-- Only in-house accounts with job tracking on carry this;
                                                      every other job simply shows a dash. --}}
-                                                <td tabindex="0">
+                                                <td tabindex="0" class="nowrap">
                                                     @if ($job->postingLog?->teamMember)
                                                         <div class="category">
                                                             <div>
@@ -230,43 +210,16 @@
                                                         <span class="text-muted">-</span>
                                                     @endif
                                                 </td>
-                                                <td tabindex="0">
-                                                    <div class="apply-type">
-                                                        {{-- <x-svg.table-layer /> --}}
-                                                        <div>
-                                                            <h3>{{ $job->apply_on }}</h3>
-                                                            <p>{{ $job->apply_email ? $job?->apply_email : $job?->apply_url }}</p>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td tabindex="0">
-                                                    <div class="category">
-                                                        <x-svg.table-money />
-                                                        <div>
-                                                            @if ($job->salary_mode == 'range')
-                                                                <h3 class='bold'>
-                                                                    {{ getFormattedNumber($job->min_salary) }} -
-                                                                    {{ getFormattedNumber($job->max_salary) }}
-                                                                    {{ currentCurrencyCode() }}</h3>
-                                                            @else
-                                                                <h3 class="bold">{{ $job->custom_salary }}</h3>
-                                                            @endif
-                                                            <p>{{ $job->salary_type?->name }} </p>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td tabindex="0">
-                                                    @php
-                                                        $dateTime = new DateTime();
-                                                        $formattedDateTime = $dateTime->format('Y-m-d');
-                                                    @endphp
-                                                    @if ($job->deadline <= $formattedDateTime)
-                                                        {{ date('j F, Y', strtotime($job->deadline)) }}
-                                                        <p class=" text-danger mt-2">
-                                                            <small>{{ __('deadline_expired') }}</small>
-                                                        </p>
+                                                <td tabindex="0" class="nowrap">
+                                                    @if ($job->deadline)
+                                                        {{ date('j M Y', strtotime($job->deadline)) }}
+                                                        @if ($job->deadline <= now()->format('Y-m-d'))
+                                                            <p class="text-danger mt-1">
+                                                                <small>{{ __('deadline_expired') }}</small>
+                                                            </p>
+                                                        @endif
                                                     @else
-                                                        {{ date('j F, Y', strtotime($job->deadline)) }}
+                                                        <span class="text-muted">-</span>
                                                     @endif
                                                 </td>
                                                 @if (userCan('job.update'))
@@ -344,34 +297,33 @@
                                                         </div>
                                                     </td>
                                                 @endif
-                                                <td>
+                                                <td class="job-actions">
                                                     <a data-toggle="tooltip" data-placement="top"
-                                                        title="{{ __('details') }}"
+                                                        title="{{ __('view_details') }}"
                                                         href="{{ route('job.show', $job->id) }}"
-                                                        class="btn ll-btn ll-border-none">{{ __('view_details') }}
-                                                        <x-svg.table-btn-arrow />
-                                                    </a>
-                                                    <a data-toggle="tooltip" data-placement="top"
-                                                        title="{{ __('clone') }}"
-                                                        href="{{ route('admin.job.clone', $job->slug) }}"
-                                                        class="btn ll-mr-4 ll-p-0">
-                                                        <x-svg.table-clone /> {{ __('clone') }}
-                                                    </a>
-
-                                                    <a target="_blank" data-toggle="tooltip" data-placement="top"
-                                                        title="{{ __('view_frontend') }}"
-                                                        href="{{ route('website.job.details', $job->slug) }}"
-                                                        class="btn ll-mr-4 ll-p-0">
-                                                        <x-svg.table-link />
+                                                        class="btn ll-p-0">
+                                                        <x-svg.eye :width="18" :height="18" />
                                                     </a>
                                                     @if (userCan('job.update'))
                                                         <a data-toggle="tooltip" data-placement="top"
                                                             title="{{ __('edit') }}"
                                                             href="{{ route('job.edit', $job->id) }}"
-                                                            class="btn ll-mr-4 ll-p-0">
+                                                            class="btn ll-p-0">
                                                             <x-svg.table-edit />
                                                         </a>
                                                     @endif
+                                                    <a target="_blank" data-toggle="tooltip" data-placement="top"
+                                                        title="{{ __('view_frontend') }}"
+                                                        href="{{ route('website.job.details', $job->slug) }}"
+                                                        class="btn ll-p-0">
+                                                        <x-svg.table-link />
+                                                    </a>
+                                                    <a data-toggle="tooltip" data-placement="top"
+                                                        title="{{ __('clone') }}"
+                                                        href="{{ route('admin.job.clone', $job->slug) }}"
+                                                        class="btn ll-p-0">
+                                                        <x-svg.table-clone />
+                                                    </a>
                                                     @if (userCan('job.delete'))
                                                         <form action="{{ route('job.destroy', $job->id) }}"
                                                             method="POST" class="d-inline">
@@ -593,6 +545,36 @@
 
         .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove {
             color: #fff;
+        }
+
+        /* compact job list: no sideways scrolling */
+        .jobs-compact td,
+        .jobs-compact th {
+            vertical-align: middle;
+        }
+
+        .jobs-compact .nowrap,
+        .jobs-compact .job-actions {
+            white-space: nowrap;
+        }
+
+        .jobs-compact .job-cell {
+            min-width: 280px;
+            white-space: normal;
+        }
+
+        .jobs-compact .job-cell h2 {
+            white-space: normal;
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+
+        .jobs-compact .job-meta {
+            flex-wrap: wrap;
+        }
+
+        .jobs-compact .job-actions .btn {
+            padding: 0 3px;
         }
 
         /* Style  radio button */

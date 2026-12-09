@@ -49,6 +49,19 @@ class JobListService
             $query->where('status', $request->filter_by);
         }
 
+        // location: pakistan, outside (another country), none (no country
+        // chosen), or one country by name
+        $location = trim((string) $request->location);
+        if ($location === 'pakistan') {
+            $query->whereRaw("LOWER(TRIM(country)) = 'pakistan'");
+        } elseif ($location === 'outside') {
+            $query->whereRaw("TRIM(country) <> ''")->whereRaw("LOWER(TRIM(country)) <> 'pakistan'");
+        } elseif ($location === 'none') {
+            $query->where(fn ($q) => $q->whereNull('country')->orWhereRaw("TRIM(country) = ''"));
+        } elseif ($location !== '') {
+            $query->whereRaw('LOWER(TRIM(country)) = ?', [mb_strtolower($location)]);
+        }
+
         // posted_by: a team member's id, or "none" for jobs without one
         // (the "Posted By" column shows a dash for those)
         $postedBy = (string) $request->posted_by;
