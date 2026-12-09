@@ -16,6 +16,25 @@ use Illuminate\Support\Facades\Auth;
 class SkilledLabourController extends Controller
 {
     /**
+     * Adding and changing labors here is for riders only. A candidate lists
+     * themself from their dashboard (CandidateSkilledLabourController).
+     */
+    public function __construct()
+    {
+        $this->middleware(function ($request, $next) {
+            if (Auth::user()?->role === 'rider') {
+                return $next($request);
+            }
+
+            if (Auth::user()?->role === 'candidate') {
+                return redirect()->route('candidate.skilled-labour.show');
+            }
+
+            abort(403);
+        })->only(['create', 'store', 'edit', 'update', 'destroy']);
+    }
+
+    /**
      * Display a listing of the resource.
      */
 
@@ -48,13 +67,12 @@ class SkilledLabourController extends Controller
     {
         $query = SkilledLabour::with(['profession', 'skill']);
 
-        // Role-based filtering
-        if (Auth::check()) {
-            if (Auth::user()->role === 'rider') {
-                $query->where('user_id', Auth::id());
-            }
+        // A rider sees the labors they registered; everyone else sees only
+        // approved ones (candidates' own listings wait for admin approval)
+        if (Auth::check() && Auth::user()->role === 'rider') {
+            $query->where('user_id', Auth::id());
         } else {
-            $query->where('status', 1); // For guests, only approved labors
+            $query->where('status', 1);
         }
 
         // Apply filters if present
@@ -186,6 +204,11 @@ class SkilledLabourController extends Controller
 
     public function show(SkilledLabour $labor)
     {
+        // not approved yet: only the one who added it may see it
+        if (! $labor->status && $labor->user_id != Auth::id()) {
+            abort(404);
+        }
+
          // Convert birth_date to Carbon instance if it's not already
         $labor->birth_date = \Carbon\Carbon::parse($labor->birth_date);
         return view('skilledLabor.show', compact('labor'));

@@ -9,6 +9,7 @@ use App\Http\Controllers\Payment\PayPalController;
 use App\Http\Controllers\SkilledLabourController;
 use App\Http\Controllers\CoursesController;
 use App\Http\Controllers\Website\CandidateController;
+use App\Http\Controllers\Website\CandidateSkilledLabourController;
 use App\Http\Controllers\Website\CompanyController;
 use App\Http\Controllers\Website\CompanyVerifyDocuments;
 use App\Http\Controllers\Website\CounselingController;
@@ -191,6 +192,12 @@ Route::middleware(['auth:user', 'verified'])->group(function () {
 
         // Reviews
         Route::post('counseling-bookings/{booking}/review', [CounselingBookingController::class, 'storeReview'])->name('counseling.booking.review');
+
+        // List yourself as a skilled labourer (admin approves)
+        Route::get('skilled-labour', [CandidateSkilledLabourController::class, 'show'])->name('skilled-labour.show');
+        Route::post('skilled-labour', [CandidateSkilledLabourController::class, 'store'])->name('skilled-labour.store');
+        Route::get('skilled-labour/edit', [CandidateSkilledLabourController::class, 'edit'])->name('skilled-labour.edit');
+        Route::put('skilled-labour', [CandidateSkilledLabourController::class, 'update'])->name('skilled-labour.update');
     });
 
     // Company Routes

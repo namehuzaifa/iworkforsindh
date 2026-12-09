@@ -819,7 +819,13 @@
                
                 @foreach($labors as $labor)
                     <div class="worker-card" data-labor-id="{{ $labor->id }}" style="cursor: pointer;">
-                        @if ($labor->user_id == auth()->id())
+                        @if (auth()->check() && $labor->user_id == auth()->id() && auth()->user()->role !== 'rider')
+                            <div class="card-actions">
+                                <a href="{{ route('candidate.skilled-labour.edit') }}" class="btn btn-sm btn-primary edit-btn">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                            </div>
+                        @elseif (auth()->check() && $labor->user_id == auth()->id())
                             <div class="card-actions">
                                 <a href="{{ route('skilled-labour.edit', $labor->id) }}" class="btn btn-sm btn-primary edit-btn">
                                     <i class="fas fa-edit"></i>

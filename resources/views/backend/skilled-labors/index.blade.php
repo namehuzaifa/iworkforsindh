@@ -50,7 +50,13 @@
                 <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>{{ __('deactivated') }}</option>
             </select>
 
-            @if (request()->anyFilled(['keyword', 'gender', 'rider', 'status']) || $riderId)
+            <select name="added_by" class="form-control" style="max-width: 200px;" onchange="this.form.submit()">
+                <option value="">Added by: Anyone</option>
+                <option value="rider" {{ request('added_by') === 'rider' ? 'selected' : '' }}>Added by: Rider</option>
+                <option value="candidate" {{ request('added_by') === 'candidate' ? 'selected' : '' }}>Added by: Candidate (self)</option>
+            </select>
+
+            @if (request()->anyFilled(['keyword', 'gender', 'rider', 'status', 'added_by']) || $riderId)
                 <a href="{{ route('admin-skilled-labour.index') }}" class="btn btn-secondary">
                     <i class="fas fa-times"></i> Clear
                 </a>
@@ -69,7 +75,7 @@
                     <th>Phone</th>
                     <th>Gender</th>
                     <th>Profession</th>
-                    <th>Rider</th>
+                    <th>Added By</th>
                     <th>Status</th>
                     <th>Action</th>
                 </tr>
@@ -88,7 +94,12 @@
                         <td>{{ $labor->phone }}</td>
                         <td>{{ $labor->gender }}</td>
                         <td>{{ $labor->profession->name }}</td>
-                        <td>{{ $labor->user?->name }} <br> {{ $labor->user?->email }}</td>
+                        <td>
+                            {{ $labor->user?->name }} <br> {{ $labor->user?->email }}
+                            @if ($labor->user && $labor->user->role !== 'rider')
+                                <br><span class="badge badge-info">Candidate (self)</span>
+                            @endif
+                        </td>
                         <td>
                             <a href="javascript:void(0)" class="active-status">
                                 <label class="switch ">
@@ -225,16 +236,23 @@
         // $('.status-switch').on('change', function() {
             var status = $(this).prop('checked') == true ? 1 : 0;
             var id = $(this).data('id');
+            var checkbox = $(this);
             $.ajax({
-                type: "GET",
+                type: "POST",
                 dataType: "json",
                 url: '{{ route('labor.status.change') }}',
                 data: {
                     'status': status,
-                    'id': id
+                    'id': id,
+                    '_token': '{{ csrf_token() }}'
                 },
                 success: function(response) {
                     toastr.success(response.message, 'Success');
+                },
+                error: function() {
+                    checkbox.prop('checked', !status);
+                    $(`#status_${id}`).text(status ? "{{ __('deactivated') }}" : "{{ __('activated') }}");
+                    toastr.error('Failed to update status. Please try again.');
                 }
             });
 

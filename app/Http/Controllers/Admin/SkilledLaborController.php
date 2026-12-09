@@ -45,10 +45,17 @@ class SkilledLaborController extends Controller
             $query->where('status', $request->status);
         }
 
+        // added by a rider (team) or by the candidate themself
+        if ($request->added_by === 'rider') {
+            $query->whereHas('user', fn ($q) => $q->where('role', 'rider'));
+        } elseif ($request->added_by === 'candidate') {
+            $query->whereHas('user', fn ($q) => $q->where('role', '!=', 'rider'));
+        }
+
         $labors = $query->latest()->paginate(10)->withQueryString();
 
-        // everyone who has registered at least one skilled labor
-        $riders = User::whereHas('skilledLabors')->orderBy('name')->get(['id', 'name', 'email']);
+        // riders who registered at least one skilled labor
+        $riders = User::where('role', 'rider')->whereHas('skilledLabors')->orderBy('name')->get(['id', 'name', 'email']);
 
         return view('backend.skilled-labors.index', compact('labors', 'riders', 'riderId'));
     }
@@ -92,9 +99,14 @@ class SkilledLaborController extends Controller
 
     public function laborStatusChange(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer',
+            'status' => 'required|in:0,1',
+        ]);
+
         try {
             $user = SkilledLabour::findOrFail($request->id);
-            $user->status = $request->status;
+            $user->status = (int) $request->status;
             $user->save();
 
             if ($request->status == 1) {
