@@ -45,6 +45,14 @@ class AuthController extends Controller
 
         if (Auth::attempt(['email' => $request->email, 'password' => $request->password])) {
             $user = Auth::user();
+
+            if ($user->isInactiveCounselor()) {
+                return response()->json([
+                    'status' => false,
+                    'message' => User::COUNSELOR_NOT_APPROVED,
+                ], 403);
+            }
+
             $token = $user->createToken('job-pilot')->plainTextToken;
 
             return $this->respondWithSuccess([
@@ -336,6 +344,13 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Error creating user: '.$e->getMessage(),
             ], 500);
+        }
+
+        if ($user->isInactiveCounselor()) {
+            return response()->json([
+                'status' => false,
+                'message' => User::COUNSELOR_NOT_APPROVED,
+            ], 403);
         }
 
         // Create a Personal Access Token using Sanctum

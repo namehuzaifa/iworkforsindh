@@ -77,6 +77,26 @@ class CounselingSession extends Model
     }
 
     /**
+     * Scope: sessions candidates may see and book — the session is active
+     * and its counselor's account is active (approved by admin).
+     */
+    public function scopeVisible($query)
+    {
+        return $query->where('is_active', true)
+            ->whereHas('counselor.user', function ($q) {
+                $q->where('status', 1);
+            });
+    }
+
+    /**
+     * Same rule as scopeVisible, for a session already loaded.
+     */
+    public function isVisible(): bool
+    {
+        return $this->is_active && (bool) $this->counselor?->user?->status;
+    }
+
+    /**
      * Generate 30-minute time slots for a given date based on schedules
      */
     public function getSlotsForDate($date)

@@ -21,6 +21,14 @@
 @section('content')
     <div class="row">
         <div class="col-12">
+            @if ($pendingCount > 0)
+                <div class="alert alert-warning">
+                    <i class="fas fa-user-clock mr-1"></i>
+                    {{ $pendingCount }} counselor account(s) are inactive. New counselors stay inactive until you approve them.
+                    Turn the switch on to approve; the counselor gets an approval email and can then log in.
+                    <a href="{{ route('admin.counselors.index', ['status' => 0]) }}" class="alert-link ml-1">Show them</a>
+                </div>
+            @endif
             <div class="card">
                 {{-- Search & Filter Bar --}}
                 <div class="card-header">
@@ -38,7 +46,7 @@
                         <select name="status" class="form-control" style="max-width: 160px;" onchange="this.form.submit()">
                             <option value="">All Status</option>
                             <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>Active</option>
-                            <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>Inactive</option>
+                            <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>Inactive / Waiting approval</option>
                         </select>
 
                         <select name="sort_by" class="form-control" style="max-width: 160px;" onchange="this.form.submit()">
@@ -65,6 +73,7 @@
                                     <th>Email</th>
                                     <th>Phone</th>
                                     <th>Registered</th>
+                                    <th class="text-center">Sessions</th>
                                     <th class="text-center">Status</th>
                                 </tr>
                             </thead>
@@ -90,6 +99,11 @@
                                                 {{ $counselor->created_at->diffForHumans() }}
                                             </td>
                                             <td class="text-center">
+                                                <a href="{{ route('admin.counseling-sessions.index', ['counselor' => $counselor->id]) }}">
+                                                    {{ $counselor->counseling_sessions_count }}
+                                                </a>
+                                            </td>
+                                            <td class="text-center">
                                                 <div class="d-flex justify-content-center align-items-center">
                                                     @if ($counselor->status)
                                                         <span class="badge badge-success mr-2">Active</span>
@@ -103,7 +117,7 @@
                                                             class="custom-control-input counselor-status-toggle"
                                                             id="counselorStatus{{ $counselor->id }}"
                                                             data-id="{{ $counselor->id }}"
-                                                            data-url="{{ route('counselor.status.change') }}"
+                                                            data-url="{{ route('admin.counselors.status.change') }}"
                                                             {{ $counselor->status ? 'checked' : '' }}>
                                                         <label class="custom-control-label"
                                                             for="counselorStatus{{ $counselor->id }}"></label>
@@ -114,7 +128,7 @@
                                     @endforeach
                                 @else
                                     <tr>
-                                        <td colspan="6" class="text-center py-5">
+                                        <td colspan="7" class="text-center py-5">
                                             <div class="empty py-4">
                                                 <x-not-found message="No counselors found" />
                                             </div>
@@ -151,7 +165,7 @@
 
             $.ajax({
                 url: url,
-                type: 'GET',
+                type: 'POST',
                 data: {
                     id: userId,
                     status: newStatus,
@@ -167,10 +181,10 @@
                     }
                     toastr.success(response.message ?? 'Status updated successfully');
                 },
-                error: function () {
+                error: function (xhr) {
                     // Revert toggle on error
                     checkbox.prop('checked', !checkbox.is(':checked'));
-                    toastr.error('Failed to update status. Please try again.');
+                    toastr.error(xhr.responseJSON?.message ?? 'Failed to update status. Please try again.');
                 }
             });
         });

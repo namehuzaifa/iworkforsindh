@@ -39,6 +39,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CityController;
 use App\Http\Controllers\Admin\SkilledLaborController;
 use App\Http\Controllers\Admin\CounselorController;
+use App\Http\Controllers\Admin\CounselingSessionController as AdminCounselingSessionController;
 use App\Http\Controllers\Admin\CounselingCategoryController;
 use App\Http\Controllers\Admin\JobPostingReportController;
 use App\Http\Controllers\Admin\JobSourceController;
@@ -99,7 +100,12 @@ Route::prefix('admin')->group(function () {
         // Counselor Routes
         Route::get('/counselors', [CounselorController::class, 'index'])->name('admin.counselors.index');
         Route::post('/counselors/status-change', [CounselorController::class, 'statusChange'])->name('admin.counselors.status.change');
-        Route::get('/counselor/change/status', [CounselorController::class, 'statusChange'])->name('counselor.status.change');
+
+        // Counseling Sessions (all counselors)
+        Route::get('/counseling-sessions', [AdminCounselingSessionController::class, 'index'])->name('admin.counseling-sessions.index');
+        Route::get('/counseling-sessions/{session}', [AdminCounselingSessionController::class, 'show'])->name('admin.counseling-sessions.show');
+        Route::post('/counseling-sessions/{session}/status', [AdminCounselingSessionController::class, 'statusChange'])->name('admin.counseling-sessions.status');
+        Route::delete('/counseling-sessions/{session}', [AdminCounselingSessionController::class, 'destroy'])->name('admin.counseling-sessions.destroy');
         
         //Dashboard Route
         Route::get('/', [AdminController::class, 'dashboard']);

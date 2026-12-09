@@ -129,6 +129,20 @@ class LoginController extends Controller
         return Auth::guard('user');
     }
 
+    /**
+     * A counselor whose account admin has not approved yet cannot log in.
+     */
+    protected function authenticated(Request $request, $user)
+    {
+        if ($user->isInactiveCounselor()) {
+            $this->guard()->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->with('error', User::COUNSELOR_NOT_APPROVED);
+        }
+    }
+
     public function logout(Request $request)
     {
         // Define an array of session keys to retain and restore

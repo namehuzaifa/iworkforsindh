@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\User;
+use App\Notifications\Admin\NewCounselorRegisteredNotification;
 use App\Notifications\Admin\NewUserRegisteredNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,6 +62,12 @@ class SocialLoginController extends Controller
             return redirect()->route('login', ['social_register' => true]);
         }
 
+        if ($user->isInactiveCounselor()) {
+            $this->forgetSocialSessions();
+
+            return redirect()->route('login')->with('error', User::COUNSELOR_NOT_APPROVED);
+        }
+
         Auth::guard('user')->login($user);
 
         $this->forgetSocialSessions();
@@ -91,6 +98,16 @@ class SocialLoginController extends Controller
             'role' => $request->user,
             'email_verified_at' => now(),
         ]);
+
+        // a new counselor waits for admin approval, so no login yet
+        if ($user->role === 'counselor') {
+            foreach (Admin::all() as $admin) {
+                $admin->notify(new NewCounselorRegisteredNotification($user));
+            }
+            $this->forgetSocialSessions();
+
+            return redirect()->route('login')->with('success', 'Your counselor account has been created. We will email you once an admin approves it.');
+        }
 
         $admins = Admin::all();
         foreach ($admins as $admin) {

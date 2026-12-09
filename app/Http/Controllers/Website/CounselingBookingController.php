@@ -16,7 +16,7 @@ class CounselingBookingController extends Controller
      */
     public function index(Request $request)
     {
-        $query = CounselingSession::active()
+        $query = CounselingSession::visible()
             ->with(['counselor.user', 'schedules', 'counselingCategory'])
             ->withCount('bookings')
             ->latest();
@@ -46,7 +46,7 @@ class CounselingBookingController extends Controller
      */
     public function show(CounselingSession $session)
     {
-        if (!$session->is_active) {
+        if (! $session->isVisible()) {
             abort(404);
         }
 
@@ -70,7 +70,7 @@ class CounselingBookingController extends Controller
 
         $session = CounselingSession::findOrFail($request->session_id);
 
-        if (!$session->is_active) {
+        if (! $session->isVisible()) {
             return response()->json(['slots' => [], 'message' => 'Session is not active']);
         }
 
@@ -94,7 +94,7 @@ class CounselingBookingController extends Controller
 
         $session = CounselingSession::findOrFail($request->session_id);
 
-        if (!$session->is_active) {
+        if (! $session->isVisible()) {
             flashError('This session is no longer available.');
             return back();
         }
@@ -236,7 +236,7 @@ class CounselingBookingController extends Controller
 
         $session = $booking->counselingSession;
 
-        if (!$session->is_active) {
+        if (! $session->isVisible()) {
             flashError('This session is no longer available.');
             return back();
         }

@@ -31,7 +31,10 @@ class CounselingController extends Controller
      */
     public function categories(): JsonResponse
     {
-        $categories = CounselingCategory::withCount('sessions')->get()->map(function ($cat) {
+        // count only sessions candidates can actually see
+        $categories = CounselingCategory::withCount(['sessions' => function ($q) {
+            $q->visible();
+        }])->get()->map(function ($cat) {
             return [
                 'id'             => $cat->id,
                 'name'           => $cat->name,
@@ -51,7 +54,7 @@ class CounselingController extends Controller
      */
     public function sessions(Request $request): JsonResponse
     {
-        $query = CounselingSession::active()
+        $query = CounselingSession::visible()
             ->with(['counselor.user', 'schedules', 'counselingCategory', 'reviews'])
             ->withCount('bookings');
 
@@ -89,7 +92,7 @@ class CounselingController extends Controller
      */
     public function sessionDetail(CounselingSession $session): JsonResponse
     {
-        if (! $session->is_active) {
+        if (! $session->isVisible()) {
             return $this->respondNotFound('Session not found or inactive.');
         }
 
@@ -125,7 +128,7 @@ class CounselingController extends Controller
                 'session_id' => $session->id,
                 'date'       => $date,
                 // an inactive session has no times (same shape, so the app can parse it)
-                'slots'      => $session->is_active ? $this->slotsFor($session, $date) : [],
+                'slots'      => $session->isVisible() ? $this->slotsFor($session, $date) : [],
             ],
         ]);
     }
@@ -194,7 +197,7 @@ class CounselingController extends Controller
 
         $session = CounselingSession::findOrFail($request->session_id);
 
-        if (! $session->is_active) {
+        if (! $session->isVisible()) {
             return response()->json([
                 'status'  => false,
                 'message' => 'This session is no longer available.',
@@ -332,7 +335,7 @@ class CounselingController extends Controller
 
         $session = $booking->counselingSession;
 
-        if (! $session->is_active) {
+        if (! $session->isVisible()) {
             return response()->json([
                 'status'  => false,
                 'message' => 'This session is no longer available.',

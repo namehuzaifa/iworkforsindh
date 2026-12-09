@@ -10,6 +10,7 @@ use App\Models\Candidate;
 use App\Models\EmailTemplate;
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\Admin\NewCounselorRegisteredNotification;
 use App\Notifications\Admin\NewUserRegisteredNotification;
 use App\Notifications\CandidateCreateApprovalPendingNotification;
 use App\Notifications\CandidateCreateNotification;
@@ -17,6 +18,7 @@ use App\Notifications\CompanyCreateApprovalPendingNotification;
 use App\Notifications\CompanyCreatedNotification;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
@@ -65,6 +67,31 @@ class RegisterController extends Controller
         $data['candidates'] = Candidate::count();
 
         return view('frontend.auth.register', $data);
+    }
+
+    /**
+     * A new counselor waits for admin approval: tell the admins, and do not
+     * keep the counselor logged in.
+     */
+    protected function registered(Request $request, $user)
+    {
+        if ($user->role !== 'counselor') {
+            return null;
+        }
+
+        try {
+            foreach (Admin::all() as $admin) {
+                $admin->notify(new NewCounselorRegisteredNotification($user));
+            }
+        } catch (\Throwable $th) {
+            report($th);
+        }
+
+        $this->guard()->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->with('success', 'Your counselor account has been created. An admin will review it, and we will email you once it is approved. After that you can log in and add your sessions.');
     }
 
     /**

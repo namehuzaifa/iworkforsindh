@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -53,10 +54,8 @@ class User extends Authenticatable implements MustVerifyEmail
                         'team_size_id' => TeamSize::first()->id,
                     ]);
                 } elseif ($user->role == 'counselor') {
-                    // Auto-activate or deactivate based on candidate setting
-                    if (! setting('candidate_account_auto_activation')) {
-                        $user->update(['status' => 0]);
-                    }
+                    // A counselor can log in only after an admin approves the account
+                    $user->update(['status' => 0]);
 
                     // Create counselor profile record
                     $user->counselor()->create([]);
@@ -80,6 +79,17 @@ class User extends Authenticatable implements MustVerifyEmail
                 ]);
             }
         });
+    }
+
+    public const COUNSELOR_NOT_APPROVED = 'Your counselor account is not active yet. You can log in after an admin approves it. We will email you when it is approved.';
+
+    /**
+     * A counselor account that admin has not approved yet (or has turned off).
+     * Such an account cannot log in.
+     */
+    public function isInactiveCounselor(): bool
+    {
+        return $this->role === 'counselor' && ! $this->status;
     }
 
     public function skilledLabors()
@@ -118,6 +128,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function counselor(): HasOne
     {
         return $this->hasOne(Counselor::class);
+    }
+
+    public function counselingSessions(): HasManyThrough
+    {
+        return $this->hasManyThrough(CounselingSession::class, Counselor::class);
     }
 
     public function contactInfo(): HasOne

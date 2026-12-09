@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Counselor;
 use App\Models\User;
+use App\Notifications\CounselorApprovedNotification;
 use Illuminate\Http\Request;
 
 class CounselorController extends Controller
@@ -15,7 +15,9 @@ class CounselorController extends Controller
     public function index(Request $request)
     {
         try {
-            $query = User::where('role', 'counselor')->with('counselor', 'contactInfo');
+            $query = User::where('role', 'counselor')
+                ->with('counselor', 'contactInfo')
+                ->withCount('counselingSessions');
 
             // Search by name or email
             if ($request->keyword && $request->keyword != null) {
@@ -39,7 +41,9 @@ class CounselorController extends Controller
 
             $counselors = $query->paginate(10)->withQueryString();
 
-            return view('backend.counselors.index', compact('counselors'));
+            $pendingCount = User::where('role', 'counselor')->where('status', 0)->count();
+
+            return view('backend.counselors.index', compact('counselors', 'pendingCount'));
         } catch (\Exception $e) {
             flashError('An error occurred: ' . $e->getMessage());
             return back();
@@ -47,28 +51,45 @@ class CounselorController extends Controller
     }
 
     /**
-     * Toggle active/inactive status for a counselor user.
+     * Approve / activate (status 1) or deactivate (status 0) a counselor.
+     * An inactive counselor cannot log in and their sessions are hidden
+     * from the website and the app. Turning a counselor on emails them
+     * that the account is approved.
      */
     public function statusChange(Request $request)
     {
+        $request->validate([
+            'id' => 'required|integer',
+            'status' => 'required|in:0,1',
+        ]);
+
+        $user = User::where('role', 'counselor')->find($request->id);
+
+        if (! $user) {
+            return response()->json(['message' => 'Counselor not found.'], 404);
+        }
+
+        $approving = $request->status == 1 && ! $user->status;
+
+        $user->status = (int) $request->status;
+        $user->save();
+
+        if (! $user->status) {
+            return responseSuccess(__('Counselor deactivated. Their sessions are hidden and they cannot log in.'));
+        }
+
+        if (! $approving) {
+            return responseSuccess(__('Counselor activated successfully'));
+        }
+
         try {
-            $user = User::findOrFail($request->id);
+            $user->notify(new CounselorApprovedNotification);
 
-            if ($user->role !== 'counselor') {
-                return response()->json(['error' => 'Invalid user role'], 403);
-            }
+            return responseSuccess(__('Counselor approved. An approval email has been sent to :email.', ['email' => $user->email]));
+        } catch (\Throwable $e) {
+            report($e);
 
-            $user->status = $request->status;
-            $user->save();
-
-            if ($request->status == 1) {
-                return responseSuccess(__('Counselor activated successfully'));
-            } else {
-                return responseSuccess(__('Counselor deactivated successfully'));
-            }
-        } catch (\Exception $e) {
-            flashError('An error occurred: ' . $e->getMessage());
-            return back();
+            return responseSuccess(__('Counselor approved, but the approval email could not be sent.'));
         }
     }
 }

@@ -107,6 +107,14 @@ class SocialAuthController extends Controller
             ], 500);
         }
 
+        if ($user && $user->isInactiveCounselor()) {
+            return response()->json([
+                'data' => [
+                    'message' => User::COUNSELOR_NOT_APPROVED,
+                ],
+            ], 403);
+        }
+
         $token = $user->createToken('job-pilot')->plainTextToken;
 
         return response()->json([

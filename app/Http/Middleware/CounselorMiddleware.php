@@ -17,6 +17,15 @@ class CounselorMiddleware
     public function handle(Request $request, Closure $next): Response
     {
         if (Auth::check() && Auth::user()->role == 'counselor') {
+            // not approved yet, or turned off by admin: log out
+            if (Auth::user()->isInactiveCounselor()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('login')->with('error', \App\Models\User::COUNSELOR_NOT_APPROVED);
+            }
+
             return $next($request);
         }
 
