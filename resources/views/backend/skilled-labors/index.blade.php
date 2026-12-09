@@ -9,13 +9,55 @@
     {{-- <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.2.2/css/buttons.dataTables.css"> --}}
     
     <div class="container">
-        @if(request()->has('rider_id'))
-            @php $rider = \App\Models\User::find(request()->rider_id); @endphp
-            <h2 class="mb-4">Skilled Labors Registered by {{ $rider->name }}</h2>
-            <a href="{{ route('skilled-labour.index') }}" class="btn btn-secondary mb-3">View All Labors</a>
-        @else
-            <h2 class="mb-4">All Skilled Labors</h2>
-        @endif
+        @php($selectedRider = $riderId ? $riders->firstWhere('id', (int) $riderId) : null)
+        <h2 class="mb-3">
+            @if ($selectedRider)
+                Skilled Labors Registered by {{ $selectedRider->name }}
+            @else
+                All Skilled Labors
+            @endif
+        </h2>
+
+        {{-- Filters --}}
+        <form action="{{ route('admin-skilled-labour.index') }}" method="GET" class="d-flex flex-wrap align-items-center mb-3" style="gap: 8px;">
+            <div class="input-group" style="max-width: 280px;">
+                <input type="text" name="keyword" value="{{ request('keyword') }}" class="form-control"
+                    placeholder="Search name, phone or CNIC...">
+                <div class="input-group-append">
+                    <button class="btn btn-primary" type="submit"><i class="fas fa-search"></i></button>
+                </div>
+            </div>
+
+            <select name="gender" class="form-control" style="max-width: 150px;" onchange="this.form.submit()">
+                <option value="">All Genders</option>
+                <option value="male" {{ request('gender') === 'male' ? 'selected' : '' }}>Male</option>
+                <option value="female" {{ request('gender') === 'female' ? 'selected' : '' }}>Female</option>
+                <option value="other" {{ request('gender') === 'other' ? 'selected' : '' }}>Other</option>
+            </select>
+
+            <select name="rider" class="form-control" style="max-width: 260px;" onchange="this.form.submit()">
+                <option value="">All Riders</option>
+                @foreach ($riders as $rider)
+                    <option value="{{ $rider->id }}" {{ (string) $riderId === (string) $rider->id ? 'selected' : '' }}>
+                        {{ $rider->name }} ({{ $rider->email }})
+                    </option>
+                @endforeach
+            </select>
+
+            <select name="status" class="form-control" style="max-width: 150px;" onchange="this.form.submit()">
+                <option value="">All Status</option>
+                <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>{{ __('activated') }}</option>
+                <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>{{ __('deactivated') }}</option>
+            </select>
+
+            @if (request()->anyFilled(['keyword', 'gender', 'rider', 'status']) || $riderId)
+                <a href="{{ route('admin-skilled-labour.index') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Clear
+                </a>
+            @endif
+
+            <span class="text-muted ml-auto">{{ $labors->total() }} {{ $labors->total() == 1 ? 'labor' : 'labors' }} found</span>
+        </form>
 
         <table id="regionTable" class="table table-bordered table-striped">
 
@@ -33,6 +75,11 @@
                 </tr>
             </thead>
             <tbody>
+                @if ($labors->isEmpty())
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">No skilled labors found</td>
+                    </tr>
+                @endif
                 @foreach($labors as $labor)
                     <tr>
                         <td><img src="{{ asset($labor->image) }}" class="card-img-top labor-image" alt="{{ $labor->name }}"></td>
@@ -41,7 +88,7 @@
                         <td>{{ $labor->phone }}</td>
                         <td>{{ $labor->gender }}</td>
                         <td>{{ $labor->profession->name }}</td>
-                        <td>{{ $labor->user->name }} <br> {{ $labor->user->email }}</td>
+                        <td>{{ $labor->user?->name }} <br> {{ $labor->user?->email }}</td>
                         <td>
                             <a href="javascript:void(0)" class="active-status">
                                 <label class="switch ">

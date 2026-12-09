@@ -13,19 +13,44 @@ use Illuminate\Support\Facades\Auth;
 
 class SkilledLaborController extends Controller
 {
+    /**
+     * All skilled labors, with filters: keyword (name, phone or CNIC),
+     * gender, rider (who registered them) and status. The riders page links
+     * here as /skilled-labors/{rider id}, which works as the rider filter.
+     */
     public function index(Request $request, $id = null)
-    {       
-        // If rider_id is provided in the request, filter by that rider
-        if (isset($id) && !empty($id)) {
-            $labors = SkilledLabour::where('user_id', $id)
-                ->with(['profession', 'skill'])->latest()
-                ->paginate(10);
-        } else {
-            // Otherwise show all labors
-            $labors = SkilledLabour::with(['profession', 'skill'])->latest()->paginate(10);
+    {
+        $riderId = $request->filled('rider') ? $request->rider : $id;
+
+        $query = SkilledLabour::with(['profession', 'skill', 'user']);
+
+        if ($request->filled('keyword')) {
+            $keyword = trim($request->keyword);
+            $query->where(function ($q) use ($keyword) {
+                $q->where('name', 'like', "%{$keyword}%")
+                    ->orWhere('phone', 'like', "%{$keyword}%")
+                    ->orWhere('cnic', 'like', "%{$keyword}%");
+            });
         }
-        
-        return view('backend.skilled-labors.index', compact('labors'));
+
+        if (in_array($request->gender, ['male', 'female', 'other'], true)) {
+            $query->where('gender', $request->gender);
+        }
+
+        if (! empty($riderId)) {
+            $query->where('user_id', $riderId);
+        }
+
+        if (in_array($request->status, ['0', '1'], true)) {
+            $query->where('status', $request->status);
+        }
+
+        $labors = $query->latest()->paginate(10)->withQueryString();
+
+        // everyone who has registered at least one skilled labor
+        $riders = User::whereHas('skilledLabors')->orderBy('name')->get(['id', 'name', 'email']);
+
+        return view('backend.skilled-labors.index', compact('labors', 'riders', 'riderId'));
     }
 
     public function getriders()
