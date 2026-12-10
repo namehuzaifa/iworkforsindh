@@ -22,6 +22,12 @@
         .cp-photo.is-invalid { border-color: #e05151; }
         .cp-section { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #767f8c;
             margin: 26px 0 12px; padding-top: 18px; border-top: 1px solid #eef0f2; }
+        .cp-date { position: relative; }
+        .cp-date .form-control { padding-right: 44px; background-image: none; cursor: pointer; }
+        .cp-date i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #767f8c; pointer-events: none; }
+        .datepicker.dropdown-menu { z-index: 1060 !important; }
+        .cp-card select.is-invalid + .select2-container .select2-selection { border-color: #e05151; }
+        .cp-card .select2-container--default .select2-selection--single .select2-selection__rendered { padding-left: 12px; line-height: 46px; color: #18191c; }
         .cp-close { text-align: center; margin-top: 16px; font-size: 14px; color: #767f8c; }
         .cp-close button { background: none; border: 0; padding: 0; color: #e05151; text-decoration: underline; }
     </style>
@@ -87,11 +93,20 @@
                                 @error('gender') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
                             </div>
                             <div class="col-md-6 mb-3">
+                                @php
+                                    // shown as 25-12-1995, the calendar's format
+                                    $dob = old('birth_date', $selected['birth_date']);
+                                    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $dob)) {
+                                        $dob = date('d-m-Y', strtotime($dob));
+                                    }
+                                @endphp
                                 <label class="form-label" for="birth_date">{{ __('Date of birth') }} <span class="req">*</span></label>
-                                <input id="birth_date" name="birth_date" type="date"
-                                    max="{{ now()->subYears(16)->toDateString() }}" min="{{ now()->subYears(70)->toDateString() }}"
-                                    value="{{ old('birth_date', $selected['birth_date']) }}"
-                                    class="form-control @error('birth_date') is-invalid @enderror">
+                                <div class="cp-date">
+                                    <input id="birth_date" name="birth_date" type="text" value="{{ $dob }}"
+                                        placeholder="DD-MM-YYYY" autocomplete="off" inputmode="none"
+                                        class="form-control @error('birth_date') is-invalid @enderror">
+                                    <i class="ph-calendar-blank" aria-hidden="true"></i>
+                                </div>
                                 @error('birth_date') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
                             </div>
                         </div>
@@ -171,6 +186,26 @@
 
 @section('script')
     <x-pk-id-mask />
+    <link rel="stylesheet" href="{{ asset('frontend/assets/css/bootstrap-datepicker.min.css') }}">
+    <script src="{{ asset('frontend/assets/js/bootstrap-datepicker.min.js') }}"></script>
+    <script>
+        $(function () {
+            // date of birth: opens on the years, then month, then day
+            $('#birth_date').datepicker({
+                format: 'dd-mm-yyyy',
+                autoclose: true,
+                orientation: 'bottom auto',
+                startView: 2,
+                maxViewMode: 2,
+                startDate: @json(now()->subYears(70)->format('d-m-Y')),
+                endDate: @json(now()->subYears(16)->format('d-m-Y')),
+                defaultViewDate: { year: {{ now()->subYears(25)->year }}, month: 0, day: 1 },
+            });
+
+            // professions: type to search
+            $('#profession').select2({ width: '100%' });
+        });
+    </script>
     <script>
         (function () {
             var photo = document.getElementById('photo');

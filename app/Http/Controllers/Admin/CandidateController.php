@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Notifications\CandidateCreateApprovalPendingNotification;
 use App\Notifications\CandidateCreateNotification;
 use App\Notifications\UpdateCompanyPassNotification;
+use App\Support\CandidateLocation;
 use App\Support\JobLocation;
 use App\Support\PakistanId;
 use Carbon\Carbon;
@@ -457,10 +458,10 @@ class CandidateController extends Controller {
             $skills = Skill::all()->sortBy('name');
             $candidate_languages = CandidateLanguage::all(['id', 'name']);
             $candidate->load('skills', 'languages:id,name');
-            $lat = $candidate->lat ? floatval($candidate->lat) : floatval(setting('default_lat'));
-            $long = $candidate->long ? floatval($candidate->long) : floatval(setting('default_long'));
+            $cities = JobLocation::options();
+            [$district, $otherCity] = CandidateLocation::choiceOf($candidate);
 
-            return view('backend.candidate.edit', compact('contactInfo', 'candidate', 'user', 'job_roles', 'professions', 'experiences', 'educations', 'skills', 'candidate_languages', 'lat', 'long'));
+            return view('backend.candidate.edit', compact('contactInfo', 'candidate', 'user', 'job_roles', 'professions', 'experiences', 'educations', 'skills', 'candidate_languages', 'cities', 'district', 'otherCity'));
         } catch (\Exception $e) {
             flashError('An error occurred: '.$e->getMessage());
 
@@ -598,14 +599,17 @@ class CandidateController extends Controller {
         // CNIC and mobile arrive formatted; a blank one keeps what the account has
         $request->merge(PakistanId::normalizeInput($request->only('nic', 'phone')));
         [$idRules, $idMessages] = PakistanId::rules($candidate->user_id);
-        $request->validate([
+        // district: as on "Complete your profile"; left on "Not set", the location stays as it is
+        $locationRules = CandidateLocation::rules();
+        $locationRules['district'][0] = 'nullable';
+        $request->validate($locationRules + [
             'name' => 'required',
             'email' => 'required|email|unique:users,email,'.$candidate->user_id,
             'nic' => array_merge(['nullable'], array_slice($idRules['nic'], 1)),
             'phone' => array_merge(['nullable'], array_slice($idRules['phone'], 1)),
             'birth_date' => 'nullable|date',
             'profession_id' => 'nullable|exists:professions,id',
-        ], $idMessages);
+        ], $idMessages + CandidateLocation::messages());
 
         try {
             // user update
@@ -675,7 +679,9 @@ class CandidateController extends Controller {
             }
 
             // Location
-            updateMap($candidate);
+            if ($request->filled('district')) {
+                $candidate->update(CandidateLocation::columns($request->district, $request->other_city));
+            }
 
             // skills
             $skills = $request->skills;

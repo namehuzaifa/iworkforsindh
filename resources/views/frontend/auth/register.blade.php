@@ -483,6 +483,13 @@
 
         function toggleNtn() {
             $('#ntn-group').prop('hidden', !isCompany());
+            // the site's custom script (Settings) used to turn this field into
+            // "NTN" for employers; it is the person's CNIC now, NTN has its own field
+            setTimeout(function() {
+                $('#nic').attr('placeholder', isCompany()
+                    ? @json(__('Your CNIC number e.g. 42101-1234567-1'))
+                    : @json(__('CNIC number e.g. 42101-1234567-1')));
+            }, 0);
         }
 
         function validate() {

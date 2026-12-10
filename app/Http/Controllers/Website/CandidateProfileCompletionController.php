@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Profession;
+use App\Support\CandidateLocation;
 use App\Support\JobLocation;
 use App\Support\PakistanId;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -20,8 +20,6 @@ use Illuminate\Validation\Rule;
  */
 class CandidateProfileCompletionController extends Controller
 {
-    public const OTHER_CITY = 'other';
-
     public function show(Request $request)
     {
         $user = $request->user();
@@ -31,7 +29,7 @@ class CandidateProfileCompletionController extends Controller
         // as placeholders; those are not shown as chosen
         $chosen = fn ($value, $model) => $value && $value != $model::query()->min('id') ? $value : null;
 
-        [$district, $otherCity] = $this->districtOf($candidate);
+        [$district, $otherCity] = CandidateLocation::choiceOf($candidate);
 
         return view('frontend.pages.candidate.complete-profile', [
             'user' => $user,
@@ -60,18 +58,18 @@ class CandidateProfileCompletionController extends Controller
         $candidate = $user->candidate;
 
         $request->merge(PakistanId::normalizeInput($request->only('nic', 'phone')));
+        // the calendar gives 25-12-1995; it is checked and stored as 1995-12-25
+        $request->merge(['birth_date' => $this->isoDate($request->birth_date)]);
         [$idRules, $idMessages] = PakistanId::rules($user->id);
 
-        $request->validate($idRules + [
+        $request->validate($idRules + CandidateLocation::rules() + [
             'photo' => [$candidate->getRawOriginal('photo') ? 'nullable' : 'required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
             'gender' => ['required', Rule::in(['male', 'female', 'other'])],
             'birth_date' => ['required', 'date', 'before_or_equal:'.now()->subYears(16)->toDateString(), 'after_or_equal:'.now()->subYears(70)->toDateString()],
-            'district' => ['required', Rule::in([...JobLocation::ids(), self::OTHER_CITY])],
-            'other_city' => ['nullable', 'required_if:district,'.self::OTHER_CITY, 'string', 'min:2', 'max:60', 'regex:/^[\pL\s.\'-]+$/u'],
             'education' => ['required', Rule::exists('education', 'id')],
             'experience' => ['required', Rule::exists('experiences', 'id')],
             'profession' => ['required', Rule::exists('professions', 'id')],
-        ], $idMessages + [
+        ], $idMessages + CandidateLocation::messages() + [
             'photo.required' => __('Add a profile photo.'),
             'photo.image' => __('The photo must be a picture (JPG or PNG).'),
             'photo.max' => __('The photo can be at most 2 MB.'),
@@ -79,9 +77,6 @@ class CandidateProfileCompletionController extends Controller
             'birth_date.required' => __('Enter your date of birth.'),
             'birth_date.before_or_equal' => __('You must be at least 16 years old.'),
             'birth_date.after_or_equal' => __('Check your date of birth.'),
-            'district.required' => __('Choose your district.'),
-            'other_city.required_if' => __('Enter your city.'),
-            'other_city.regex' => __('The city name can only have letters.'),
             'education.required' => __('Choose your education.'),
             'experience.required' => __('Choose your experience.'),
             'profession.required' => __('Choose your profession.'),
@@ -103,7 +98,7 @@ class CandidateProfileCompletionController extends Controller
             'profile_completed_at' => now(),
             // the old "profile complete" counter: 0 lets the candidate apply
             'profile_complete' => 0,
-        ] + $this->location($request))->save();
+        ] + CandidateLocation::columns($request->district, $request->other_city))->save();
 
         // the contact number admins and employers see
         $contact = $user->contactInfo;
@@ -116,52 +111,14 @@ class CandidateProfileCompletionController extends Controller
         return redirect()->route('candidate.dashboard');
     }
 
-    /** The location columns for the chosen district or other city. */
-    private function location(Request $request): array
+    /** "25-12-1995" (or 25/12/1995) as "1995-12-25"; anything else as typed, for the error. */
+    private function isoDate($value): ?string
     {
-        if ($request->district !== self::OTHER_CITY) {
-            $place = JobLocation::forCity($request->district);
-
-            return [
-                'country' => $place['country'],
-                'region' => $place['region'],
-                'district' => $place['district'],
-                'place' => $place['place'],
-                'exact_location' => $place['exact_location'],
-                'address' => Str::slug($place['region'].'-'.$place['country']),
-                'lat' => $place['lat'],
-                'long' => $place['lng'],
-            ];
+        $value = trim((string) $value);
+        if (preg_match('/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/', $value, $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {
+            return sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
         }
 
-        $city = Str::title(trim(preg_replace('/\s+/u', ' ', $request->other_city)));
-
-        return [
-            'country' => 'Pakistan',
-            'region' => '',
-            'district' => $city,
-            'place' => $city,
-            'exact_location' => $city.',Pakistan',
-            'address' => 'pakistan',
-            'lat' => null,
-            'long' => null,
-        ];
-    }
-
-    /** [district id or "other", other city name] for what is stored. */
-    private function districtOf($candidate): array
-    {
-        $stored = trim((string) ($candidate->district ?: $candidate->place));
-        if ($stored === '') {
-            return [null, null];
-        }
-
-        foreach (JobLocation::options() as $id => $label) {
-            if (strcasecmp($label, $stored) === 0) {
-                return [$id, null];
-            }
-        }
-
-        return [self::OTHER_CITY, $stored];
+        return $value === '' ? null : $value;
     }
 }
