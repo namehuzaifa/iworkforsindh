@@ -14,6 +14,10 @@ namespace App\Services;
  *   by sentence: a short title-like phrase that runs straight into a new
  *   sentence is a heading, a run of short point-like sentences is a list,
  *   and ordinary sentences ("You will ...", "We ...") stay paragraphs.
+ * - A list that lost both its bullets and its full stops ("... with key
+ *   clients Act as the main contact ... accounts Monitor account ...") is
+ *   cut where a lower-case word runs into a capitalised action or
+ *   requirement word, and at " - " or " o " bullets left in the text.
  * - Plain text with line breaks becomes paragraphs and lists.
  * - HTML is kept to a few safe tags, because the job page prints the
  *   description as HTML. Lines under a heading that are only separated by
@@ -57,6 +61,7 @@ class ScrapedJobDescription
         'job requirements', 'job description', 'job summary', 'job details', 'role overview', 'how to apply',
         'what we offer', 'who we are', 'who you are', 'why join us', 'our offer', 'your profile', 'your tasks',
         'required skills', 'preferred skills', 'preferred qualifications', 'additional information',
+        'key result areas', 'job purpose', 'key skills', 'key requirements', 'our benefits',
     ];
 
     /** Multi-word headings found even in the middle of a run of text. */
@@ -76,6 +81,58 @@ class ScrapedJobDescription
         'communicate', 'oversee', 'track', 'perform', 'deliver', 'analyze', 'analyse', 'optimize', 'optimise',
     ];
 
+    /**
+     * A capitalised word that starts a point of a list: an action ("Monitor
+     * account performance") or a requirement ("Bachelor's degree ...").
+     * Used to find where the points of a list without full stops meet.
+     */
+    private const ITEM_OPENINGS = [...self::ACTIONS, ...self::REQUIREMENT_WORDS];
+
+    /** Actions a point starts with ("Monitor account performance"). */
+    private const ACTIONS = [
+        'act', 'administer', 'advise', 'align', 'analyse', 'analyze', 'apply', 'arrange', 'assess', 'assist', 'attain',
+        'attend', 'audit', 'build', 'call', 'challenge', 'coach', 'collaborate', 'collect', 'combine', 'communicate',
+        'compile', 'conduct', 'configure', 'contribute', 'coordinate', 'create', 'decide', 'define', 'deliver', 'deploy',
+        'design', 'develop', 'document', 'draft', 'drive', 'embed', 'encourage', 'enforce', 'engage', 'engineer',
+        'enhance', 'ensure', 'establish', 'evaluate', 'execute', 'facilitate', 'fine-tune', 'follow', 'foster',
+        'generate', 'guarantee', 'guide', 'handle', 'help', 'identify', 'implement', 'improve', 'influence', 'install',
+        'instrument', 'integrate', 'interact', 'investigate', 'keep', 'lead', 'liaise', 'maintain', 'manage', 'mentor',
+        'monitor', 'negotiate', 'operate', 'optimise', 'optimize', 'organise', 'organize', 'oversee', 'own',
+        'participate', 'perform', 'plan', 'prepare', 'present', 'prioritise', 'prioritize', 'produce', 'promote',
+        'provide', 'qualify', 'reconcile', 'recommend', 'remove', 'research', 'resolve', 'respond', 'review', 'run',
+        'schedule', 'send', 'serve', 'source', 'stay', 'streamline', 'supervise', 'support', 'take', 'track', 'train',
+        'translate', 'troubleshoot', 'understand', 'update', 'upgrade', 'use', 'utilise', 'utilize', 'validate',
+        'verify', 'work', 'write', 'make', 'achieve', 'leverage',
+    ];
+
+    /** Words a requirement starts with ("Bachelor's degree ..."). */
+    private const REQUIREMENT_WORDS = [
+        "bachelor's", 'bachelors', 'bachelor', "master's", 'masters', 'degree', 'diploma', 'minimum', 'strong',
+        'excellent', 'exceptional', 'outstanding', 'proven', 'demonstrated', 'good', 'solid', 'sound', 'thorough',
+        'extensive', 'hands-on', 'practical', 'prior', 'previous', 'experience', 'knowledge', 'familiarity',
+        'understanding', 'ability', 'proficiency', 'proficient', 'fluency', 'fluent', 'expertise', 'exposure',
+        'certification', 'certified', 'valid', 'willingness', 'availability', 'comfortable', 'working', 'analytical',
+        'clear', 'effective', 'self-motivated', 'detail-oriented', 'attention', 'passion', 'passionate', 'great',
+        'deep', 'basic', 'advanced', 'creative', 'able', 'capable',
+    ];
+
+    /**
+     * Capitalised inside a heading, these start the next sentence instead:
+     * "Role Overview The SVP ...", "About Smart Working At Smart ...".
+     */
+    private const SENTENCE_WORDS = ['The', 'This', 'That', 'These', 'Those', 'Our', 'It', 'They', 'At', 'As', 'In', 'There', 'Its', 'Their'];
+
+    /** A title ending in one of these names a section ("Key Result Areas"). */
+    private const SECTION_NOUNS = ['areas', 'purpose', 'attributes', 'competencies', 'expectations', 'information', 'offer', 'details', 'profile', 'tasks', 'accountabilities', 'outcomes'];
+
+    /** A word after which a capitalised word goes on the same sentence. */
+    private const RUN_ON_BLOCKERS = [
+        'will', 'can', 'could', 'would', 'should', 'may', 'might', 'must', 'shall', 'also', 'not', 'including',
+        'like', 'such', 'via', 'using', 'per', 'into', 'across', 'within', 'between', 'than', 'about', 'under',
+        'over', 'through', 'without', 'toward', 'towards', 'who', 'which', 'that', 'whose', 'where', 'how', 'what',
+        'his', 'her', 'its', 'their', 'my', 'we', 'you', 'they', 'i', 'he', 'she', 'it', 'please', 'e.g', 'i.e',
+    ];
+
     /** Words a heading does not end with. */
     private const SMALL_WORDS = ['and', 'or', 'of', 'the', 'a', 'an', 'to', 'in', 'for', 'with', 'at', 'on', 'by', 'from', 'as', 'is', 'are', 'be', 'our', 'your'];
 
@@ -89,7 +146,7 @@ class ScrapedJobDescription
     ];
 
     /** A dot after these does not end a sentence. */
-    private const ABBREVIATIONS = ['e.g', 'i.e', 'eg', 'ie', 'etc', 'mr', 'mrs', 'ms', 'dr', 'no', 'vs', 'jr', 'sr', 'st', 'ltd', 'pvt', 'co', 'inc', 'approx', 'dept', 'govt', 'min', 'max', 'sec', 'rs', 'pkr', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec'];
+    private const ABBREVIATIONS = ['e.g', 'i.e', 'eg', 'ie', 'etc', 'incl', 'mr', 'mrs', 'ms', 'dr', 'no', 'vs', 'jr', 'sr', 'st', 'ltd', 'pvt', 'co', 'inc', 'approx', 'dept', 'govt', 'min', 'max', 'sec', 'rs', 'pkr', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec'];
 
     public static function format(string $raw): string
     {
@@ -248,9 +305,18 @@ class ScrapedJobDescription
         // "tasks.Responsibilities:Handle" - joined lines without a space
         $text = preg_replace('/(?<=[a-z\d)][.!?:;])(?=\p{Lu}\p{Ll})/u', ' ', $inline);
 
-        $tokens = [];   // ['h', heading] or ['s', sentence]
+        // ['h', heading], ['s', sentence] or ['p', point of a run-on list]
+        $tokens = [];
         foreach (self::sentences($text) as $sentence) {
-            array_push($tokens, ...self::headingsIn($sentence));
+            $segments = self::runOn($sentence);
+            if (count($segments) === 1) {
+                array_push($tokens, ...self::headingsIn($sentence));
+
+                continue;
+            }
+            foreach ($segments as $i => $segment) {
+                array_push($tokens, ...self::segmentTokens($segment, $i === 0));
+            }
         }
 
         $out = '';
@@ -287,7 +353,7 @@ class ScrapedJobDescription
                 $flushPoints();
                 $flushParagraph();
                 $out .= '<p><strong>'.$value.'</strong></p>';
-            } elseif (self::isPoint($value)) {
+            } elseif ($type === 'p' || self::isPoint($value)) {
                 $points[] = $value;
             } else {
                 $flushPoints();
@@ -328,6 +394,183 @@ class ScrapedJobDescription
     }
 
     /**
+     * A sentence that is really a list which lost its bullets and full stops
+     * ("... key clients Act as the main contact ... accounts Monitor ...")
+     * cut into its points; any other sentence comes back whole.
+     */
+    private static function runOn(string $sentence): array
+    {
+        $cuts = self::runOnCuts($sentence);
+        if (! $cuts) {
+            return [$sentence];
+        }
+
+        $words = preg_split('/\s+/u', trim($sentence));
+        $segments = [];
+        $current = [];
+        foreach ($words as $i => $word) {
+            if (isset($cuts[$i])) {
+                $segments[] = implode(' ', $current);
+                $current = [];
+                if ($cuts[$i] === 'marker') {
+                    continue;   // the "-" or "o" bullet itself
+                }
+            }
+            $current[] = $word;
+        }
+        $segments[] = implode(' ', $current);
+
+        return array_values(array_filter(array_map('trim', $segments), fn ($s) => $s !== ''));
+    }
+
+    /**
+     * Where a run-on list is cut: [word index => 'marker' for a " - " or
+     * " o " bullet (dropped), or 'word' for a word that starts a point].
+     * Fewer than two cuts is not a list, and gives none.
+     */
+    private static function runOnCuts(string $sentence): array
+    {
+        if (str_contains($sentence, '<')) {
+            return [];
+        }
+        // a short sentence is only cut at bullets left in it
+        $long = mb_strlen($sentence) >= 120;
+
+        $words = preg_split('/\s+/u', trim($sentence));
+        $count = count($words);
+        $capital = fn ($i) => $i < $count && preg_match('/^["“(]?[\p{Lu}\d]/u', $words[$i]);
+
+        // "- Monitor ... - Analyse ..." and "o Ability ... o Write ...": a
+        // bullet only when there are two of them ("Manager - Mobile App")
+        $markers = ['-' => [], 'o' => [], '·' => []];
+        foreach ($words as $i => $word) {
+            if (isset($markers[$word]) && $capital($i + 1)
+                && ($word !== '-' || $i === 0 || ! preg_match('/^\d+$/u', $words[$i - 1]))) {
+                $markers[$word][] = $i;
+            }
+        }
+
+        $cuts = [];
+        foreach ($markers as $marker => $at) {
+            if (count($at) >= 2 || ($marker === '·' && $at)) {
+                foreach ($at as $i) {
+                    $cuts[$i] = 'marker';
+                }
+            }
+        }
+
+        for ($i = 1; $long && $i < $count; $i++) {
+            if (! isset($cuts[$i]) && ! isset($cuts[$i - 1]) && self::startsRunOnPoint($words[$i - 1], $words[$i], $words[$i + 1] ?? null, array_slice($words, $i, 10))) {
+                $cuts[$i] = 'word';
+            }
+        }
+
+        if (count($cuts) < 2) {
+            return [];
+        }
+        ksort($cuts);
+
+        return $cuts;
+    }
+
+    /**
+     * Whether $word starts a new point after $before, in a list that lost
+     * its full stops: "clients | Act as", "preferred) | 4-5 years",
+     * "as required | Qualifications 2-3 years".
+     */
+    private static function startsRunOnPoint(string $before, string $word, ?string $next, array $ahead): bool
+    {
+        // the point before ends in an ordinary word, a number or ")"
+        if (! preg_match('/[\p{Ll}\d)%]$/u', $before)
+            || (! preg_match('/^[\p{Ll}\d(]/u', $before) && ! str_ends_with($before, ')'))) {
+            return false;
+        }
+        $plain = mb_strtolower(trim($before, '()'));
+        if (in_array($plain, self::SMALL_WORDS, true) || in_array($plain, self::RUN_ON_BLOCKERS, true)) {
+            return false;
+        }
+
+        // "4-5 years", "5+ years"
+        if (preg_match('/^\d+(?:\.\d+)?\+?(?:-\d+\+?)?$/u', $word)) {
+            return $next !== null && (bool) preg_match('/^\+?(?:years?|yrs?)\b/iu', $next);
+        }
+
+        $bare = rtrim($word, ':');
+        if (! preg_match('/^\p{Lu}\p{Ll}[\p{Ll}\'’-]*$/u', $bare)) {
+            return false;
+        }
+        $lower = str_replace('’', "'", mb_strtolower($bare));
+
+        // a section heading: "Requirements 5-7 years", "Key Result Areas"
+        if (in_array($lower, self::ONE_WORD_HEADINGS, true)) {
+            return true;
+        }
+        for ($n = 2; $n <= 4 && $n <= count($ahead); $n++) {
+            $phrase = str_replace('’', "'", mb_strtolower(rtrim(implode(' ', array_slice($ahead, 0, $n)), ':')));
+            if (in_array($phrase, self::PHRASE_HEADINGS, true)) {
+                return true;
+            }
+        }
+        // "What experiences will help you in this role: 1-3 years ..."
+        if (in_array($lower, ['what', 'why', 'who', 'how'], true)) {
+            foreach (array_slice($ahead, 1, 9) as $later) {
+                if (str_ends_with($later, ':')) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        if (! in_array($lower, self::ITEM_OPENINGS, true)) {
+            return false;
+        }
+
+        // "Support Manager", "Lead Engineer": a job title, not a point
+        return $next === null || ! preg_match('/^\p{Lu}\p{Ll}+$/u', $next) || in_array(mb_strtolower($next), self::ITEM_OPENINGS, true);
+    }
+
+    /**
+     * One point of a run-on list as tokens. A point on its own that reads
+     * like a heading ("Job Purpose", "What You'll Do") is one, and so is the
+     * label of "How you will succeed: Help with ..." or "Requirement:
+     * Bachelor's degree ...". The points after the first are points even
+     * when they read like prose.
+     */
+    private static function segmentTokens(string $segment, bool $first): array
+    {
+        $words = preg_split('/\s+/u', $segment);
+        $check = $words;
+        $check[count($check) - 1] = rtrim(end($check), ':');
+        if (self::isHeading($segment) || (count($words) <= 6 && self::headingOk($check))) {
+            return [['h', $segment]];
+        }
+
+        if (preg_match('/^([^:.!?<>]{3,60}):\s+(\S.*)$/us', $segment, $m)) {
+            $label = preg_split('/\s+/u', trim($m[1]));
+            $opening = mb_strtolower($label[0]);
+            if (count($label) <= 8 && (
+                self::isSectionName($label)
+                || in_array($opening, ['what', 'why', 'who', 'how'], true)
+                || ($first && ! in_array($opening, self::ITEM_OPENINGS, true) && count($label) > 2)
+            )) {
+                return [['h', trim($m[1]).':'], ['p', trim($m[2])]];
+            }
+        }
+
+        $tokens = self::headingsIn($segment);
+        if (! $first) {
+            foreach ($tokens as $k => [$type, $value]) {
+                if ($type === 's') {
+                    $tokens[$k] = ['p', $value];
+                }
+            }
+        }
+
+        return $tokens;
+    }
+
+    /**
      * A sentence as tokens: headings it starts with or contains, and the
      * text around them. A short "Company | Job title" page caption left in
      * front of a heading is dropped.
@@ -346,8 +589,13 @@ class ScrapedJobDescription
             if ($before !== '' && ! self::isCaption($before)) {
                 $tokens[] = ['s', $before];
             }
-            $tokens[] = ['h', $m[1][0]];
-            $sentence = trim(substr($sentence, $m[1][1] + strlen($m[1][0])));
+            // "What You'll Do Make IBM ...": the last word starts the point
+            $heading = $m[1][0];
+            while (substr_count($heading, ' ') > 1 && self::runsIntoSentence(preg_split('/\s+/u', $heading))) {
+                $heading = (string) preg_replace('/\s+\S+$/u', '', $heading);
+            }
+            $tokens[] = ['h', $heading];
+            $sentence = trim(substr($sentence, $m[1][1] + strlen($heading)));
         }
 
         if ($sentence !== '' && ! self::isCaption($sentence)) {
@@ -386,13 +634,23 @@ class ScrapedJobDescription
                 continue;
             }
 
+            if (self::runsIntoSentence($check)) {
+                continue;
+            }
+
             // a capitalised run is only a title when it does not read like
             // a point ("Familiarity with Linux GPU server ...", "Requirements
             // Minimum 2 years") and is not followed by an acronym
+            // nor when it starts a sentence: "This Staff | Accountant will
+            // ...", "At WPP | Media we ...", "NIQ is an Advent | ..."
+            $lowered = array_map('mb_strtolower', $check);
             if ($kind === 'title' && (
                 count($rest) < 8   // "Meta Business | Suite familiarity is a plus."
-                || in_array(mb_strtolower($check[0]), self::POINT_OPENINGS, true)
-                || in_array(mb_strtolower($check[$k - 1]), self::POINT_OPENINGS, true)
+                || in_array($lowered[0], self::POINT_OPENINGS, true)
+                || in_array($lowered[0], self::ITEM_OPENINGS, true)
+                || in_array($lowered[0], self::PROSE_STARTS, true)
+                || in_array($lowered[$k - 1], self::POINT_OPENINGS, true)
+                || array_intersect($lowered, ['is', 'are', 'was', 'were', 'be'])
                 || preg_match('/^\p{Lu}{2,}\b/u', $rest[0])
             )) {
                 continue;
@@ -404,10 +662,158 @@ class ScrapedJobDescription
         return null;
     }
 
+    /**
+     * Words that can stand as a heading on their own line: a known heading,
+     * or a short title that does not start like a sentence or an action
+     * ("The Senior", "Achieve Sales") unless it names a section ("Knowledge,
+     * Skills and Experience").
+     */
+    private static function headingOk(array $words): bool
+    {
+        $kind = self::looksLikeHeading($words);
+        if (! $kind || self::runsIntoSentence($words)) {
+            return false;
+        }
+        if ($kind === 'known') {
+            return true;
+        }
+
+        $lowered = array_map(fn ($w) => str_replace('’', "'", mb_strtolower($w)), $words);
+        $last = end($lowered);
+        if (in_array($last, self::ONE_WORD_HEADINGS, true) || in_array($last, self::SECTION_NOUNS, true)) {
+            return true;
+        }
+
+        return ! in_array($lowered[0], self::PROSE_STARTS, true) && ! in_array($lowered[0], self::ACTIONS, true);
+    }
+
+    /**
+     * A bold line that an earlier version of this formatter cut from the
+     * start of a sentence ("The Senior" + "Accountant will ...", "Role
+     * Overview The SVP" + "Enterprise Architecture ...", "What You'll Do
+     * Make" + "300 outbound dials ...") is given back to the text it was
+     * taken from, keeping any real heading in front of it.
+     */
+    private static function repairHeadings(\DOMDocument $doc, \DOMElement $root): void
+    {
+        foreach (iterator_to_array($root->getElementsByTagName('p')) as $p) {
+            if (! $p->parentNode || ! self::isHeadingElement($p)) {
+                continue;
+            }
+            $text = trim(preg_replace('/\s+/u', ' ', $p->textContent));
+            $words = preg_split('/\s+/u', $text);
+            if (str_ends_with($text, ':') || count($words) < 2 || self::headingOk($words)) {
+                continue;
+            }
+
+            $next = $p->nextSibling;
+            while ($next && ! $next instanceof \DOMElement) {
+                $next = $next->nextSibling;
+            }
+            $target = null;
+            if ($next && strtolower($next->tagName) === 'p') {
+                $target = $next;
+            } elseif ($next && in_array(strtolower($next->tagName), ['ul', 'ol'], true)) {
+                foreach ($next->childNodes as $child) {
+                    if ($child instanceof \DOMElement && strtolower($child->tagName) === 'li') {
+                        $target = $child;
+                        break;
+                    }
+                }
+            }
+            if (! $target || ! self::continuesSentence($target)) {
+                continue;
+            }
+
+            $keep = 0;
+            for ($k = count($words) - 1; $k >= 1; $k--) {
+                if (self::headingOk(array_slice($words, 0, $k))) {
+                    $keep = $k;
+                    break;
+                }
+            }
+
+            // into the bold label of "<strong>Months:</strong> Demonstrate"
+            $into = $target;
+            foreach ($target->childNodes as $child) {
+                if ($child instanceof \DOMText && trim($child->nodeValue) === '') {
+                    continue;
+                }
+                if ($child instanceof \DOMElement && in_array(strtolower($child->tagName), ['strong', 'b'], true)) {
+                    $into = $child;
+                }
+                break;
+            }
+            $into->insertBefore($doc->createTextNode(implode(' ', array_slice($words, $keep)).' '), $into->firstChild);
+
+            if ($keep) {
+                $strong = $p->getElementsByTagName('strong')->item(0) ?? $p->getElementsByTagName('b')->item(0);
+                while ($strong->firstChild) {
+                    $strong->removeChild($strong->firstChild);
+                }
+                $strong->appendChild($doc->createTextNode(implode(' ', array_slice($words, 0, $keep))));
+            } else {
+                $p->parentNode->removeChild($p);
+            }
+        }
+    }
+
+    /** Text that carries on a sentence: "Accountant will ...", "Months: ..." */
+    private static function continuesSentence(\DOMElement $element): bool
+    {
+        $first = (string) preg_replace('/\s.*$/us', '', trim($element->textContent));
+        $plain = str_replace('’', "'", mb_strtolower(trim($first, '"“(),:')));
+
+        return (bool) preg_match('/^["“(]?[\p{Lu}\d]/u', $first) && ! in_array($plain, self::PROSE_STARTS, true);
+    }
+
+    /**
+     * A heading that took words of the next sentence with it: "Role
+     * Overview The SVP ...", "What You'll Do Make ...", "What You’ll Be
+     * Doing Keep ...". A known heading ("About The Role") is never one.
+     */
+    private static function runsIntoSentence(array $words): bool
+    {
+        $phrase = str_replace('’', "'", mb_strtolower(implode(' ', $words)));
+        if (in_array($phrase, self::PHRASE_HEADINGS, true)) {
+            return false;
+        }
+
+        $question = (bool) preg_match('/^(what|why|who|how)\b/u', $phrase);
+        foreach ($words as $i => $word) {
+            if ($i === 0) {
+                continue;
+            }
+            // "Why Proto Proto is ...", "NIQ is an Advent ..."
+            if ($word === $words[$i - 1]
+                || (in_array($word, ['is', 'are', 'was', 'were'], true) && (! $question || $i >= 3))) {
+                return true;
+            }
+            if ($question && $i === 1) {
+                continue;
+            }
+            if (in_array($word, self::SENTENCE_WORDS, true)) {
+                return true;
+            }
+            // "What You'll Do | Develop Social Media Strategies: ..." (but
+            // "How You Work", "Who You'll Call" are whole)
+            if ($question && $i >= 3 && (in_array(mb_strtolower($word), self::ITEM_OPENINGS, true) || in_array(mb_strtolower($word), self::POINT_OPENINGS, true))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** 'known' for a usual heading, 'title' for a capitalised run, else null. */
     private static function looksLikeHeading(array $words): ?string
     {
-        foreach ($words as $word) {
+        // "Knowledge, Skills and Experience": a comma between the words
+        $last = count($words) - 1;
+        foreach ($words as $i => $word) {
+            if ($i < $last) {
+                $word = $words[$i] = preg_replace('/,$/u', '', $word);
+            }
             if (! preg_match('/^[\p{L}][\p{L}\'’&\/-]*$/u', $word) && $word !== '&') {
                 return null;
             }
@@ -417,12 +823,16 @@ class ScrapedJobDescription
             return null;
         }
 
+        $phrase = str_replace('’', "'", mb_strtolower(implode(' ', $words)));
+
+        // "What We Are Looking For", "Who You Are", "Who This Role Is For"
         $last = mb_strtolower(end($words));
-        if (in_array($last, self::SMALL_WORDS, true)) {
+        $question = (bool) preg_match('/^(what|why|who)\b/u', $phrase);
+        if (in_array($last, self::SMALL_WORDS, true)
+            && ! in_array($phrase, self::PHRASE_HEADINGS, true)
+            && ! ($question && count($words) >= 3 && in_array($last, ['for', 'are', 'is'], true))) {
             return null;
         }
-
-        $phrase = str_replace('’', "'", mb_strtolower(implode(' ', $words)));
 
         if (count($words) === 1) {
             return in_array($phrase, self::ONE_WORD_HEADINGS, true) ? 'known' : null;
@@ -441,7 +851,7 @@ class ScrapedJobDescription
             return null;
         }
 
-        if (in_array($phrase, self::PHRASE_HEADINGS, true) || preg_match('/^(what (you|we)|why|who (you|we))\b/u', $phrase)) {
+        if (in_array($phrase, self::PHRASE_HEADINGS, true) || preg_match('/^(what (you|we|your|this)|why|who (you|we|this)|how (you|we)|about)\b/u', $phrase)) {
             return 'known';
         }
 
@@ -493,7 +903,7 @@ class ScrapedJobDescription
     {
         $phrase = str_replace('’', "'", mb_strtolower(implode(' ', $words)));
 
-        return in_array($phrase, ['requirements', 'requirement', 'responsibilities', 'responsibility', 'qualifications', 'qualification', 'benefits', 'perks', 'skills', 'duties', 'eligibility', 'criteria'], true)
+        return in_array($phrase, ['requirements', 'requirement', 'responsibilities', 'responsibility', 'qualifications', 'qualification', 'benefits', 'perks', 'skills', 'duties', 'eligibility', 'criteria', 'description', 'summary', 'overview', 'purpose'], true)
             || in_array($phrase, self::PHRASE_HEADINGS, true)
             || preg_match('/^(what (you|we)|why|who (you|we))\b/u', $phrase);
     }
@@ -608,6 +1018,8 @@ class ScrapedJobDescription
         // a top-level run of text and inline tags is a paragraph of its own
         self::wrapLooseInline($doc, $root);
 
+        self::repairHeadings($doc, $root);
+
         // a description that is only paragraphs was flattened by the scraper;
         // one with lists or headings already has its structure
         $flat = true;
@@ -639,6 +1051,9 @@ class ScrapedJobDescription
                 $rebuilt = self::splitInline($inner, $flat);
             } elseif ($flat && mb_strlen($text) >= self::PROSE_MIN) {
                 $rebuilt = self::structureProse($inner);
+            } elseif (! $flat && mb_strlen($text) >= 400 && self::runOnCount($inner) >= 3) {
+                // a list that lost its bullets and full stops, below a real one
+                $rebuilt = self::structureProse($inner);
             } elseif ($list = self::linesAsList($p)) {
                 $rebuilt = $list;
             } else {
@@ -649,6 +1064,17 @@ class ScrapedJobDescription
         }
 
         return trim(self::innerHtml($root));
+    }
+
+    /** How many run-on points the text holds, over all its sentences. */
+    private static function runOnCount(string $inline): int
+    {
+        $count = 0;
+        foreach (self::sentences(trim(preg_replace('/\s+/u', ' ', $inline))) as $sentence) {
+            $count += count(self::runOnCuts($sentence));
+        }
+
+        return $count;
     }
 
     /**

@@ -47,8 +47,10 @@ class TidyScrapedJobDescriptions extends Command
             $jobs = DB::table('jobs')->whereIn('id', $chunk)->get(['id', 'company_id', 'title', 'description']);
             foreach ($jobs as $job) {
                 // edited by hand in the admin editor (styles, spans, images,
-                // tables never come from the scraper): leave it as it is
-                if (preg_match('/style=|<(span|img|table|font)\b/i', (string) $job->description)) {
+                // tables never come from the scraper): leave it as it is. Only
+                // a real tag counts, not page code left in the text as words
+                // ("... final-style=&quot;...&quot; ...")
+                if (preg_match('/<[a-z][a-z0-9]*\s[^>]*\bstyle\s*=|<(span|img|table|font)\b/i', (string) $job->description)) {
                     continue;
                 }
 
