@@ -170,13 +170,12 @@
                                                 <h4>{{ $company->ntn ?: '-' }}</h4>
                                             </div>
                                         </div>
-                                        @if ($company->user->phone || $company->user->nic)
+                                        @if ($company->user->phone)
                                         <div class="d-flex">
                                             <x-svg.details-phone-call />
                                             <div>
-                                                <p>Account mobile / CNIC</p>
-                                                <h4>{{ $company->user->phone ? \App\Support\PakistanId::formatPhone($company->user->phone) : '-' }}</h4>
-                                                <small class="text-muted">{{ $company->user->nic ? \App\Support\PakistanId::formatCnic($company->user->nic) : '' }}</small>
+                                                <p>Account mobile</p>
+                                                <h4>{{ \App\Support\PakistanId::formatPhone($company->user->phone) }}</h4>
                                             </div>
                                         </div>
                                         @endif

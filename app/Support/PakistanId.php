@@ -75,6 +75,44 @@ class PakistanId
             ->exists();
     }
 
+    /**
+     * Whether another employer already has this NTN: on a company, or in
+     * users.nic, where an employer's NTN is kept (employers give no CNIC).
+     */
+    public static function ntnTaken(string $ntn, ?int $exceptUserId = null): bool
+    {
+        $digits = self::digits($ntn);
+
+        return DB::table('companies')
+            ->whereRaw("REPLACE(REPLACE(ntn, '-', ''), ' ', '') = ?", [$digits])
+            ->when($exceptUserId, fn ($q) => $q->where('user_id', '!=', $exceptUserId))
+            ->exists()
+            || DB::table('users')
+                ->where('role', 'company')
+                ->whereRaw("REPLACE(REPLACE(nic, '-', ''), ' ', '') = ?", [$digits])
+                ->when($exceptUserId, fn ($q) => $q->where('id', '!=', $exceptUserId))
+                ->exists();
+    }
+
+    /** Validation for an employer's NTN, already normalised to 1234567-8. */
+    public static function ntnRules(?int $exceptUserId = null, bool $required = true): array
+    {
+        return [$required ? 'required' : 'nullable', 'regex:/^\d{7}-\d$/', function ($attribute, $value, $fail) use ($exceptUserId) {
+            if (self::ntnTaken((string) $value, $exceptUserId)) {
+                $fail(__('This NTN is already registered with another account.'));
+            }
+        }];
+    }
+
+    /** Messages for ntnRules(), for the field name given. */
+    public static function ntnMessages(string $field = 'ntn'): array
+    {
+        return [
+            $field.'.required' => __('Enter your company NTN.'),
+            $field.'.regex' => __('NTN must be 7 digits and a check digit, e.g. 1234567-8.'),
+        ];
+    }
+
     /** Whether another account already has this mobile number, in any form. */
     public static function phoneTaken(string $phone, ?int $exceptUserId = null): bool
     {

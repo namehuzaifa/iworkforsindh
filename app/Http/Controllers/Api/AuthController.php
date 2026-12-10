@@ -107,19 +107,30 @@ class AuthController extends Controller
         // CNIC with or without dashes, mobile as 0300…, +92… or 92…; both are stored
         // the same way as the website does (digits / 03001234567), and a CNIC or number
         // already on another account is refused here instead of failing in the database
-        $request->merge(PakistanId::normalizeInput($request->only('nic', 'phone', 'ntn')));
+        $request->merge(PakistanId::normalizeInput($request->only('nic', 'phone')));
         [$idRules, $idMessages] = PakistanId::rules();
 
-        $validator = Validator::make($request->all(), [
+        // an employer gives the company's NTN in place of a CNIC; the app may
+        // send it as "ntn" or, as the website's old form did, in "nic"
+        $company = $request->role != 'candidate';
+        $ntnField = $company && ! $request->filled('ntn') ? 'nic' : 'ntn';
+        if ($company) {
+            $raw = $request->input($ntnField);
+            $request->merge([$ntnField => PakistanId::normalizeNtn($raw) ?? trim((string) $raw)]);
+        }
+
+        $rules = [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'nic' => $idRules['nic'],
+            'nic' => $company ? ['nullable'] : $idRules['nic'],
             'phone' => $idRules['phone'],
-            'ntn' => ['nullable', 'regex:/^\d{7}-\d$/'],
             'password' => 'required|string|min:8|confirmed',
-        ], $idMessages + [
-            'ntn.regex' => __('NTN must be 7 digits and a check digit, e.g. 1234567-8.'),
-        ]);
+        ];
+        if ($company) {
+            $rules[$ntnField] = PakistanId::ntnRules();
+        }
+
+        $validator = Validator::make($request->all(), $rules, $idMessages + PakistanId::ntnMessages($ntnField));
 
         if ($validator->fails()) {
             return response()->json(
@@ -139,15 +150,16 @@ class AuthController extends Controller
         $user = User::create([
             'role' => $request->role == 'candidate' ? 'candidate' : 'company',
             'name' => $request->name,
-            'nic'   => $request['nic'],
+            // an employer's NTN is kept in users.nic (required, unique)
+            'nic' => $company ? $request->input($ntnField) : $request['nic'],
             'phone' => $request['phone'],
             'username' => $username,
             'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
 
-        if ($user->role == 'company' && $request->filled('ntn')) {
-            $user->company?->update(['ntn' => $request->ntn]);
+        if ($user->role == 'company') {
+            $user->company?->update(['ntn' => $request->input($ntnField)]);
         }
 
         try {

@@ -89,7 +89,8 @@
                                                 <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
                                             @enderror
                                         </div>
-                                        <div class="fromGroup rt-mb-15">
+                                        {{-- a person's CNIC; an employer gives the NTN below instead --}}
+                                        <div class="fromGroup rt-mb-15" id="nic-group" @if (old('role') === 'company') hidden @endif>
                                             {{-- typed as 42101-1234567-1; stored as 13 digits --}}
                                             <input name="nic" id="nic" value="{{ old('nic') }}" data-mask="cnic"
                                                 class="field form-control @error('nic') is-invalid @enderror"
@@ -97,6 +98,17 @@
                                                 placeholder="{{ __('CNIC number e.g. 42101-1234567-1') }}"
                                                 aria-label="{{ __('CNIC number') }}">
                                             @error('nic')
+                                                <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
+                                            @enderror
+                                        </div>
+                                        {{-- employers: the company's NTN, in place of a CNIC --}}
+                                        <div class="fromGroup rt-mb-15" id="ntn-group" @if (old('role') !== 'company') hidden @endif>
+                                            <input name="ntn" id="ntn" value="{{ old('ntn') }}" data-mask="ntn"
+                                                class="field form-control @error('ntn') is-invalid @enderror"
+                                                type="text" inputmode="numeric" maxlength="9" autocomplete="off"
+                                                placeholder="{{ __('Company NTN e.g. 1234567-8') }}"
+                                                aria-label="{{ __('Company NTN') }}">
+                                            @error('ntn')
                                                 <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
                                             @enderror
                                         </div>
@@ -108,17 +120,6 @@
                                                 placeholder="{{ __('Mobile number e.g. 0300-1234567') }}"
                                                 aria-label="{{ __('Mobile number') }}">
                                             @error('phone')
-                                                <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
-                                            @enderror
-                                        </div>
-                                        {{-- employers only --}}
-                                        <div class="fromGroup rt-mb-15" id="ntn-group" @if (old('role') !== 'company') hidden @endif>
-                                            <input name="ntn" id="ntn" value="{{ old('ntn') }}" data-mask="ntn"
-                                                class="field form-control @error('ntn') is-invalid @enderror"
-                                                type="text" inputmode="numeric" maxlength="9" autocomplete="off"
-                                                placeholder="{{ __('Company NTN e.g. 1234567-8') }}"
-                                                aria-label="{{ __('Company NTN') }}">
-                                            @error('ntn')
                                                 <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
                                             @enderror
                                         </div>
@@ -476,28 +477,31 @@
             });
         });
 
-        // the NTN field is for employers only
+        // employers give the company's NTN, everyone else a CNIC
         function isCompany() {
             return $('input[name="role"]:checked').val() === 'company';
         }
 
         function toggleNtn() {
-            $('#ntn-group').prop('hidden', !isCompany());
-            // the site's custom script (Settings) used to turn this field into
-            // "NTN" for employers; it is the person's CNIC now, NTN has its own field
+            var company = isCompany();
+            $('#ntn-group').prop('hidden', !company);
+            $('#ntn').prop('disabled', !company);
+            $('#nic-group').prop('hidden', company);
+            $('#nic').prop('disabled', company);
+            // the site's custom script (Settings) renames this field "NTN"/"NIC"
+            // on a role change; keep it saying what it asks for
             setTimeout(function() {
-                $('#nic').attr('placeholder', isCompany()
-                    ? @json(__('Your CNIC number e.g. 42101-1234567-1'))
-                    : @json(__('CNIC number e.g. 42101-1234567-1')));
+                $('#nic').attr('placeholder', @json(__('CNIC number e.g. 42101-1234567-1')));
             }, 0);
         }
 
         function validate() {
             if (
                 $('#name').val().length > 0 &&
-                $('#nic').val().replace(/\D/g, '').length === 13 &&
+                (isCompany()
+                    ? $('#ntn').val().replace(/\D/g, '').length === 8
+                    : $('#nic').val().replace(/\D/g, '').length === 13) &&
                 $('#phone').val().replace(/\D/g, '').length === 11 &&
-                (!isCompany() || $('#ntn').val().replace(/\D/g, '').length === 8) &&
                 $('#email').val().length > 0 &&
                 $('#password').val().length > 0 &&
                 $('#password_confirmation').val().length > 0 &&

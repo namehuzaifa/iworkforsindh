@@ -148,10 +148,12 @@ class RegisterController extends Controller
         $data = $pending['data'];
         $request->session()->forget('pending_registration');
 
-        // someone may have taken the email, CNIC or number in the meantime
+        // someone may have taken the email, CNIC / NTN or number in the meantime
+        $company = ($data['role'] ?? '') === 'company';
         $taken = match (true) {
             User::where('email', $data['email'])->exists() => ['email' => __('The email has already been taken.')],
-            PakistanId::cnicTaken($data['nic']) => ['nic' => __('This CNIC is already registered with another account.')],
+            $company && PakistanId::ntnTaken($data['ntn']) => ['ntn' => __('This NTN is already registered with another account.')],
+            ! $company && PakistanId::cnicTaken($data['nic']) => ['nic' => __('This CNIC is already registered with another account.')],
             PakistanId::phoneTaken($data['phone']) => ['phone' => __('This mobile number is already registered with another account.')],
             default => null,
         };
@@ -283,18 +285,20 @@ class RegisterController extends Controller
     protected function validator(array $data)
     {
         [$idRules, $idMessages] = PakistanId::rules();
+        // an employer gives the company's NTN in place of a CNIC
+        $company = ($data['role'] ?? '') === 'company';
 
         return Validator::make(
             $data,
             [
                 // a person's name: letters only (an employer's name may have digits or "&")
-                'name' => ($data['role'] ?? '') === 'company'
+                'name' => $company
                     ? ['required', 'string', 'min:2', 'max:255']
                     : ['required', 'string', 'min:3', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
-                'nic' => $idRules['nic'],
+                'nic' => $company ? ['nullable'] : $idRules['nic'],
                 'phone' => $idRules['phone'],
-                // employers give their NTN: 7 digits and a check digit
-                'ntn' => ['nullable', 'required_if:role,company', 'regex:/^\d{7}-\d$/'],
+                // 7 digits and a check digit, one account per NTN
+                'ntn' => $company ? PakistanId::ntnRules() : ['nullable'],
                 'email' => [
                     'required',
                     'string',
@@ -306,10 +310,8 @@ class RegisterController extends Controller
                 'password' => ['required', 'string', 'min:8', 'confirmed'],
                 'g-recaptcha-response' => config('captcha.active') ? 'required|captcha' : '',
             ],
-            $idMessages + [
+            $idMessages + PakistanId::ntnMessages() + [
                 'name.regex' => __('Your name can only have letters and spaces.'),
-                'ntn.required_if' => __('Enter your company NTN.'),
-                'ntn.regex' => __('NTN must be 7 digits and a check digit, e.g. 1234567-8.'),
                 'g-recaptcha-response.required' => 'Please verify that you are not a robot.',
                 'g-recaptcha-response.captcha' => 'Captcha error! try again later or contact site admin.',
             ],
@@ -342,6 +344,10 @@ class RegisterController extends Controller
         // }
 
         $data = PakistanId::normalizeInput($data);
+        if (($data['role'] ?? '') === 'company') {
+            // employers give no CNIC; users.nic (required, unique) keeps the NTN
+            $data['nic'] = $data['ntn'];
+        }
 
         $user = User::create([
             'role' => in_array($data['role'], ['candidate', 'company', 'counselor']) ? $data['role'] : 'candidate',

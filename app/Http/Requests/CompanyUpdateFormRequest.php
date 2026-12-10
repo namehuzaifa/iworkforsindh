@@ -32,15 +32,13 @@ class CompanyUpdateFormRequest extends FormRequest
             'industry_type_id' => 'required',
             'team_size_id' => 'nullable',
             'website' => 'nullable|url|max:255',
-            'ntn' => ['nullable', 'regex:/^\d{7}-\d$/'],
+            'ntn' => PakistanId::ntnRules($this->company->user->id, false),
         ];
     }
 
     public function messages()
     {
-        return [
-            'ntn.regex' => __('NTN must be 7 digits and a check digit, e.g. 1234567-8.'),
-        ];
+        return PakistanId::ntnMessages();
     }
 
     /** NTN typed with or without the dash is stored as 1234567-8 */

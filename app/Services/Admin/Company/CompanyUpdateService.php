@@ -106,6 +106,10 @@ class CompanyUpdateService
 
         if ($request->has('ntn')) {
             $company->company()->update(['ntn' => $request->ntn ?: null]);
+            // the account keeps the NTN in place of a CNIC
+            if ($request->ntn) {
+                $company->update(['nic' => $request->ntn]);
+            }
         }
 
         // update logo
