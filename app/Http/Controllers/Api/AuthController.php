@@ -15,6 +15,7 @@ use App\Notifications\CandidateCreateApprovalPendingNotification;
 use App\Notifications\CandidateCreateNotification;
 use App\Notifications\CompanyCreateApprovalPendingNotification;
 use App\Notifications\CompanyCreatedNotification;
+use App\Support\PakistanId;
 use F9Web\ApiResponseHelpers;
 use Firebase\Auth\Token\Exception\InvalidToken;
 use Illuminate\Http\Request;
@@ -103,13 +104,21 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        // $request->validate([
-        $validator = Validator::make($request->all(),[
+        // CNIC with or without dashes, mobile as 0300…, +92… or 92…; both are stored
+        // the same way as the website does (digits / 03001234567), and a CNIC or number
+        // already on another account is refused here instead of failing in the database
+        $request->merge(PakistanId::normalizeInput($request->only('nic', 'phone', 'ntn')));
+        [$idRules, $idMessages] = PakistanId::rules();
+
+        $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'nic' =>    ['required', 'int', ],
-            'phone' =>  ['required', 'string', 'max:20',],
+            'nic' => $idRules['nic'],
+            'phone' => $idRules['phone'],
+            'ntn' => ['nullable', 'regex:/^\d{7}-\d$/'],
             'password' => 'required|string|min:8|confirmed',
+        ], $idMessages + [
+            'ntn.regex' => __('NTN must be 7 digits and a check digit, e.g. 1234567-8.'),
         ]);
 
         if ($validator->fails()) {
@@ -136,6 +145,10 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
+
+        if ($user->role == 'company' && $request->filled('ntn')) {
+            $user->company?->update(['ntn' => $request->ntn]);
+        }
 
         try {
             // $admins = Admin::all();

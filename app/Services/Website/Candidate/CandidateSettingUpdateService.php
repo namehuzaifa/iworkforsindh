@@ -14,6 +14,7 @@ use App\Models\Setting;
 use App\Models\Skill;
 use App\Models\SkillTranslation;
 use App\Models\User;
+use App\Support\PakistanId;
 use Carbon\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
@@ -110,20 +111,26 @@ class CandidateSettingUpdateService
      */
     public function candidateBasicInfoUpdate($request, $user, $candidate)
     {
+        // CNIC and mobile arrive formatted (42101-1234567-1, 0300-1234567); keep digits only
+        $request->merge(PakistanId::normalizeInput($request->only('nic', 'phone')));
+        [$idRules, $idMessages] = PakistanId::rules($user->id);
+
         $request->validate([
             'name' => 'required',
-            'nic' =>    ['required', 'int', ],//Rule::unique('users')->ignore($user->id)
-            'phone' =>  ['required', 'string', 'max:20', Rule::unique('users')->ignore($user->id)],
-            'birth_date' => 'date',
-            'birth_date' => 'required',
+            'nic' => $idRules['nic'],
+            'phone' => $idRules['phone'],
+            'birth_date' => ['required', 'date', 'before_or_equal:'.now()->subYears(16)->toDateString(), 'after:'.now()->subYears(70)->toDateString()],
             'education' => 'required',
             'experience' => 'required',
+        ], $idMessages + [
+            'birth_date.before_or_equal' => __('You must be at least 16 years old.'),
+            'birth_date.after' => __('Please enter a valid date of birth.'),
         ]);
-        $user->update(['name' => $request->name,
-                        'name' => $request['name'],
-                        'nic' => $request['nic'],
-                        'phone' => $request['phone'],
-                    ]);
+        $user->update([
+            'name' => $request['name'],
+            'nic' => $request['nic'],
+            'phone' => $request['phone'],
+        ]);
 
         // Experience
         $experience_request = $request->experience;

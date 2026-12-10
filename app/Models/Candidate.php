@@ -18,6 +18,7 @@ class Candidate extends Model
     protected $casts = [
         'date_of_birth' => 'datetime',
         'allow_in_search' => 'boolean',
+        'profile_completed_at' => 'datetime',
     ];
 
     protected static function booted()

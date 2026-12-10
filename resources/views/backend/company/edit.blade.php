@@ -327,6 +327,18 @@
                                 </div>
                             </div>
                             <div class="row">
+                                {{-- National Tax Number, formatted while typing (x-pk-id-mask) --}}
+                                <div class="form-group col-md-6">
+                                    <label for="ntn">NTN</label>
+                                    <input type="text" name="ntn" id="ntn" data-mask="ntn" inputmode="numeric" maxlength="9"
+                                        value="{{ old('ntn', $company->ntn) }}" placeholder="1234567-8"
+                                        class="form-control @error('ntn') is-invalid @enderror">
+                                    @error('ntn')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="row">
                                 <div class="form-group col-md-6">
                                     <x-forms.label name="bio" :required="false" />
                                     <textarea id="image_ckeditor" rows="8" name="bio" placeholder="{{ __('bio') }}"
@@ -364,6 +376,7 @@
 @endsection
 
 @section('script')
+    <x-pk-id-mask />
     @livewireScripts
     <script>
         $(document).ready(function() {

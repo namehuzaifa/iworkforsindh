@@ -119,14 +119,14 @@
                                         <x-svg.details-profession />
                                         <div>
                                             <p>{{ __('profession') }}</p>
-                                            <h4>{{ $candidate->profession ? $candidate->profession->name : '-' }}</h4>
+                                            <h4>{{ $picked['profession'] ?? '-' }}</h4>
                                         </div>
                                     </div>
                                     <div class="d-flex">
                                         <x-svg.details-experience />
                                         <div>
                                             <p>{{ __('experience') }}</p>
-                                            <h4>{{ $candidate->experience ? $candidate->experience->name : '' }}</h4>
+                                            <h4>{{ $picked['experience'] ?? '-' }}</h4>
                                         </div>
                                     </div>
                                 </div>
@@ -135,14 +135,14 @@
                                         <x-svg.details-package />
                                         <div>
                                             <p>{{ __('marital_status') }}</p>
-                                            <h4>{{ __($candidate->marital_status) }}</h4>
+                                            <h4>{{ $candidate->marital_status ? __($candidate->marital_status) : '-' }}</h4>
                                         </div>
                                     </div>
                                     <div class="d-flex">
                                         <x-svg.details-education />
                                         <div>
                                             <p>{{ __('education') }}</p>
-                                            <h4>{{ $candidate->education ? $candidate->education->name : '' }}</h4>
+                                            <h4>{{ $picked['education'] ?? '-' }}</h4>
                                         </div>
                                     </div>
                                 </div>
@@ -151,14 +151,14 @@
                                         <x-svg.details-leyers />
                                         <div>
                                             <p>{{ __('gender') }}</p>
-                                            <h4>{{ ucfirst($candidate->gender) }}</h4>
+                                            <h4>{{ $candidate->gender ? ucfirst($candidate->gender) : '-' }}</h4>
                                         </div>
                                     </div>
                                     <div class="d-flex">
                                         <x-svg.details-calendar-blank />
                                         <div>
                                             <p>{{ __('birth_date') }}</p>
-                                            <h4>{{ date('D, d M Y', strtotime($candidate->birth_date)) }}</h4>
+                                            <h4>{{ $candidate->birth_date ? date('D, d M Y', strtotime($candidate->birth_date)) : '-' }}</h4>
                                         </div>
                                     </div>
                                 </div>
@@ -167,7 +167,11 @@
                                         <x-svg.details-globe-simple />
                                         <div>
                                             <p>{{ __('website') }}</p>
-                                            <a href="{{ $candidate->website }}">{{ $candidate->website }}</a>
+                                            @if ($candidate->website)
+                                                <a href="{{ $candidate->website }}">{{ $candidate->website }}</a>
+                                            @else
+                                                <h4>-</h4>
+                                            @endif
                                         </div>
                                     </div>
                                     @if ($user->contactInfo && $user->contactInfo->phone)
@@ -194,6 +198,100 @@
                             </div>
                         </div>
                     </div>
+                </div>
+                {{-- what the candidate filled in on "Complete your profile" and in settings --}}
+                @php
+                    $pkTime = fn ($date) => $date ? \Carbon\Carbon::parse($date)->timezone('Asia/Karachi') : null;
+                    $completedAt = $pkTime($candidate->profile_completed_at);
+                    $birth = $candidate->birth_date ? \Carbon\Carbon::parse($candidate->birth_date) : null;
+                    $city = collect([$candidate->district ?: $candidate->place, $candidate->region])->filter()->unique()->implode(', ');
+                @endphp
+                <div class="cand-facts">
+                    <div class="text-bold">Profile details</div>
+                    <dl>
+                        <div>
+                            <dt>Profile</dt>
+                            <dd>
+                                @if ($completedAt)
+                                    <span class="badge badge-success">Complete</span>
+                                    <small>{{ $completedAt->format('d M Y, h:i A') }}</small>
+                                @else
+                                    <span class="badge badge-warning">Incomplete</span>
+                                    <small>The candidate is asked to complete it at the next login.</small>
+                                @endif
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>CNIC</dt>
+                            <dd>{{ $user->nic ? \App\Support\PakistanId::formatCnic($user->nic) : '-' }}</dd>
+                        </div>
+                        <div>
+                            <dt>Mobile</dt>
+                            <dd>
+                                @if ($user->phone)
+                                    <a href="tel:{{ $user->phone }}">{{ \App\Support\PakistanId::formatPhone($user->phone) }}</a>
+                                @else
+                                    -
+                                @endif
+                            </dd>
+                        </div>
+                        @if ($candidate->whatsapp_number)
+                            <div>
+                                <dt>WhatsApp</dt>
+                                <dd>{{ \App\Support\PakistanId::formatPhone($candidate->whatsapp_number) }}</dd>
+                            </div>
+                        @endif
+                        <div>
+                            <dt>City / District</dt>
+                            <dd>{{ $city ?: '-' }}</dd>
+                        </div>
+                        <div>
+                            <dt>{{ __('birth_date') }}</dt>
+                            <dd>{{ $birth ? $birth->format('d M Y').' ('.$birth->age.' years)' : '-' }}</dd>
+                        </div>
+                        <div>
+                            <dt>Registered</dt>
+                            <dd>{{ $pkTime($user->created_at)?->format('d M Y, h:i A') ?? '-' }}</dd>
+                        </div>
+                        <div>
+                            <dt>CV</dt>
+                            <dd>
+                                @forelse ($candidate->resumes as $resume)
+                                    <a href="{{ $resume->file_url }}" target="_blank" rel="noopener">{{ $resume->name ?: 'CV' }}</a>@if (! $loop->last), @endif
+                                @empty
+                                    Not uploaded
+                                @endforelse
+                            </dd>
+                        </div>
+                    </dl>
+
+                    @if ($candidate->educations->count() || $candidate->experiences->count())
+                        <div class="cand-history">
+                            @if ($candidate->educations->count())
+                                <div>
+                                    <h5>{{ __('education') }}</h5>
+                                    <ul>
+                                        @foreach ($candidate->educations->sortByDesc('year') as $row)
+                                            <li><strong>{{ $row->degree }}</strong> · {{ $row->level }} · {{ $row->year }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                            @if ($candidate->experiences->count())
+                                <div>
+                                    <h5>{{ __('experience') }}</h5>
+                                    <ul>
+                                        @foreach ($candidate->experiences->sortByDesc('start') as $row)
+                                            <li>
+                                                <strong>{{ $row->designation }}</strong> · {{ $row->company }}
+                                                <small>{{ $row->start ? date('M Y', strtotime($row->start)) : '' }} - {{ $row->end ? date('M Y', strtotime($row->end)) : 'Present' }}</small>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
                 <div class="desc-skills-wrapper">
                     <div class="desc-wrap">
@@ -242,6 +340,67 @@
 
 @section('style')
     <style>
+        .cand-facts {
+            border-top: 1px solid #e5e7eb;
+            padding: 20px 24px;
+        }
+
+        .cand-facts dl {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px 24px;
+            margin: 12px 0 0;
+        }
+
+        .cand-facts dt {
+            font-size: 12px;
+            font-weight: 500;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: .02em;
+            margin-bottom: 2px;
+        }
+
+        .cand-facts dd {
+            margin: 0;
+            font-size: 15px;
+            color: #18191c;
+            word-break: break-word;
+        }
+
+        .cand-facts dd small {
+            display: block;
+            color: #6c757d;
+            margin-top: 2px;
+        }
+
+        .cand-history {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px 24px;
+            margin-top: 18px;
+        }
+
+        .cand-history h5 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .cand-history ul {
+            padding-left: 18px;
+            margin: 0;
+        }
+
+        .cand-history li {
+            margin-bottom: 4px;
+        }
+
+        .cand-history li small {
+            display: block;
+            color: #6c757d;
+        }
+
         .switch {
             position: relative;
             display: inline-block;

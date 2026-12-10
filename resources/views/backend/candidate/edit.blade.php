@@ -47,6 +47,29 @@
                                 </div>
                             </div>
                         </div>
+                        {{-- formatted while typing (x-pk-id-mask); saved as digits --}}
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="nic">CNIC number</label>
+                                <input type="text" name="nic" id="nic" data-mask="cnic" inputmode="numeric" maxlength="15"
+                                    value="{{ old('nic', $user->nic ? \App\Support\PakistanId::formatCnic($user->nic) : '') }}"
+                                    placeholder="42101-1234567-1" class="form-control @error('nic') is-invalid @enderror">
+                                @error('nic')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="phone">Mobile number</label>
+                                <input type="tel" name="phone" id="phone" data-mask="phone" inputmode="numeric" maxlength="12"
+                                    value="{{ old('phone', $user->phone ? \App\Support\PakistanId::formatPhone($user->phone) : '') }}"
+                                    placeholder="0300-1234567" class="form-control @error('phone') is-invalid @enderror">
+                                @error('phone')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="card">
@@ -281,7 +304,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <x-forms.label name="birth_date" />
-                                    <input type="text" value="{{ date('d-m-Y', strtotime($candidate->birth_date)) }}"
+                                    <input type="text" value="{{ old('birth_date', $candidate->birth_date ? date('d-m-Y', strtotime($candidate->birth_date)) : '') }}"
                                         class="form-control @error('birth_date') is-invalid @enderror" name="birth_date"
                                         id="birth_date" placeholder="{{ __('birth_date') }}">
                                     @error('birth_date')
@@ -393,6 +416,7 @@
 
 @section('script')
 @livewireScripts
+<x-pk-id-mask />
 <script>
     $(document).ready(function() {
             $('.select21').select2();

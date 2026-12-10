@@ -22,6 +22,8 @@ use App\Models\User;
 use App\Notifications\CandidateCreateApprovalPendingNotification;
 use App\Notifications\CandidateCreateNotification;
 use App\Notifications\UpdateCompanyPassNotification;
+use App\Support\JobLocation;
+use App\Support\PakistanId;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +74,7 @@ class CandidateController extends Controller {
         try {
             abort_if(! userCan('candidate.view'), 403);
 
-            $query = Candidate::withCount('appliedJobs')->with('user', 'jobRole');
+            $query = Candidate::withCount('appliedJobs')->with('user', 'profession');
 
             // verified status
             if ($request->has('ev_status') && $request->ev_status != null) {
@@ -88,10 +90,26 @@ class CandidateController extends Controller {
                 }
             }
 
-            if ($request->keyword && $request->keyword != null) {
-                $query->whereHas('user', function ($q) use ($request) {
-                    $q->where('name', 'LIKE', "%$request->keyword%")->orWhere('email', 'LIKE', "%$request->keyword%");
+            // name, email, CNIC or mobile number (typed with or without dashes)
+            if ($request->filled('keyword')) {
+                $keyword = trim($request->keyword);
+                $digits = PakistanId::digits($keyword);
+                $query->whereHas('user', function ($q) use ($keyword, $digits) {
+                    $q->where(function ($q) use ($keyword, $digits) {
+                        $q->where('name', 'LIKE', "%$keyword%")->orWhere('email', 'LIKE', "%$keyword%");
+                        if (strlen($digits) >= 4) {
+                            $q->orWhereRaw("REPLACE(REPLACE(nic, '-', ''), ' ', '') LIKE ?", ["%$digits%"])
+                                ->orWhereRaw("REPLACE(REPLACE(REPLACE(phone, '-', ''), ' ', ''), '+', '') LIKE ?", ['%'.preg_replace('/^(0092|92|0)/', '', $digits).'%']);
+                        }
+                    });
                 });
+            }
+
+            // "Complete your profile" done or still pending
+            if ($request->profile === 'complete') {
+                $query->whereNotNull('profile_completed_at');
+            } elseif ($request->profile === 'incomplete') {
+                $query->whereNull('profile_completed_at');
             }
 
             // sortby
@@ -102,8 +120,10 @@ class CandidateController extends Controller {
             }
 
             $candidates = $query->paginate(10)->withQueryString();
+            // every new account starts on the first profession; it means nothing until the candidate picks one
+            $firstProfessionId = Profession::min('id');
 
-            return view('backend.candidate.index', compact('candidates'));
+            return view('backend.candidate.index', compact('candidates', 'firstProfessionId'));
         } catch (\Exception $e) {
             flashError('An error occurred: '.$e->getMessage());
 
@@ -396,12 +416,21 @@ class CandidateController extends Controller {
         try {
             abort_if(! userCan('candidate.view'), 403);
 
-            $candidate = Candidate::with('skills', 'languages:id,name', 'profession')->findOrFail($candidate);
+            $candidate = Candidate::with('skills', 'languages:id,name', 'profession', 'education', 'experience', 'resumes', 'educations', 'experiences')->findOrFail($candidate);
             $user = User::with('socialInfo', 'contactInfo')->findOrFail($candidate->user_id);
             $appliedJobs = $candidate->appliedJobs()->with('company.user', 'category', 'role')->get();
             $bookmarkJobs = $candidate->bookmarkJobs()->with('company.user', 'category', 'role')->get();
 
-            return view('backend.candidate.show', compact('candidate', 'user', 'appliedJobs', 'bookmarkJobs'));
+            // new accounts start on the first profession/experience/education row; until the
+            // candidate completes the profile those mean nothing, so the page shows "-"
+            $placeholder = ! $candidate->profile_completed_at;
+            $picked = [
+                'profession' => $candidate->profession && (! $placeholder || $candidate->profession_id != Profession::min('id')) ? $candidate->profession->name : null,
+                'experience' => $candidate->experience && (! $placeholder || $candidate->experience_id != Experience::min('id')) ? $candidate->experience->name : null,
+                'education' => $candidate->education && (! $placeholder || $candidate->education_id != Education::min('id')) ? $candidate->education->name : null,
+            ];
+
+            return view('backend.candidate.show', compact('candidate', 'user', 'appliedJobs', 'bookmarkJobs', 'picked'));
         } catch (\Exception $e) {
             flashError('An error occurred: '.$e->getMessage());
 
@@ -564,32 +593,41 @@ class CandidateController extends Controller {
 
     public function update(Request $request, Candidate $candidate)
     {
+        abort_if(! userCan('candidate.update'), 403);
+
+        // CNIC and mobile arrive formatted; a blank one keeps what the account has
+        $request->merge(PakistanId::normalizeInput($request->only('nic', 'phone')));
+        [$idRules, $idMessages] = PakistanId::rules($candidate->user_id);
+        $request->validate([
+            'name' => 'required',
+            'email' => 'required|email|unique:users,email,'.$candidate->user_id,
+            'nic' => array_merge(['nullable'], array_slice($idRules['nic'], 1)),
+            'phone' => array_merge(['nullable'], array_slice($idRules['phone'], 1)),
+            'birth_date' => 'nullable|date',
+            'profession_id' => 'nullable|exists:professions,id',
+        ], $idMessages);
+
         try {
-            abort_if(! userCan('candidate.update'), 403);
-
-            $request->validate([
-                'name' => 'required',
-                'email' => 'required|email|unique:users,email,'.$candidate->user_id,
-            ]);
-
             // user update
             $user = User::FindOrFail($candidate->user_id);
-            $user->update([
+            $user->update(array_filter([
                 'name' => $request->name,
                 'email' => $request->email,
-            ]);
+                'nic' => $request->nic,
+                'phone' => $request->phone,
+            ], 'filled'));
 
             // candidate update
             $candidate->update([
                 'role_id' => $request->role_id,
-                'profession_id' => $request->profession,
+                'profession_id' => $request->profession_id ?: $candidate->profession_id,
                 'experience_id' => $request->experience,
                 'education_id' => $request->education,
                 'gender' => $request->gender,
                 'website' => $request->website,
                 'bio' => $request->bio,
                 'marital_status' => $request->marital_status,
-                'birth_date' => date('Y-m-d', strtotime($request->birth_date)),
+                'birth_date' => $request->filled('birth_date') ? date('Y-m-d', strtotime($request->birth_date)) : null,
             ]);
 
             // password change

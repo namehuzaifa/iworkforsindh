@@ -690,10 +690,11 @@ class WebsiteController extends Controller
                 return back();
             }
 
-            if (auth('user')->user()->candidate->profile_complete != 0) {
+            // the details on "Complete your profile" come before any application
+            if (! auth('user')->user()->candidate->profile_completed_at) {
                 flashError(__('complete_your_profile_before_applying_to_jobs_add_your_information_resume_and_profile_picture_for_a_better_chance_of_getting_hired'));
 
-                return redirect()->route('candidate.dashboard');
+                return redirect()->route('candidate.complete-profile');
             }
 
             $candidate = auth('user')->user()->candidate;

@@ -30,8 +30,8 @@
                                         class="fas fa-plus mr-1"></i> {{ __('create') }}
                                 </a>
                             @endif
-                            @if (request('keyword') || request('ev_status') || request('sort_by'))
-                                <a href="{{ route('company.index') }}" class="btn bg-danger"><i
+                            @if (request('keyword') || request('ev_status') || request('sort_by') || request('profile'))
+                                <a href="{{ route('candidate.index') }}" class="btn bg-danger"><i
                                         class="fas fa-times"></i>&nbsp; {{ __('clear') }}
                                 </a>
                             @endif
@@ -42,12 +42,20 @@
                 {{-- Filter  --}}
                 <form id="formSubmit" action="{{ route('candidate.index') }}" method="GET" onchange="this.submit();">
                     <div class="card-body border-bottom row">
-                        <div class="col-lg-4 col-md-6 col-12">
+                        <div class="col-lg-3 col-md-6 col-12">
                             <label>{{ __('search') }}</label>
-                            <input name="keyword" type="text" placeholder="{{ __('search') }}" class="form-control"
+                            <input name="keyword" type="text" placeholder="Name, email, CNIC or mobile" class="form-control"
                                 value="{{ request('keyword') }}">
                         </div>
-                        <div class="col-lg-4 col-md-6 col-12">
+                        <div class="col-lg-3 col-md-6 col-12">
+                            <label>Profile</label>
+                            <select name="profile" class="form-control select2bs4 w-100-p">
+                                <option value="">{{ __('all') }}</option>
+                                <option {{ request('profile') == 'complete' ? 'selected' : '' }} value="complete">Complete</option>
+                                <option {{ request('profile') == 'incomplete' ? 'selected' : '' }} value="incomplete">Incomplete</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-6 col-12">
                             <label>{{ __('email_verification') }}</label>
                             <select name="ev_status" class="form-control select2bs4 w-100-p">
                                 <option value="">
@@ -61,7 +69,7 @@
                                 </option>
                             </select>
                         </div>
-                        <div class="col-lg-4 col-md-6 col-12">
+                        <div class="col-lg-3 col-md-6 col-12">
                             <label>{{ __('sort_by') }}</label>
                             <select name="sort_by" class="form-control select2bs4 w-100-p">
                                 <option {{ !request('sort_by') || request('sort_by') == 'latest' ? 'selected' : '' }}
@@ -82,15 +90,13 @@
                         <thead>
                             <tr>
                                 <th>{{ __('candidate') }}</th>
-                                <th>{{ __('role') }}/{{ __('position') }}</th>
-                                <th>{{ __('applied_jobs') }}</th>
+                                <th>Mobile / CNIC</th>
+                                <th>{{ __('profession') }} / City</th>
+                                <th>Profile / Joined</th>
+                                <th>Applied</th>
                                 @if (userCan('candidate.update'))
-                                <th width="10%">{{ __('account') }} {{ __('status') }}</th>
+                                <th>Account / Email</th>
                                 @endif
-                                @if (userCan('candidate.update'))
-                                <th>{{ __('email_verification') }}</th>
-                                @endif
-                                <th>{{ __('joined_date') }}</th>
                                 @if (userCan('candidate.update') || userCan('candidate.delete'))
                                     <th width="12%">{{ __('action') }}</th>
                                 @endif
@@ -109,11 +115,28 @@
                                                 </div>
                                             </a>
                                         </td>
-                                        <td tabindex="0">
-                                            <p class="job-role">{{ $candidate->jobRole->name ?? '' }}</p>
+                                        <td tabindex="0" class="cand-meta">
+                                            @if ($candidate->user->phone)
+                                                <a href="tel:{{ $candidate->user->phone }}">{{ \App\Support\PakistanId::formatPhone($candidate->user->phone) }}</a>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                            <small>{{ $candidate->user->nic ? \App\Support\PakistanId::formatCnic($candidate->user->nic) : '-' }}</small>
+                                        </td>
+                                        <td tabindex="0" class="cand-meta">
+                                            {{ $candidate->profession && ($candidate->profile_completed_at || $candidate->profession_id != $firstProfessionId) ? $candidate->profession->name : '-' }}
+                                            <small>{{ $candidate->district ?: ($candidate->place ?: '-') }}</small>
+                                        </td>
+                                        <td tabindex="0" class="cand-meta">
+                                            @if ($candidate->profile_completed_at)
+                                                <span class="badge badge-success" title="Completed {{ $candidate->profile_completed_at->copy()->timezone('Asia/Karachi')->format('d M Y, h:i A') }}">Complete</span>
+                                            @else
+                                                <span class="badge badge-warning">Incomplete</span>
+                                            @endif
+                                            <small>{{ $candidate->created_at?->copy()->timezone('Asia/Karachi')->format('d M Y') }}</small>
                                         </td>
                                         <td tabindex="0">
-                                            {{ $candidate->applied_jobs_count }} {{ __('applied_jobs') }}
+                                            {{ $candidate->applied_jobs_count }}
                                         </td>
                                         @if (userCan('candidate.update'))
                                             <td tabindex="0">
@@ -127,11 +150,7 @@
                                                     <p class="{{ $candidate->user->status == 1 ? 'active' : '' }}" id="status_{{ $candidate->user_id }}">
                                                         {{ $candidate->user->status == 1 ? __('activated') : __('deactivated') }}</p>
                                                 </a>
-                                            </td>
-                                        @endif
-                                        @if (userCan('candidate.update'))
-                                            <td tabindex="0">
-                                                <a href="javascript:void(0)" class="active-status">
+                                                <a href="javascript:void(0)" class="active-status mt-1">
                                                     <label class="switch ">
                                                         <input data-userid="{{ $candidate->user_id }}" type="checkbox"
                                                             class="success email-verification-switch"
@@ -143,9 +162,6 @@
                                                 </a>
                                             </td>
                                         @endif
-                                        <td tabindex="0">
-                                            {{ Carbon\Carbon::parse($candidate->created_at)->format('d M, Y') }}
-                                        </td>
                                         @if (userCan('candidate.update') || userCan('candidate.delete'))
                                             <td>
                                                 @if (userCan('candidate.view'))
@@ -200,6 +216,13 @@
 
 @section('style')
     <style>
+        .cand-meta small {
+            display: block;
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 2px;
+        }
+
         .switch {
             position: relative;
             display: inline-block;

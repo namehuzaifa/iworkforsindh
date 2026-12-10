@@ -162,6 +162,24 @@
                                         </div>
                                     </div>
                                     <div class="three">
+                                        {{-- given when the company registered --}}
+                                        <div class="d-flex">
+                                            <x-svg.details-leyers />
+                                            <div>
+                                                <p>NTN</p>
+                                                <h4>{{ $company->ntn ?: '-' }}</h4>
+                                            </div>
+                                        </div>
+                                        @if ($company->user->phone || $company->user->nic)
+                                        <div class="d-flex">
+                                            <x-svg.details-phone-call />
+                                            <div>
+                                                <p>Account mobile / CNIC</p>
+                                                <h4>{{ $company->user->phone ? \App\Support\PakistanId::formatPhone($company->user->phone) : '-' }}</h4>
+                                                <small class="text-muted">{{ $company->user->nic ? \App\Support\PakistanId::formatCnic($company->user->nic) : '' }}</small>
+                                            </div>
+                                        </div>
+                                        @endif
                                         @if ($company->website)
                                         <div class="d-flex">
                                             <x-svg.details-globe-simple/>

@@ -33,6 +33,15 @@ if (!app()->runningInConsole()) {
     Auth::routes(['verify' => false]);
 }
 
+// Sign-up: the account is created only after the code emailed to the
+// address is typed in
+Route::controller(\App\Http\Controllers\Auth\RegisterController::class)->prefix('register/verify')->name('register.verify')->group(function () {
+    Route::get('/', 'showVerifyForm');
+    Route::post('/', 'verifyCode')->middleware('throttle:20,1')->name('.submit');
+    Route::post('/resend', 'resendCode')->middleware('throttle:6,1')->name('.resend');
+    Route::post('/cancel', 'cancelPending')->name('.cancel');
+});
+
 // Email Verification
 Route::get('/mobile', function () {
     return view('frontend.pages.mobile');
@@ -168,7 +177,11 @@ Route::middleware(['auth:user', 'verified'])->group(function () {
     Route::post('/user/notification/read', [WebsiteController::class, 'notificationRead'])->name('user.notification.read');
 
     // Candidate Routes
-    Route::controller(CandidateController::class)->prefix('candidate')->middleware('candidate')->name('candidate.')->group(function () {
+    Route::controller(CandidateController::class)->prefix('candidate')->middleware(['candidate', 'candidate.profile'])->name('candidate.')->group(function () {
+        // the one page open before the profile is complete
+        Route::get('complete-profile', [\App\Http\Controllers\Website\CandidateProfileCompletionController::class, 'show'])->name('complete-profile');
+        Route::post('complete-profile', [\App\Http\Controllers\Website\CandidateProfileCompletionController::class, 'store'])->name('complete-profile.store');
+
         Route::get('dashboard', 'dashboard')->name('dashboard');
         Route::get('applied-jobs', 'appliedjobs')->name('appliedjob');
         Route::get('bookmarks', 'bookmarks')->name('bookmark');

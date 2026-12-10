@@ -49,7 +49,7 @@
                                                 class="switcher-container tw-px-0 tw-w-full tw-border-2 tw-border-red-600 tw-flex">
                                                 <input id="switcher-toggle-on"
                                                     class="switcher-toggle switcher-toggle-left tw-w-full" name="role"
-                                                    value="candidate" type="radio" checked="">
+                                                    value="candidate" type="radio" @checked(old('role', 'candidate') === 'candidate')>
                                                 <label for="switcher-toggle-on"
                                                     class="switcher-button tw-w-full tw-rounded-tl-md tw-rounded-bl-md"
                                                     id="web-btn">
@@ -58,7 +58,7 @@
                                                 </label>
                                                 <input id="switcher-toggle-off"
                                                     class="switcher-toggle tw-w-full" name="role"
-                                                    value="company" type="radio">
+                                                    value="company" type="radio" @checked(old('role') === 'company')>
                                                 <label for="switcher-toggle-off"
                                                     class="switcher-button tw-w-full"
                                                     id="wp-btn">
@@ -67,7 +67,7 @@
                                                 </label>
                                                 <input id="switcher-toggle-counselor"
                                                     class="switcher-toggle tw-w-full" name="role"
-                                                    value="counselor" type="radio">
+                                                    value="counselor" type="radio" @checked(old('role') === 'counselor')>
                                                 <label for="switcher-toggle-counselor"
                                                     class="switcher-button tw-w-full tw-rounded-tr-md tw-rounded-br-md"
                                                     id="counselor-btn">
@@ -90,18 +90,35 @@
                                             @enderror
                                         </div>
                                         <div class="fromGroup rt-mb-15">
-                                            <input name="nic" id="nic" value="{{ old('nic') }}"
+                                            {{-- typed as 42101-1234567-1; stored as 13 digits --}}
+                                            <input name="nic" id="nic" value="{{ old('nic') }}" data-mask="cnic"
                                                 class="field form-control @error('nic') is-invalid @enderror"
-                                                type="number" placeholder="{{ __('NIC') }}">
+                                                type="text" inputmode="numeric" maxlength="15" autocomplete="off"
+                                                placeholder="{{ __('CNIC number e.g. 42101-1234567-1') }}"
+                                                aria-label="{{ __('CNIC number') }}">
                                             @error('nic')
                                                 <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
                                             @enderror
                                         </div>
                                         <div class="fromGroup rt-mb-15">
-                                            <input name="phone" id="phone" value="{{ old('phone') }}"
+                                            {{-- typed as 0300-1234567 (or +92 300 ...); stored as 03001234567 --}}
+                                            <input name="phone" id="phone" value="{{ old('phone') }}" data-mask="phone"
                                                 class="field form-control @error('phone') is-invalid @enderror"
-                                                type="text" placeholder="{{ __('Phone') }}">
+                                                type="tel" inputmode="numeric" maxlength="12" autocomplete="tel"
+                                                placeholder="{{ __('Mobile number e.g. 0300-1234567') }}"
+                                                aria-label="{{ __('Mobile number') }}">
                                             @error('phone')
+                                                <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
+                                            @enderror
+                                        </div>
+                                        {{-- employers only --}}
+                                        <div class="fromGroup rt-mb-15" id="ntn-group" @if (old('role') !== 'company') hidden @endif>
+                                            <input name="ntn" id="ntn" value="{{ old('ntn') }}" data-mask="ntn"
+                                                class="field form-control @error('ntn') is-invalid @enderror"
+                                                type="text" inputmode="numeric" maxlength="9" autocomplete="off"
+                                                placeholder="{{ __('Company NTN e.g. 1234567-8') }}"
+                                                aria-label="{{ __('Company NTN') }}">
+                                            @error('ntn')
                                                 <span class="invalid-feedback" role="alert">{{ __($message) }}</span>
                                             @enderror
                                         </div>
@@ -435,6 +452,7 @@
 @endsection
 
 @section('script')
+    <x-pk-id-mask />
     <script defer src='https://www.google.com/recaptcha/api.js'></script>
     <script>
         function LoginService(value) {
@@ -449,13 +467,30 @@
     </script>
     <script>
         $(document).ready(function() {
+            toggleNtn();
             validate();
-            $('#name, #email, #password, #password_confirmation, #term').keyup(validate);
+            $('#name, #nic, #phone, #ntn, #email, #password, #password_confirmation, #term').on('keyup input change', validate);
+            $('input[name="role"]').on('change', function() {
+                toggleNtn();
+                validate();
+            });
         });
+
+        // the NTN field is for employers only
+        function isCompany() {
+            return $('input[name="role"]:checked').val() === 'company';
+        }
+
+        function toggleNtn() {
+            $('#ntn-group').prop('hidden', !isCompany());
+        }
 
         function validate() {
             if (
                 $('#name').val().length > 0 &&
+                $('#nic').val().replace(/\D/g, '').length === 13 &&
+                $('#phone').val().replace(/\D/g, '').length === 11 &&
+                (!isCompany() || $('#ntn').val().replace(/\D/g, '').length === 8) &&
                 $('#email').val().length > 0 &&
                 $('#password').val().length > 0 &&
                 $('#password_confirmation').val().length > 0 &&

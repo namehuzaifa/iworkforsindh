@@ -73,6 +73,7 @@ class Kernel extends HttpKernel
         'counselor' => \App\Http\Middleware\CounselorMiddleware::class,
         'company' => \App\Http\Middleware\CompanyMiddleware::class,
         'company.profile' => \App\Http\Middleware\CompanyProfileCompletion::class,
+        'candidate.profile' => \App\Http\Middleware\CandidateProfileCompletion::class,
         'check_mode' => \App\Http\Middleware\CheckForAppMode::class,
         'access_limitation' => \App\Http\Middleware\AccessLimitation::class,
         'auto_set_country_language_currency' => AutoSetCountryLanguageCurrency::class,

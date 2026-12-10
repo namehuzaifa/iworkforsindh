@@ -106,25 +106,32 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    {{-- CNIC and mobile number, formatted while typing (x-pk-id-mask) --}}
                                                     <div class="col-lg-6 mb-3">
-                                                        <x-forms.label :required="true" name="NIC"
+                                                        <x-forms.label :required="true" name="CNIC number"
                                                             class="pointer body-font-4 d-block text-gray-900 rt-mb-8" />
                                                         <div class="fromGroup">
                                                             <div class="form-control-icon">
-                                                                <x-forms.input type="text" name="nic"
-                                                                    value="{{ $candidate->user?->nic }}"
-                                                                    placeholder="{{ __('NIC') }}" class="" />
+                                                                <input type="text" name="nic" id="nic" data-mask="cnic"
+                                                                    inputmode="numeric" maxlength="15" autocomplete="off"
+                                                                    class="form-control {{ error('nic') }}"
+                                                                    value="{{ old('nic', \App\Support\PakistanId::formatCnic($candidate->user?->nic)) }}"
+                                                                    placeholder="42101-1234567-1">
+                                                                <x-forms.error name="nic" />
                                                             </div>
                                                         </div>
                                                     </div>
                                                     <div class="col-lg-6 mb-3">
-                                                        <x-forms.label :required="true" name="Phone"
+                                                        <x-forms.label :required="true" name="Mobile number"
                                                             class="pointer body-font-4 d-block text-gray-900 rt-mb-8" />
                                                         <div class="fromGroup">
                                                             <div class="form-control-icon">
-                                                                <x-forms.input type="text" name="phone"
-                                                                    value="{{ $candidate->user->phone }}"
-                                                                    placeholder="{{ __('Phone') }}" class="" />
+                                                                <input type="tel" name="phone" id="basic_phone" data-mask="phone"
+                                                                    inputmode="numeric" maxlength="12" autocomplete="tel"
+                                                                    class="form-control {{ error('phone') }}"
+                                                                    value="{{ old('phone', \App\Support\PakistanId::formatPhone($candidate->user?->phone)) }}"
+                                                                    placeholder="0300-1234567">
+                                                                <x-forms.error name="phone" />
                                                             </div>
                                                         </div>
                                                     </div>
@@ -1481,6 +1488,7 @@
 
 @section('frontend_scripts')
     @livewireScripts
+    <x-pk-id-mask />
     <script src="{{ asset('frontend/assets/js/bootstrap-datepicker.min.js') }}"></script>
     <script>
         $(document).ready(function() {

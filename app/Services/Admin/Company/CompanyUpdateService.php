@@ -104,6 +104,10 @@ class CompanyUpdateService
             'vision' => $request->vision,
         ]);
 
+        if ($request->has('ntn')) {
+            $company->company()->update(['ntn' => $request->ntn ?: null]);
+        }
+
         // update logo
         if ($request->logo) {
 

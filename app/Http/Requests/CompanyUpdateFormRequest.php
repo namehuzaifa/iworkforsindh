@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\PakistanId;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CompanyUpdateFormRequest extends FormRequest
@@ -31,6 +32,22 @@ class CompanyUpdateFormRequest extends FormRequest
             'industry_type_id' => 'required',
             'team_size_id' => 'nullable',
             'website' => 'nullable|url|max:255',
+            'ntn' => ['nullable', 'regex:/^\d{7}-\d$/'],
         ];
+    }
+
+    public function messages()
+    {
+        return [
+            'ntn.regex' => __('NTN must be 7 digits and a check digit, e.g. 1234567-8.'),
+        ];
+    }
+
+    /** NTN typed with or without the dash is stored as 1234567-8 */
+    protected function prepareForValidation()
+    {
+        if ($this->has('ntn')) {
+            $this->merge(PakistanId::normalizeInput($this->only('ntn')));
+        }
     }
 }
