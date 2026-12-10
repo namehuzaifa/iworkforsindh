@@ -17,6 +17,7 @@ use App\Models\JobSource;
 use App\Models\JobTypeTranslation;
 use App\Models\SalaryTypeTranslation;
 use App\Models\TeamMember;
+use App\Services\ScrapedJobDescription;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -203,7 +204,8 @@ class ScraperJobController extends Controller
 
         return [
             'title' => $request->title,
-            'description' => $request->description,
+            // scraped text is often flattened to one line; see ScrapedJobDescription
+            'description' => ScrapedJobDescription::format($request->description),
             'company_id' => $company->id,
             'category_id' => $this->categoryId($request->category),
             'role_id' => $this->roleId($request->role ?: 'Other'),

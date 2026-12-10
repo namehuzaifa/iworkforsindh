@@ -28,7 +28,7 @@ $max_salary = $job->max_salary ? currencyConversion($job->max_salary, $currency)
     "@type" : "JobPosting",
     "title" : "{{ $job->title }}",
     "url" : "{{ route('website.job.details', $job->slug) }}",
-    "description" : "{!! $job->description !!}",
+    "description" : {!! json_encode((string) $job->description, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) !!},
     "identifier": {
         "@type": "PropertyValue",
         "name": "{{ optional(optional($job->company)->user)->name }}",

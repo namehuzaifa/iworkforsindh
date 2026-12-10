@@ -1,7 +1,7 @@
 {
     "info": {
         "name": "Scraper Jobs API",
-        "description": "POST /api/scraper/jobs — posts one scraped job to the scraper company as pending.\n\nSet the collection variables before running:\n- base_url: https://iwork4sindh.com (live) or http://portal.test (local)\n- scraper_api_key: the SCRAPER_API_KEY from that server's .env\n\nResponses:\n- 201 created: job posted, waiting for admin approval\n- 200 created=false: skipped (no valid apply_url/apply_email) or already posted (same source_url)\n- 401: wrong or missing API key\n- 422: validation failed",
+        "description": "POST /api/scraper/jobs — posts one scraped job to the scraper company as pending.\n\nSet the collection variables before running:\n- base_url: https://iwork4sindh.com (live) or http://portal.test (local)\n- scraper_api_key: the SCRAPER_API_KEY from that server's .env\n\nResponses:\n- 201 created: job posted, waiting for admin approval\n- 200 created=false: skipped (no valid apply_url/apply_email) or already posted (same source_url)\n- 401: wrong or missing API key\n- 422: validation failed\n\ndescription format:\nAny form works; the server tidies it before saving. Text flattened to one line is rebuilt as far as the text allows (bullets become lists, headings like \"What You Will Do\" or \"Requirements:\" get their own line, short point-like sentences become a list). The result is best when the structure is sent: the HTML of the job's description block (p, br, ul/ol/li, strong, h2-h6 and links are kept; scripts, images, styles and other tags are removed), or plain text with its line breaks (\\n) kept, one line per bullet point and an empty line between paragraphs.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "variable": [
@@ -32,9 +32,9 @@
                 "url": "{{base_url}}/api/scraper/jobs",
                 "body": {
                     "mode": "raw",
-                    "raw": "{\n  \"title\": \"Accountant (Postman test)\",\n  \"description\": \"We are hiring an accountant with good knowledge of bookkeeping, taxation and monthly reporting.\",\n  \"source_url\": \"https://example.com/jobs/postman-{{$timestamp}}\",\n  \"source\": \"Rozee.pk\",\n  \"category\": \"Accounting\",\n  \"role\": \"Accountant\",\n  \"job_type\": \"Full Time\",\n  \"experience\": \"2 Years\",\n  \"education\": \"Bachelor Degree\",\n  \"salary_type\": \"Monthly\",\n  \"min_salary\": 50000,\n  \"max_salary\": 80000,\n  \"vacancies\": 2,\n  \"deadline\": \"2026-12-31\",\n  \"apply_url\": \"https://example.com/apply/123\",\n  \"city\": \"Karachi\",\n  \"country\": \"Pakistan\",\n  \"is_remote\": false,\n  \"skills\": [\"Excel\", \"QuickBooks\"]\n}"
+                    "raw": "{\n  \"title\": \"Accountant (Postman test)\",\n  \"description\": \"We are hiring an accountant for our Karachi office.\\n\\nResponsibilities:\\n- Bookkeeping and monthly reporting\\n- Tax filing\\n\\nRequirements:\\n- B.Com or ACCA\\n- 2 years experience\",\n  \"source_url\": \"https://example.com/jobs/postman-{{$timestamp}}\",\n  \"source\": \"Rozee.pk\",\n  \"category\": \"Accounting\",\n  \"role\": \"Accountant\",\n  \"job_type\": \"Full Time\",\n  \"experience\": \"2 Years\",\n  \"education\": \"Bachelor Degree\",\n  \"salary_type\": \"Monthly\",\n  \"min_salary\": 50000,\n  \"max_salary\": 80000,\n  \"vacancies\": 2,\n  \"deadline\": \"2026-12-31\",\n  \"apply_url\": \"https://example.com/apply/123\",\n  \"city\": \"Karachi\",\n  \"country\": \"Pakistan\",\n  \"is_remote\": false,\n  \"skills\": [\n    \"Excel\",\n    \"QuickBooks\"\n  ]\n}"
                 },
-                "description": "Every field the API accepts. source_url is unique on each send ({{$timestamp}}), so this always creates a new job. Expect 201.",
+                "description": "Every field the API accepts. source_url is unique on each send ({{$timestamp}}), so this always creates a new job. Expect 201. The description keeps its line breaks (paragraphs, a heading, bullet points).",
                 "auth": {
                     "type": "apikey",
                     "apikey": [
