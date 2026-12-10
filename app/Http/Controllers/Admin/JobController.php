@@ -14,6 +14,7 @@ use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Job;
 use App\Models\JobCategory;
+use App\Models\JobPostingLog;
 use App\Models\JobRole;
 use App\Models\JobType;
 use App\Models\SalaryType;
@@ -56,8 +57,10 @@ class JobController extends Controller
             $job_types = JobType::all();
             $companies = Company::with('user:id,name')->get(['id', 'user_id']);
             $edited_jobs = Job::edited()->count();
-            // "Posted by" filter: team members who have posted jobs
+            // "Posted by" filter: team members who have posted jobs, each with
+            // the number of jobs the filter would list for them
             $team_members = TeamMember::whereHas('postingLogs')->orderBy('name')->get(['id', 'name', 'is_active']);
+            [$posted_counts, $no_member_count] = $this->postedByCounts();
 
             return view('backend.Job.index', [
                 'jobs' => $jobs,
@@ -65,6 +68,8 @@ class JobController extends Controller
                 'companies' => $companies,
                 'edited_jobs' => $edited_jobs,
                 'team_members' => $team_members,
+                'posted_counts' => $posted_counts,
+                'no_member_count' => $no_member_count,
                 'locations' => $this->locationOptions(),
             ]);
         } catch (\Exception $e) {
@@ -72,6 +77,29 @@ class JobController extends Controller
 
             return back();
         }
+    }
+
+    /**
+     * Job counts for the "Posted By" filter, counted as the list counts them
+     * (edit copies left out, every status): [team member id => jobs] and
+     * the jobs with no team member.
+     */
+    private function postedByCounts(): array
+    {
+        $counts = JobPostingLog::query()
+            ->join('jobs', 'jobs.id', '=', 'job_posting_logs.job_id')
+            ->where('jobs.waiting_for_edit_approval', false)
+            ->whereNotNull('job_posting_logs.team_member_id')
+            ->groupBy('job_posting_logs.team_member_id')
+            ->selectRaw('job_posting_logs.team_member_id, COUNT(*) AS total')
+            ->toBase()
+            ->pluck('total', 'team_member_id')
+            ->map(fn ($total) => (int) $total)
+            ->all();
+
+        $none = Job::withoutEdited()->whereDoesntHave('postingLog.teamMember')->count();
+
+        return [$counts, $none];
     }
 
     /**

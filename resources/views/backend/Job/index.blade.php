@@ -106,14 +106,15 @@
                             <label>{{ __('Posted By') }}</label>
                             <select name="posted_by" class="form-control select2bs4">
                                 <option value="">{{ __('all') }}</option>
+                                {{-- each name with the number of jobs the filter lists for it --}}
                                 @foreach ($team_members as $member)
                                     <option {{ (string) request('posted_by') === (string) $member->id ? 'selected' : '' }}
                                         value="{{ $member->id }}">
-                                        {{ $member->name }}{{ $member->is_active ? '' : ' ('.__('inactive').')' }}
+                                        {{ $member->name }} ({{ number_format($posted_counts[$member->id] ?? 0) }}{{ $member->is_active ? '' : ', '.__('inactive') }})
                                     </option>
                                 @endforeach
                                 <option {{ request('posted_by') === 'none' ? 'selected' : '' }} value="none">
-                                    {{ __('No team member') }} (-)
+                                    {{ __('No team member') }} ({{ number_format($no_member_count) }})
                                 </option>
                             </select>
                         </div>
@@ -141,6 +142,7 @@
                                         <th>{{ __('id') }}</th>
                                         <th>{{ __('job') }}</th>
                                         <th>{{ __('Posted By') }}</th>
+                                        <th>{{ __('apply_on') }}</th>
                                         <th>{{ __('deadline') }}</th>
                                         @if (userCan('job.update'))
                                             <th>{{ __('status') }}</th>
@@ -157,8 +159,8 @@
                                                         value="{{ $job->id }}">
                                                     <label for="job_{{ $job->id }}" class="mb-0">{{ $job->id }}</label>
                                                 </td>
-                                                {{-- title, company, type, category and city; apply type, salary
-                                                     and role are on the job's details page --}}
+                                                {{-- title, company, type, category and city; salary and role
+                                                     are on the job's details page --}}
                                                 <td tabindex="0" class="job-cell">
                                                     <a href="{{ route('job.show', $job->id) }}" class="company">
                                                         @if ($job->company)
@@ -210,6 +212,37 @@
                                                         <span class="text-muted">-</span>
                                                     @endif
                                                 </td>
+                                                {{-- where candidates apply: the job's own link or email,
+                                                     otherwise on our platform --}}
+                                                <td tabindex="0" class="apply-cell">
+                                                    @if ($job->apply_on === 'custom_url')
+                                                        <small class="text-muted d-block">{{ __('url') }}</small>
+                                                        @php
+                                                            $applyUrl = trim((string) $job->apply_url);
+                                                        @endphp
+                                                        @if ($applyUrl === '')
+                                                            <span class="text-danger">{{ __('Not set') }}</span>
+                                                        @elseif (preg_match('#^https?://#i', $applyUrl))
+                                                            <a href="{{ $applyUrl }}" target="_blank" rel="noopener noreferrer nofollow"
+                                                                class="apply-link" title="{{ $applyUrl }}">{{ preg_replace('#^https?://(www\.)?#i', '', $applyUrl) }}</a>
+                                                        @else
+                                                            <span class="apply-link" title="{{ $applyUrl }}">{{ $applyUrl }}</span>
+                                                        @endif
+                                                    @elseif ($job->apply_on === 'email')
+                                                        <small class="text-muted d-block">{{ __('email') }}</small>
+                                                        @php
+                                                            $applyEmail = trim((string) $job->apply_email);
+                                                        @endphp
+                                                        @if ($applyEmail === '')
+                                                            <span class="text-danger">{{ __('Not set') }}</span>
+                                                        @else
+                                                            <a href="mailto:{{ $applyEmail }}" class="apply-link"
+                                                                title="{{ $applyEmail }}">{{ $applyEmail }}</a>
+                                                        @endif
+                                                    @else
+                                                        <span class="text-muted">{{ __('on_our_platform') }}</span>
+                                                    @endif
+                                                </td>
                                                 <td tabindex="0" class="nowrap">
                                                     @if ($job->deadline)
                                                         {{ date('j M Y', strtotime($job->deadline)) }}
@@ -224,7 +257,7 @@
                                                 </td>
                                                 @if (userCan('job.update'))
                                                     <td tabindex="0">
-                                                        <div class="d-flex">
+                                                        <div class="d-flex job-status">
                                                             @if ($job->status == 'pending')
                                                                 <form
                                                                     action="{{ route('admin.job.status.change', $job->id) }}"
@@ -342,7 +375,7 @@
                                         @endforeach
                                     @else
                                         <tr>
-                                            <td colspan="6" class="text-center">{{ __('no_data_found') }}</td>
+                                            <td colspan="7" class="text-center">{{ __('no_data_found') }}</td>
                                         </tr>
                                     @endif
                                 </tbody>
@@ -571,6 +604,25 @@
 
         .jobs-compact .job-meta {
             flex-wrap: wrap;
+        }
+
+        /* long links and emails wrap to two lines at most, then are cut
+           short; the full one shows on hover */
+        .jobs-compact .apply-link {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            max-width: 150px;
+            overflow: hidden;
+            overflow-wrap: anywhere;
+            white-space: normal;
+            line-height: 1.35;
+        }
+
+        /* status choices one under the other, to leave room for "Apply On" */
+        .jobs-compact .job-status {
+            flex-direction: column;
+            gap: 4px;
         }
 
         .jobs-compact .job-actions .btn {
