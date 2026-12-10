@@ -143,7 +143,7 @@
                                         <th>{{ __('job') }}</th>
                                         <th>{{ __('Posted By') }}</th>
                                         <th>{{ __('apply_on') }}</th>
-                                        <th>{{ __('deadline') }}</th>
+                                        <th>{{ __('date') }}</th>
                                         @if (userCan('job.update'))
                                             <th>{{ __('status') }}</th>
                                         @endif
@@ -243,7 +243,19 @@
                                                         <span class="text-muted">{{ __('on_our_platform') }}</span>
                                                     @endif
                                                 </td>
+                                                {{-- the day the job was added, in Pakistan time (the time
+                                                     shows on hover), then its deadline --}}
                                                 <td tabindex="0" class="nowrap">
+                                                    @php
+                                                        $postedAt = $job->created_at?->copy()->timezone('Asia/Karachi');
+                                                    @endphp
+                                                    <small class="text-muted d-block">{{ __('Posted') }}</small>
+                                                    @if ($postedAt)
+                                                        <span title="{{ $postedAt->format('j M Y, g:i A') }}">{{ $postedAt->format('j M Y') }}</span>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                    <small class="text-muted d-block mt-2">{{ __('deadline') }}</small>
                                                     @if ($job->deadline)
                                                         {{ date('j M Y', strtotime($job->deadline)) }}
                                                         @if ($job->deadline <= now()->format('Y-m-d'))
