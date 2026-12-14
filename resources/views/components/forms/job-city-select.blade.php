@@ -1,5 +1,6 @@
 {{--
-    Sindh city dropdown for the job forms (replaces the map picker).
+    Sindh city dropdown for the job forms (replaces the map picker), with
+    "All over Sindh" first for jobs with positions across the province.
     Create: a city is required. Edit ($job given): the first option keeps the
     job's current location untouched; picking a city replaces it.
 --}}
@@ -23,7 +24,7 @@
     @endforeach
 </select>
 <small id="job-city-help" class="d-block text-muted mt-1">
-    {{ $job ? __('Choose a city only if you want to change where this job is.') : __('Jobs can only be posted for cities in Sindh.') }}
+    {{ $job ? __('Choose a city only if you want to change where this job is.') : __('Pick the city in Sindh, or All over Sindh if the job has positions across the province.') }}
 </small>
 @error('job_city')
     <span class="invalid-feedback d-block" role="alert">{{ $message }}</span>

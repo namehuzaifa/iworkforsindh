@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Job;
 use App\Models\User;
 use App\Services\Website\Job\JobListService;
+use App\Support\DistrictTopics;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
@@ -552,6 +553,29 @@ class WomenOnlyJobsTest extends TestCase
         $this->job(['is_women_only' => true, 'is_remote' => false]);
         $this->job(['is_women_only' => false, 'is_remote' => true]);
         $this->assertSame([$match->id], $this->search(['is_women_only' => '1', 'is_remote' => '1'])['jobs']->pluck('id')->all());
+    }
+
+    public function test_company_and_admin_can_post_a_job_for_all_over_sindh(): void
+    {
+        view()->share('errors', new ViewErrorBag);
+        $select = Blade::render('<x-forms.job-city-select />');
+        $this->assertMatchesRegularExpression('/Select a city<\/option>\s*<option value="sindh"\s*>All over Sindh<\/option>/', $select);
+
+        $this->actingAs($this->companyUser, 'user');
+        $payload = $this->payload(['job_city' => 'sindh']);
+        $this->post(route('company.job.store'), $payload)->assertSessionHasNoErrors();
+        $job = Job::where('title', $payload['title'])->firstOrFail();
+        $this->assertSame('All over Sindh', $job->district);
+        $this->assertSame('All over Sindh,Pakistan', $job->exact_location);
+        $this->assertSame('Sindh', $job->region);
+        $this->assertSame(array_keys(config('job_districts')), DistrictTopics::forJob($job));
+
+        $this->actingAs(Admin::findOrFail(1), 'admin');
+        $payload = $this->payload(['job_city' => 'sindh']);
+        $this->post(route('job.store'), $payload)->assertSessionHasNoErrors()->assertRedirect(route('job.index'));
+        $this->assertSame('All over Sindh', Job::where('title', $payload['title'])->firstOrFail()->district);
+
+        $this->post(route('job.store'), $this->payload(['job_city' => 'lahore']))->assertSessionHasErrors('job_city');
     }
 
     public function test_home_page_shows_the_women_section_on_desktop_only_and_no_internship_on_mobile(): void

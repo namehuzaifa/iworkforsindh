@@ -8,9 +8,18 @@ namespace App\Support;
  *
  * The ids are the same district ids as config/job_districts.php, so a job
  * posted for a city still reaches the app users subscribed to that district.
+ * One more option, "sindh", is for jobs with positions all over Sindh: it
+ * is not a district, so it is not in that config, and its pushes go to
+ * every district (DistrictTopics::forJob).
  */
 class JobLocation
 {
+    /** Option id for a job with positions all over Sindh. */
+    public const SINDH = 'sindh';
+
+    /** The district and place saved on a job posted for all of Sindh. */
+    public const SINDH_LABEL = 'All over Sindh';
+
     /**
      * Approximate centre of each district's main city, for the lat/long
      * columns the radius search on the jobs page uses.
@@ -40,10 +49,13 @@ class JobLocation
         'shaheed_benazirabad' => [26.2442, 68.4100],
         'naushahro_feroze' => [26.8401, 68.1227],
         'sanghar' => [26.0465, 68.9481],
+        // Roughly the middle of the province, for an all-Sindh job.
+        self::SINDH => [26.0, 68.5],
     ];
 
     /**
-     * City id => label, sorted by label for the dropdown.
+     * Option id => label for the dropdown: "All over Sindh" first, then the
+     * cities sorted by label.
      *
      * @return array<string, string>
      */
@@ -57,7 +69,7 @@ class JobLocation
 
         asort($options);
 
-        return $options;
+        return [self::SINDH => self::SINDH_LABEL] + $options;
     }
 
     /**
@@ -65,7 +77,13 @@ class JobLocation
      */
     public static function ids(): array
     {
-        return array_keys(config('job_districts', []));
+        return array_merge([self::SINDH], array_keys(config('job_districts', [])));
+    }
+
+    /** Whether a job was posted for all of Sindh rather than one city. */
+    public static function isSindhWide($job): bool
+    {
+        return $job->district === self::SINDH_LABEL;
     }
 
     /**
@@ -79,8 +97,15 @@ class JobLocation
             return null;
         }
 
-        $label = DistrictTopics::label($id);
         [$lat, $lng] = self::COORDINATES[$id] ?? [null, null];
+
+        if ($id === self::SINDH) {
+            $label = self::SINDH_LABEL;
+            $exact = $label.',Pakistan';
+        } else {
+            $label = DistrictTopics::label($id);
+            $exact = $label.',Sindh,Pakistan';
+        }
 
         return [
             'lat' => $lat,
@@ -89,7 +114,7 @@ class JobLocation
             'region' => 'Sindh',
             'district' => $label,
             'place' => $label,
-            'exact_location' => $label.',Sindh,Pakistan',
+            'exact_location' => $exact,
         ];
     }
 }

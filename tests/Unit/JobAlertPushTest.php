@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Models\Job;
 use App\Services\Push\JobAlertPushService;
 use App\Support\DistrictTopics;
+use App\Support\JobLocation;
 use Tests\TestCase;
 
 /**
@@ -61,6 +62,9 @@ class JobAlertPushTest extends TestCase
         $this->assertSame('job_alerts', $messages[0]['android']['notification']['channel_id']);
         $this->assertSame('high', $messages[0]['android']['priority']);
         $this->assertSame('default', $messages[0]['apns']['payload']['aps']['sound']);
+        // A single message needs no collapse tag.
+        $this->assertArrayNotHasKey('tag', $messages[0]['android']['notification']);
+        $this->assertArrayNotHasKey('headers', $messages[0]['apns']);
     }
 
     public function test_job_without_district_or_category(): void
@@ -81,6 +85,65 @@ class JobAlertPushTest extends TestCase
         $this->assertStringContainsString("'jobs_all' in topics", $messages[0]['condition']);
         $this->assertSame("'district_hyderabad' in topics || 'dc_hyderabad_12' in topics", $messages[1]['condition']);
         $this->assertSame('New job in Hyderabad', $messages[1]['notification']['title']);
+
+        // Same tag on both, so a phone that follows both districts shows it once.
+        foreach ($messages as $message) {
+            $this->assertSame('job_1', $message['android']['notification']['tag']);
+            $this->assertSame('job_1', $message['apns']['headers']['apns-collapse-id']);
+        }
+    }
+
+    public function test_all_over_sindh_job_goes_to_every_district(): void
+    {
+        $job = $this->job(['district' => 'All over Sindh', 'place' => 'All over Sindh', 'exact_location' => 'All over Sindh,Pakistan']);
+        $ids = array_keys(config('job_districts'));
+
+        $this->assertCount(24, $ids);
+        $this->assertSame($ids, DistrictTopics::forJob($job));
+
+        $messages = JobAlertPushService::buildMessages($job);
+
+        $this->assertCount(24, $messages);
+        $this->assertStringStartsWith("'jobs_all' in topics || 'category_12' in topics || ", $messages[0]['condition']);
+        $this->assertSame(1, substr_count(implode(' ', array_column($messages, 'condition')), "'jobs_all'"));
+        $this->assertSame(1, substr_count(implode(' ', array_column($messages, 'condition')), "'category_12'"));
+
+        foreach ($messages as $i => $message) {
+            $this->assertStringContainsString("'district_{$ids[$i]}' in topics || 'dc_{$ids[$i]}_12' in topics", $message['condition']);
+            $this->assertLessThanOrEqual(5, substr_count($message['condition'], ' in topics'));
+            $this->assertSame('New job across Sindh', $message['notification']['title']);
+            $this->assertSame('job_1', $message['android']['notification']['tag']);
+            $this->assertSame('job_alerts', $message['android']['notification']['channel_id']);
+            $this->assertSame('job_1', $message['apns']['headers']['apns-collapse-id']);
+            $this->assertSame('default', $message['apns']['payload']['aps']['sound']);
+        }
+    }
+
+    public function test_all_over_sindh_is_the_first_dropdown_option_and_a_valid_id(): void
+    {
+        $options = JobLocation::options();
+
+        $this->assertSame('sindh', array_key_first($options));
+        $this->assertSame('All over Sindh', $options['sindh']);
+        $this->assertCount(25, $options);
+        // Every dropdown option passes validation, and nothing else does.
+        $this->assertEqualsCanonicalizing(array_keys($options), JobLocation::ids());
+
+        $location = JobLocation::forCity('sindh');
+        $this->assertSame('All over Sindh', $location['district']);
+        $this->assertSame('All over Sindh', $location['place']);
+        $this->assertSame('All over Sindh,Pakistan', $location['exact_location']);
+        $this->assertSame('Sindh', $location['region']);
+        $this->assertSame('Pakistan', $location['country']);
+        $this->assertIsFloat($location['lat']);
+
+        // Cities are unchanged.
+        $this->assertSame('Karachi,Sindh,Pakistan', JobLocation::forCity('karachi')['exact_location']);
+        $this->assertNull(JobLocation::forCity('lahore'));
+
+        $this->assertTrue(JobLocation::isSindhWide($this->job(['district' => 'All over Sindh'])));
+        $this->assertFalse(JobLocation::isSindhWide($this->job(['district' => 'Karachi'])));
+        $this->assertFalse(JobLocation::isSindhWide($this->job(['district' => 'Sindh'])));
     }
 
     public function test_every_condition_stays_within_fcm_limits(): void

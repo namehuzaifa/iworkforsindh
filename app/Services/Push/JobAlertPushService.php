@@ -5,6 +5,7 @@ namespace App\Services\Push;
 use App\Jobs\SendJobAlertPush;
 use App\Models\Job;
 use App\Support\DistrictTopics;
+use App\Support\JobLocation;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -75,9 +76,14 @@ class JobAlertPushService
     }
 
     /**
-     * The FCM "message" objects for a job: one per district, so phones that
-     * follow several of its districts still get it once per district they
-     * follow, and jobs_all / category followers get it exactly once.
+     * The FCM "message" objects for a job: one per district, and jobs_all /
+     * category followers get it exactly once. A job posted for all of Sindh
+     * goes to every district.
+     *
+     * A phone that follows several of the job's districts receives one
+     * message per district, so when there is more than one message they all
+     * carry the same Android tag and iOS collapse id: the phone then shows
+     * the job once instead of once per district.
      *
      * @return array<int, array>
      */
@@ -86,6 +92,7 @@ class JobAlertPushService
         $categoryId = $job->category_id ? (int) $job->category_id : null;
         $districts = DistrictTopics::forJob($job) ?: [null];
         $body = self::body($job);
+        $sindhWide = JobLocation::isSindhWide($job);
 
         $messages = [];
 
@@ -108,12 +115,28 @@ class JobAlertPushService
                 }
             }
 
+            $title = match (true) {
+                $sindhWide => 'New job across Sindh',
+                (bool) $district => 'New job in '.DistrictTopics::label($district),
+                default => 'New job',
+            };
+
             $messages[] = PushSender::message(
                 ['condition' => implode(' || ', array_map(fn ($t) => "'$t' in topics", $topics))],
-                $district ? 'New job in '.DistrictTopics::label($district) : 'New job',
+                $title,
                 $body,
                 ['slug' => (string) $job->slug, 'type' => 'job']
             );
+        }
+
+        if (count($messages) > 1) {
+            $tag = 'job_'.$job->id;
+
+            foreach ($messages as &$message) {
+                $message['android']['notification']['tag'] = $tag;
+                $message['apns']['headers']['apns-collapse-id'] = $tag;
+            }
+            unset($message);
         }
 
         return $messages;

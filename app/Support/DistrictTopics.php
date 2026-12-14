@@ -11,10 +11,15 @@ use Illuminate\Support\Str;
 class DistrictTopics
 {
     /**
-     * @return string[] district ids, e.g. ['karachi']
+     * @return string[] district ids, e.g. ['karachi']; every id for a job
+     *                  posted for all of Sindh
      */
     public static function forJob($job): array
     {
+        if (JobLocation::isSindhWide($job)) {
+            return array_keys(config('job_districts', []));
+        }
+
         $text = ' '.self::norm(implode(' ', array_filter([
             $job->district,
             $job->place,
