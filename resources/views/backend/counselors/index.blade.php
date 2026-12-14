@@ -151,10 +151,10 @@
                                             <td>{{ $loop->iteration + ($counselors->currentPage() - 1) * $counselors->perPage() }}</td>
                                             <td>
                                                 <div class="d-flex align-items-center">
-                                                    <img src="{{ $counselor->image_url }}"
+                                                    <img src="{{ $counselor->counselor?->image_url ?? $counselor->image_url }}"
                                                         alt="{{ $counselor->name }}"
                                                         class="rounded-circle mr-2"
-                                                        style="width:36px; height:36px; object-fit:cover;">
+                                                        style="width:36px; height:36px; flex:0 0 36px; object-fit:cover; object-position:center 15%;">
                                                     <span class="font-weight-medium">{{ $counselor->name }}</span>
                                                 </div>
                                             </td>

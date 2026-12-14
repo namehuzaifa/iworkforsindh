@@ -36,7 +36,7 @@
                             @endif
                             <div class="tw-flex tw-items-center tw-gap-3 tw-mb-4">
                                 <img src="{{ $session->counselor->image_url }}" alt="{{ $session->counselor->user->name }}"
-                                    class="tw-w-12 tw-h-12 tw-rounded-full tw-object-cover tw-border">
+                                    class="tw-border" style="width:64px;height:64px;flex:0 0 64px;object-fit:cover;object-position:center 15%;border-radius:50%">
                                 <div>
                                     <h6 class="tw-font-bold tw-m-0">{{ $session->counselor->user->name }}</h6>
                                     <small class="tw-text-gray-500">{{ __('Counselor') }}</small>

@@ -33,7 +33,7 @@
                                             <div class="tw-flex tw-justify-between tw-items-start tw-flex-wrap tw-gap-3">
                                                 <div class="tw-flex tw-items-center tw-gap-3">
                                                     <img src="{{ $booking->counselingSession->counselor->image_url }}"
-                                                         alt="" class="tw-w-10 tw-h-10 tw-rounded-full tw-object-cover tw-border">
+                                                         alt="" class="tw-border" style="width:48px;height:48px;flex:0 0 48px;object-fit:cover;object-position:center 15%;border-radius:50%">
                                                     <div>
                                                         <h6 class="tw-font-semibold tw-m-0">{{ $booking->counselingSession->title }}</h6>
                                                         <small class="tw-text-gray-500">

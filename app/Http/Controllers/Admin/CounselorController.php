@@ -21,7 +21,7 @@ class CounselorController extends Controller
     {
         try {
             $query = User::where('role', 'counselor')
-                ->with('counselor', 'contactInfo')
+                ->with('counselor.user', 'contactInfo')
                 ->withCount('counselingSessions');
 
             // Search by name or email

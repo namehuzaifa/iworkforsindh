@@ -88,7 +88,7 @@
                                     <div class="tw-flex tw-items-center tw-gap-3 tw-mb-3">
                                         <img src="{{ $session->counselor->image_url }}"
                                             alt="{{ $session->counselor->user->name }}"
-                                            class="tw-w-10 tw-h-10 tw-rounded-full tw-object-cover tw-border">
+                                            class="tw-border" style="width:52px;height:52px;flex:0 0 52px;object-fit:cover;object-position:center 15%;border-radius:50%">
                                         <div>
                                             <h6 class="tw-font-semibold tw-m-0 tw-text-base">{{ $session->title }}</h6>
                                             <small class="tw-text-gray-500">{{ $session->counselor->user->name }}</small>
