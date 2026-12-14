@@ -95,8 +95,8 @@ config('templatecookie.default_language'))->first();
                                         @elseif (auth()->check() && auth()->user()->role == 'counselor')
                                         <li class="relative">
                                             <a href="{{ route('counselor.dashboard') }} " class="candidate-profile p-0">
-                                                <img src="{{ asset('backend/image/default.png') }}"
-                                                    alt="user logo">
+                                                <img src="{{ auth()->user()->counselor?->image_url ?? asset('backend/image/default.png') }}"
+                                                    alt="counselor photo">
                                             </a>
                                         </li>
                                         @else

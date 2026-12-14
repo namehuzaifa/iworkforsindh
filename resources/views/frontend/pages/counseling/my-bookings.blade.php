@@ -32,7 +32,7 @@
                                         <div class="tw-border tw-rounded-lg tw-p-4 tw-bg-white tw-shadow-sm">
                                             <div class="tw-flex tw-justify-between tw-items-start tw-flex-wrap tw-gap-3">
                                                 <div class="tw-flex tw-items-center tw-gap-3">
-                                                    <img src="{{ $booking->counselingSession->counselor->user->image_url }}"
+                                                    <img src="{{ $booking->counselingSession->counselor->image_url }}"
                                                          alt="" class="tw-w-10 tw-h-10 tw-rounded-full tw-object-cover tw-border">
                                                     <div>
                                                         <h6 class="tw-font-semibold tw-m-0">{{ $booking->counselingSession->title }}</h6>

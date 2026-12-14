@@ -35,7 +35,7 @@
                                 <span class="badge bg-primary text-white tw-mb-3">{{ $session->counselingCategory->name }}</span>
                             @endif
                             <div class="tw-flex tw-items-center tw-gap-3 tw-mb-4">
-                                <img src="{{ $session->counselor->user->image_url }}" alt="{{ $session->counselor->user->name }}"
+                                <img src="{{ $session->counselor->image_url }}" alt="{{ $session->counselor->user->name }}"
                                     class="tw-w-12 tw-h-12 tw-rounded-full tw-object-cover tw-border">
                                 <div>
                                     <h6 class="tw-font-bold tw-m-0">{{ $session->counselor->user->name }}</h6>

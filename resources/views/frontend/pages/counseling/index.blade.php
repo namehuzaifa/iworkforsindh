@@ -86,7 +86,7 @@
                                 class="tw-border tw-rounded-xl tw-bg-white tw-shadow-sm tw-h-full tw-flex tw-flex-col tw-overflow-hidden hover:tw-shadow-md tw-transition-shadow">
                                 <div class="tw-p-5 tw-flex-1">
                                     <div class="tw-flex tw-items-center tw-gap-3 tw-mb-3">
-                                        <img src="{{ $session->counselor->user->image_url }}"
+                                        <img src="{{ $session->counselor->image_url }}"
                                             alt="{{ $session->counselor->user->name }}"
                                             class="tw-w-10 tw-h-10 tw-rounded-full tw-object-cover tw-border">
                                         <div>

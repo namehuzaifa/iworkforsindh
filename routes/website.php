@@ -282,6 +282,7 @@ Route::middleware(['auth:user', 'verified'])->group(function () {
     // Counselor Routes
     Route::prefix('counselor')->middleware(['counselor'])->name('counselor.')->group(function () {
         Route::get('dashboard', [\App\Http\Controllers\Website\CounselorController::class, 'dashboard'])->name('dashboard');
+        Route::post('photo', [\App\Http\Controllers\Website\CounselorController::class, 'updatePhoto'])->name('photo.update');
         
         // Counseling Routes
         Route::get('counseling', [CounselingController::class, 'index'])->name('counseling.index');
