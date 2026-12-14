@@ -49,6 +49,15 @@ class IndexPageService
         ]);
         $data['featured_jobs'] = $this->filterCountryBasedJobs($featured_jobs_query)->where('featured', 1)->deadlineActive()->active()->get()->take(6);
         $data['latestjobs'] = Job::latest()->active()->take(12)->get();
+
+        // "Remote Jobs for Women" section: the same jobs that
+        // /jobs?is_women_only=1&is_remote=1 lists, so its count matches what
+        // the button opens.
+        $women_jobs = Job::query()->withoutEdited()->active()
+            ->where('is_women_only', true)->where('is_remote', true);
+        $data['women_jobs_count'] = (clone $women_jobs)->count();
+        $data['women_jobs'] = $women_jobs->with('company.user', 'job_type')
+            ->latest()->latest('id')->take(3)->get();
       
 
         // get only pak army jobs

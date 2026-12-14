@@ -520,4 +520,52 @@ class WomenOnlyJobsTest extends TestCase
         $this->assertTrue($detail['is_women_only']);
         $this->assertFalse($detail['is_internship']);
     }
+
+    public function test_home_section_lists_remote_women_jobs_and_links_to_both_filters(): void
+    {
+        $job = $this->job(['title' => 'Female Science Teacher', 'is_women_only' => true, 'is_remote' => true, 'district' => 'Karachi']);
+        $filterUrl = e(route('website.job', ['is_women_only' => 1, 'is_remote' => 1]));
+        $this->assertStringContainsString('is_women_only=1&amp;is_remote=1', $filterUrl);
+
+        $html = Blade::render("@include('frontend.partials.women-jobs')", [
+            'women_jobs' => collect([$job->fresh()->load('company.user', 'job_type')]),
+            'women_jobs_count' => 1,
+        ]);
+        $this->assertStringContainsString('Remote Jobs', $html);
+        $this->assertStringContainsString('Your next workday starts at home.', $html);
+        $this->assertStringContainsString('Female Science Teacher', $html);
+        $this->assertStringContainsString('Internship Test Company · Karachi', $html);
+        $this->assertStringContainsString(route('website.job.details', $job->slug), $html);
+        $this->assertSame(2, substr_count($html, 'href="'.$filterUrl.'"'));
+        $this->assertMatchesRegularExpression('/<strong>1<\/strong>\s*remote job for women/', $html);
+        $this->assertStringNotContainsString('No remote jobs for women right now', $html);
+
+        $empty = Blade::render("@include('frontend.partials.women-jobs')", ['women_jobs' => collect(), 'women_jobs_count' => 0]);
+        $this->assertStringContainsString('No remote jobs for women right now', $empty);
+        $this->assertStringNotContainsString('remote job for women', $empty);
+        $this->assertSame(1, substr_count($empty, 'href="'.$filterUrl.'"'));
+    }
+
+    public function test_website_filters_women_only_and_remote_together(): void
+    {
+        $match = $this->job(['is_women_only' => true, 'is_remote' => true]);
+        $this->job(['is_women_only' => true, 'is_remote' => false]);
+        $this->job(['is_women_only' => false, 'is_remote' => true]);
+        $this->assertSame([$match->id], $this->search(['is_women_only' => '1', 'is_remote' => '1'])['jobs']->pluck('id')->all());
+    }
+
+    public function test_home_page_shows_the_women_section_on_desktop_only_and_no_internship_on_mobile(): void
+    {
+        $page = file_get_contents(resource_path('views/frontend/pages/index-3.blade.php'));
+        $mobileStart = strpos($page, "@section('mobile')");
+        $this->assertNotFalse($mobileStart);
+        $desktop = substr($page, 0, $mobileStart);
+        $mobile = substr($page, $mobileStart);
+
+        $this->assertStringContainsString("@include('frontend.partials.women-jobs')", $desktop);
+        $this->assertStringContainsString("@include('frontend.partials.women-jobs-styles')", $desktop);
+        $this->assertStringContainsString("@include('frontend.partials.internship-programs'", $desktop);
+        $this->assertStringNotContainsString('women-jobs', $mobile);
+        $this->assertStringNotContainsString('internship-programs', $mobile);
+    }
 }
