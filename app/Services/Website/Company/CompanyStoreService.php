@@ -125,6 +125,7 @@ class CompanyStoreService
             'highlight' => $highlight,
             'is_remote' => $request->is_remote ?? 0,
             'is_internship' => $request->boolean('is_internship'),
+            'is_women_only' => $request->boolean('is_women_only'),
             'status' => setting('job_auto_approved') ? 'active' : (currentCompany()->is_profile_verified ? 'active' : 'pending'),
         ]);
 

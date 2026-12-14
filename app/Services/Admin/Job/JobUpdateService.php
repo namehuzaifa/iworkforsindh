@@ -67,6 +67,7 @@ class JobUpdateService
             'highlight' => $highlight,
             'is_remote' => $request->is_remote ?? 0,
             'is_internship' => $request->boolean('is_internship', $job->is_internship),
+            'is_women_only' => $request->boolean('is_women_only', $job->is_women_only),
             'status' => $status,
         ]);
 

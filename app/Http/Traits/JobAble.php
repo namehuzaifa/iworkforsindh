@@ -226,6 +226,7 @@ trait JobAble
         }
 
         $query->filterInternship($request->input('is_internship'));
+        $query->filterWomenOnly($request->input('is_women_only'));
 
         // Job type filter
         if ($request->has('job_type') && $request->job_type != null) {
@@ -410,6 +411,7 @@ trait JobAble
         }
 
         $query->filterInternship($request->input('is_internship'));
+        $query->filterWomenOnly($request->input('is_women_only'));
 
         // Job type filter
         if ($request->has('job_type') && $request->job_type != null) {

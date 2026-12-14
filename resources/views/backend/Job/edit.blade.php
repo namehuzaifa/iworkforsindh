@@ -497,6 +497,7 @@
                                             @enderror
                                         </div>
                                         <x-forms.internship-checkbox :job="$job" />
+                                        <x-forms.women-only-checkbox :job="$job" />
                                     </div>
                                 </div>
                             </div>

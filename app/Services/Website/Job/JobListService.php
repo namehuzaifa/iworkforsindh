@@ -10,6 +10,21 @@ class JobListService
     use JobAble;
 
     /**
+     * Careerjet and Indeed jobs carry no internship or women-only flag, so
+     * once either filter is set only our own jobs can answer it.
+     */
+    private function ownJobsOnly($request): bool
+    {
+        foreach (['is_internship', 'is_women_only'] as $filter) {
+            if (in_array($request->input($filter), [0, 1, '0', '1'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get job list
      *
      * @return void
@@ -18,7 +33,7 @@ class JobListService
     {
         $data = $this->getJobs($request);
 
-        if (! in_array($request->input('is_internship'), [0, 1, '0', '1'], true)
+        if (! $this->ownJobsOnly($request)
             && ($data['total_jobs'] == 0 || $data['total_jobs'] < 18)) {
 
             // Mix jobs (Careerjet + Indeed + App Jobs)
@@ -71,8 +86,8 @@ class JobListService
 
             return $jobs;
         } else {
-            // External providers do not carry our internship classification.
-            if (in_array($request->input('is_internship'), [0, 1, '0', '1'], true)) {
+            // External providers do not carry our internship or women-only flags.
+            if ($this->ownJobsOnly($request)) {
                 return collect();
             }
 
@@ -111,7 +126,7 @@ class JobListService
         $careerjet_jobs = [];
         $indeed_jobs = [];
 
-        if (! in_array($request->input('is_internship'), [0, 1, '0', '1'], true)) {
+        if (! $this->ownJobsOnly($request)) {
             $careerjet_job_list = $this->getCareerjetJobsCategory($request, $per_page, $page, $slug);
             $careerjet_jobs = $this->careerjetJobs($careerjet_job_list);
 

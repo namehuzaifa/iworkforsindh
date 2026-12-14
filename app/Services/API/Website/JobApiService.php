@@ -155,6 +155,10 @@ class JobApiService
         // 1 = internships only, 0 = regular jobs only, absent = both.
         $query->filterInternship($request->input('is_internship'));
 
+        // Women-only filter: 1 = only jobs for women, 0 = jobs open to
+        // everyone, absent = both.
+        $query->filterWomenOnly($request->input('is_women_only'));
+
         $paginate = $request->has('paginate') ? $request->paginate : 12;
 
         // id last, so jobs posted in the same second keep one order and a
@@ -183,6 +187,7 @@ class JobApiService
                 'is_featured' => $data->featured,
                 'is_highlighted' => $data->highlight,
                 'is_internship' => (bool) $data->is_internship,
+                'is_women_only' => (bool) $data->is_women_only,
                 'deadline' => $data->deadline,
                 'salary' => $salary,
                 'salary_mode' => $data->salary_mode,

@@ -50,6 +50,7 @@ class JobDetailResource extends JsonResource
             'highlight_until' => $this->highlight_until,
             'is_remote' => $this->is_remote,
             'is_internship' => (bool) $this->is_internship,
+            'is_women_only' => (bool) $this->is_women_only,
             'bookmarked' => $this->bookmarked,
             'applied' => $this->applied,
             'days_remaining' => $this->days_remaining,

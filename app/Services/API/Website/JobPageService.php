@@ -149,6 +149,10 @@ class JobPageService
         // Internship filter: 1 = internships only, 0 = regular only, absent = both.
         $query->filterInternship($request->input('is_internship'));
 
+        // Women-only filter: 1 = only jobs for women, 0 = jobs open to
+        // everyone, absent = both.
+        $query->filterWomenOnly($request->input('is_women_only'));
+
         return JobListResource::collection($query->latest()->paginate(12)->withQueryString());
     }
 }

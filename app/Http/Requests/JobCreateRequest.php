@@ -43,6 +43,7 @@ class JobCreateRequest extends FormRequest
             'featured' => 'nullable|numeric',
             'is_remote' => 'nullable|numeric',
             'is_internship' => 'sometimes|boolean',
+            'is_women_only' => 'sometimes|boolean',
             'apply_on' => 'required',
             // Sindh city from the dropdown. On edit it may be left empty to
             // keep the job's current location.

@@ -111,6 +111,7 @@ class CompanyUpdateService
                 'description' => $request->description,
                 'is_remote' => $request->is_remote ?? 0,
                 'is_internship' => $request->boolean('is_internship', $job->is_internship),
+                'is_women_only' => $request->boolean('is_women_only', $job->is_women_only),
             ]);
             $main_job = $job;
         } else {
@@ -142,6 +143,7 @@ class CompanyUpdateService
                     'description' => $request->description,
                     'is_remote' => $request->is_remote ?? 0,
                     'is_internship' => $request->boolean('is_internship', $edited_exist->is_internship),
+                    'is_women_only' => $request->boolean('is_women_only', $edited_exist->is_women_only),
                     'waiting_for_edit_approval' => 1,
                     'status' => 'pending',
                 ]);
@@ -169,6 +171,7 @@ class CompanyUpdateService
                     'description' => $request->description,
                     'is_remote' => $request->is_remote ?? 0,
                     'is_internship' => $request->boolean('is_internship', $job->is_internship),
+                    'is_women_only' => $request->boolean('is_women_only', $job->is_women_only),
                     'company_id' => currentCompany()->id,
                     'parent_job_id' => $job->id,
                     'waiting_for_edit_approval' => 1,

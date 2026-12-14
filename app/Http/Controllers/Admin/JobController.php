@@ -519,6 +519,7 @@ class JobController extends Controller
                 'description' => $job->description,
                 'is_remote' => $job->is_remote,
                 'is_internship' => $job->is_internship,
+                'is_women_only' => $job->is_women_only,
 
                 // map deatils
                 'address' => $job->address,

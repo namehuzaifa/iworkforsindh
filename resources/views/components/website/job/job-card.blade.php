@@ -23,6 +23,9 @@
                             @if ($job->is_internship)
                                 <span class="badge rounded-pill bg-primary-50 text-primary-500">{{ __('Internship') }}</span>
                             @endif
+                            @if ($job->is_women_only)
+                                <span class="badge rounded-pill" style="background:#FCE7F3;color:#BE185D;">{{ __('Women only') }}</span>
+                            @endif
                     </div>
                     <div>
                         <span class="tw-text-sm tw-text-[#767F8C]">

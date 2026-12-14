@@ -35,6 +35,7 @@ class JobListResource extends JsonResource
             'is_featured' => $this->featured,
             'is_highlighted' => $this->highlight,
             'is_internship' => (bool) $this->is_internship,
+            'is_women_only' => (bool) $this->is_women_only,
             'deadline' => $this->deadline,
             'salary' => $salary,
             'salary_mode' => $this->salary_mode,

@@ -53,6 +53,7 @@ class JobFormRequest extends FormRequest
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
                 'is_internship' => 'sometimes|boolean',
+                'is_women_only' => 'sometimes|boolean',
                 // Empty keeps the job's current location.
                 'job_city' => ['nullable', Rule::in(JobLocation::ids())],
             ];
@@ -81,6 +82,7 @@ class JobFormRequest extends FormRequest
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
                 'is_internship' => 'sometimes|boolean',
+                'is_women_only' => 'sometimes|boolean',
                 'job_city' => ['required', Rule::in(JobLocation::ids())],
             ];
         }

@@ -500,6 +500,7 @@
                                             @enderror
                                         </div>
                                         <x-forms.internship-checkbox />
+                                        <x-forms.women-only-checkbox />
                                     </div>
                                 </div>
                             </div>

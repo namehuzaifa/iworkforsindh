@@ -50,6 +50,8 @@ class InternshipJobsTest extends TestCase
 
         $this->createFixtureSchema();
         (require database_path('migrations/2026_11_16_000000_add_is_internship_to_jobs_table.php'))->up();
+        // The job services also save the women-only flag.
+        (require database_path('migrations/2026_12_16_100000_add_is_women_only_to_jobs_table.php'))->up();
 
         Event::fake([JobSaved::class, JobDeleted::class]);
         Notification::fake();
@@ -223,6 +225,8 @@ class InternshipJobsTest extends TestCase
             'vacancies' => '2', 'deadline' => now()->addMonth()->format('Y-m-d'),
             'description' => 'A meaningful job description that explains the role, responsibilities, skills, and practical opportunities.',
             'apply_on' => 'app', 'tags' => [], 'benefits' => [],
+            // Required on create since the Sindh city dropdown replaced the map.
+            'job_city' => 'karachi',
         ], $overrides);
     }
 

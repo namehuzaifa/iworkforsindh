@@ -20,6 +20,7 @@ class Job extends Model
 
     protected $casts = [
         'is_internship' => 'boolean',
+        'is_women_only' => 'boolean',
         'bookmarked' => 'boolean',
         'applied' => 'boolean',
         'can_apply' => 'boolean',
@@ -166,6 +167,19 @@ class Job extends Model
     {
         if (in_array($value, [0, 1, '0', '1'], true)) {
             $query->where('is_internship', (int) $value);
+        }
+
+        return $query;
+    }
+
+    /**
+     * 1 = jobs only for women, 0 = jobs open to everyone, omitted or
+     * anything else = both.
+     */
+    public function scopeFilterWomenOnly($query, $value)
+    {
+        if (in_array($value, [0, 1, '0', '1'], true)) {
+            $query->where('is_women_only', (int) $value);
         }
 
         return $query;
