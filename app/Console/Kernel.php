@@ -34,6 +34,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('jobs:push-alerts')->everyFiveMinutes()->withoutOverlapping();
         // "Last day to apply" for bookmarked jobs, before the 13:00 UTC expiry run.
         $schedule->command('jobs:last-day-alerts')->dailyAt('09:00')->timezone('Asia/Karachi')->withoutOverlapping();
+        // "Your counseling session is today" emails, from 07:00 Pakistan time; hourly so a missed run catches up.
+        $schedule->command('counseling:send-reminders')->hourly()->between('7:00', '21:00')->timezone('Asia/Karachi')->withoutOverlapping();
     }
 
     /**

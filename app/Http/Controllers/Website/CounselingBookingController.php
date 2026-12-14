@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Website;
 use App\Http\Controllers\Controller;
 use App\Models\CounselingSession;
 use App\Models\CounselingBooking;
+use App\Services\Counseling\BookingMailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -126,7 +127,7 @@ class CounselingBookingController extends Controller
         }
 
         try {
-            CounselingBooking::create([
+            $booking = CounselingBooking::create([
                 'counseling_session_id' => $request->session_id,
                 'candidate_id' => $candidate->id,
                 'booking_date' => $request->date,
@@ -135,6 +136,9 @@ class CounselingBookingController extends Controller
                 'status' => 'confirmed',
                 'notes' => $request->notes,
             ]);
+
+            // the details by email to the candidate and the counselor
+            BookingMailer::booked($booking);
 
             flashSuccess('Session booked successfully! Check your bookings for Zoom details.');
             return redirect()->route('candidate.counseling.bookings');
@@ -261,6 +265,8 @@ class CounselingBookingController extends Controller
                 'start_time' => $request->start_time,
                 'end_time' => $request->end_time,
                 'notes' => $request->notes ?? $booking->notes, // keep old notes if empty
+                // a new day gets its own "session is today" email
+                'reminder_sent_at' => null,
             ]);
 
             flashSuccess('Booking rescheduled successfully!');

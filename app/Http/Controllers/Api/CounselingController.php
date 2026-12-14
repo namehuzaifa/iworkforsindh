@@ -8,6 +8,7 @@ use App\Http\Resources\Counseling\CounselingSessionResource;
 use App\Models\CounselingBooking;
 use App\Models\CounselingCategory;
 use App\Models\CounselingSession;
+use App\Services\Counseling\BookingMailer;
 use Carbon\Carbon;
 use F9Web\ApiResponseHelpers;
 use Illuminate\Http\JsonResponse;
@@ -247,6 +248,9 @@ class CounselingController extends Controller
                 'notes'                 => $request->notes,
             ]);
 
+            // the details by email to the candidate and the counselor
+            BookingMailer::booked($booking);
+
             $booking->load(['counselingSession.counselor.user', 'review']);
 
             return $this->respondWithSuccess([
@@ -370,6 +374,8 @@ class CounselingController extends Controller
                 'start_time'   => $request->start_time,
                 'end_time'     => $request->end_time,
                 'notes'        => $request->notes ?? $booking->notes,
+                // a new day gets its own "session is today" email
+                'reminder_sent_at' => null,
             ]);
 
             $booking->load(['counselingSession.counselor.user', 'review']);

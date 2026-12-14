@@ -18,10 +18,12 @@ class CounselingBooking extends Model
         'end_time',
         'status',
         'notes',
+        'reminder_sent_at',
     ];
 
     protected $casts = [
         'booking_date' => 'date',
+        'reminder_sent_at' => 'datetime',
     ];
 
     /**

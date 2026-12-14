@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CounselingSession;
 use App\Models\CounselingSchedule;
 use App\Models\CounselingBooking;
+use App\Services\Counseling\BookingMailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -178,12 +179,20 @@ class CounselingController extends Controller
         }
 
         try {
-            // Cancel all pending/confirmed bookings
+            // Cancel all pending/confirmed bookings, and tell those candidates
+            // (details loaded first: the bookings may go with the session)
+            $cancelled = $session->bookings()->whereIn('status', ['pending', 'confirmed'])
+                ->with('counselingSession.counselor.user', 'candidate.user')->get();
             $session->bookings()
                 ->whereIn('status', ['pending', 'confirmed'])
                 ->update(['status' => 'cancelled']);
 
             $session->delete();
+
+            foreach ($cancelled as $booking) {
+                $booking->status = 'cancelled';
+                BookingMailer::statusChanged($booking);
+            }
 
             flashSuccess('Counseling session deleted successfully!');
         } catch (\Exception $e) {
@@ -273,6 +282,7 @@ class CounselingController extends Controller
         }
 
         $booking->update(['status' => 'completed']);
+        BookingMailer::statusChanged($booking);
 
         flashSuccess('Booking marked as completed!');
         return back();
@@ -295,6 +305,7 @@ class CounselingController extends Controller
         }
 
         $booking->update(['status' => 'cancelled']);
+        BookingMailer::statusChanged($booking);
 
         flashSuccess('Booking cancelled successfully.');
         return back();
