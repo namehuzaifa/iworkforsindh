@@ -152,9 +152,6 @@
                     </div>
                 </div>
             </div>
-            <div class="dashboard-footer text-center body-font-4 text-gray-500">
-                <x-website.footer-copyright />
-            </div>
         </div>
     @endsection
 
