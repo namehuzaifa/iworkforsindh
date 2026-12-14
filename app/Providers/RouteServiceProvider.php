@@ -70,5 +70,23 @@ class RouteServiceProvider extends ServiceProvider
                 ], 429, $headers);
             });
         });
+
+        // app sign-up (/api/register/start, /verify, /resend): each start or resend
+        // emails a code, so one address gets at most 5 in 10 minutes; per IP the
+        // limit is loose, as many phones share one mobile-network IP
+        RateLimiter::for('app-signup', function (Request $request) {
+            $tooMany = fn (Request $request, array $headers) => response()->json([
+                'status' => false,
+                'message' => __('Too many tries. Please wait a few minutes and try again.'),
+                'data' => ['retry_after' => (int) ($headers['Retry-After'] ?? 60)],
+            ], 429, $headers);
+
+            $limits = [Limit::perMinute(30)->by('app-signup-ip:'.$request->ip())->response($tooMany)];
+            if ($request->is('api/register/start') && filled($request->input('email'))) {
+                $limits[] = Limit::perMinutes(10, 5)->by('app-signup-email:'.mb_strtolower(trim((string) $request->input('email'))))->response($tooMany);
+            }
+
+            return $limits;
+        });
     }
 }

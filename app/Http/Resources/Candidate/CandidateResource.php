@@ -25,6 +25,11 @@ class CandidateResource extends JsonResource
             'email' => $this->user->email,
             'role' => $this->user->role,
             'name' => $this->user->name,
+            'nic' => $user->nic,
+            'phone' => $user->phone,
+            // false: the app shows "Complete your profile" (GET/POST /api/candidate/complete-profile)
+            'profile_completed' => (bool) $this->profile_completed_at,
+            'profile_completed_at' => $this->profile_completed_at,
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
             'role_id' => $this->role_id,

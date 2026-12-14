@@ -4,9 +4,11 @@ use App\Http\Controllers\Api\AttributeController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CandidateJobsController;
+use App\Http\Controllers\Api\CandidateProfileCompletionController;
 use App\Http\Controllers\Api\CloudMessageController;
 use App\Http\Controllers\Api\FollowCompanyController;
 use App\Http\Controllers\Api\PushTopicController;
+use App\Http\Controllers\Api\RegistrationController;
 use App\Http\Controllers\Api\SkilledLabourController;
 use App\Http\Controllers\CoursesController;
 use App\Http\Controllers\Api\CompanyController;
@@ -123,6 +125,14 @@ Route::controller(AuthController::class)->group(function () {
     Route::get('/user-info', 'getUserInfo');
 });
 
+// Sign-up with an emailed 6-digit code, as on the website: the account is
+// created only after the code is verified (see Api\RegistrationController)
+Route::controller(RegistrationController::class)->prefix('register')->middleware('throttle:app-signup')->group(function () {
+    Route::post('/start', 'start');
+    Route::post('/verify', 'verify');
+    Route::post('/resend', 'resend');
+});
+
 // Cadidate and Company common apis
 Route::middleware('auth:sanctum')->group(function () {
     Route::controller(WebsiteController::class)->group(function () {
@@ -147,14 +157,20 @@ Route::post('/store-token-anonymous-user', [CloudMessageController::class, 'stor
 // FCM topics the app subscribes to while Job alerts is on (guest or signed in)
 Route::get('/push/topics', [PushTopicController::class, 'index']);
 
+// "Complete your profile" in the app (same form as the website)
+Route::middleware('auth:sanctum')->prefix('candidate')->controller(CandidateProfileCompletionController::class)->group(function () {
+    Route::get('/complete-profile', 'show');
+    Route::post('/complete-profile', 'store');
+});
+
 // Candidates following companies (followers get a push when it posts a job)
-Route::middleware('auth:sanctum')->prefix('candidate')->group(function () {
+Route::middleware(['auth:sanctum', 'api_candidate_profile'])->prefix('candidate')->group(function () {
     Route::get('/followed-companies', [FollowCompanyController::class, 'index']);
     Route::post('/companies/{company}/follow', [FollowCompanyController::class, 'toggle']);
 });
 
-//  Candidate Apis
-Route::middleware('auth:sanctum')->prefix('candidate')->group(function () {
+//  Candidate Apis (api_candidate_profile: complete profile first, see config/mobileapp.php)
+Route::middleware(['auth:sanctum', 'api_candidate_profile'])->prefix('candidate')->group(function () {
     Route::controller(WebsiteController::class)->group(function () {
         Route::get('/jobs', 'ifLoggedinCadidateJobs');
         Route::get('/jobs/{job:slug}', 'jobDetails');

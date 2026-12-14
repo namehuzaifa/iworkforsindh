@@ -4,30 +4,18 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\HasCountryBasedJobs;
-use App\Mail\SendCandidateMail;
 use App\Models\Admin;
 use App\Models\Candidate;
-use App\Models\EmailTemplate;
-use App\Models\Setting;
-use App\Models\User;
 use App\Notifications\Admin\NewCounselorRegisteredNotification;
-use App\Notifications\Admin\NewUserRegisteredNotification;
-use App\Notifications\CandidateCreateApprovalPendingNotification;
-use App\Notifications\CandidateCreateNotification;
-use App\Notifications\CompanyCreateApprovalPendingNotification;
-use App\Notifications\CompanyCreatedNotification;
-use App\Notifications\RegistrationCodeNotification;
 use App\Providers\RouteServiceProvider;
+use App\Services\Auth\RegistrationService;
 use App\Support\PakistanId;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Auth\RegistersUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
 
 class RegisterController extends Controller
 {
@@ -51,14 +39,6 @@ class RegisterController extends Controller
      */
     protected $redirectTo = RouteServiceProvider::HOME;
 
-    /** How long a sign-up code works, and how many wrong tries it allows. */
-    private const CODE_MINUTES = 15;
-
-    private const CODE_TRIES = 5;
-
-    /** Seconds before another code can be sent. */
-    private const RESEND_AFTER = 60;
-
     /**
      * Create a new controller instance.
      *
@@ -80,7 +60,7 @@ class RegisterController extends Controller
         $this->validator($data)->validate();
 
         // without working mail the code could never arrive
-        if (! $this->mailReady()) {
+        if (! RegistrationService::mailReady()) {
             return $this->finishRegistration($request, $data);
         }
 
@@ -110,8 +90,8 @@ class RegisterController extends Controller
 
         return view('frontend.auth.register-verify', [
             'email' => $pending['data']['email'],
-            'resendIn' => max(0, ($pending['sent_at'] + self::RESEND_AFTER) - now()->timestamp),
-            'minutes' => self::CODE_MINUTES,
+            'resendIn' => max(0, ($pending['sent_at'] + RegistrationService::RESEND_AFTER) - now()->timestamp),
+            'minutes' => RegistrationService::CODE_MINUTES,
         ]);
     }
 
@@ -134,7 +114,7 @@ class RegisterController extends Controller
 
         if (! Hash::check($request->code, $pending['code'])) {
             $pending['attempts']++;
-            if ($pending['attempts'] >= self::CODE_TRIES) {
+            if ($pending['attempts'] >= RegistrationService::CODE_TRIES) {
                 $pending['code'] = Hash::make(bin2hex(random_bytes(16)));   // no guessing on
                 $request->session()->put('pending_registration', $pending);
 
@@ -142,22 +122,14 @@ class RegisterController extends Controller
             }
             $request->session()->put('pending_registration', $pending);
 
-            return back()->withErrors(['code' => trans_choice('Wrong code. :count try left.|Wrong code. :count tries left.', self::CODE_TRIES - $pending['attempts'], ['count' => self::CODE_TRIES - $pending['attempts']])]);
+            return back()->withErrors(['code' => trans_choice('Wrong code. :count try left.|Wrong code. :count tries left.', RegistrationService::CODE_TRIES - $pending['attempts'], ['count' => RegistrationService::CODE_TRIES - $pending['attempts']])]);
         }
 
         $data = $pending['data'];
         $request->session()->forget('pending_registration');
 
         // someone may have taken the email, CNIC / NTN or number in the meantime
-        $company = ($data['role'] ?? '') === 'company';
-        $taken = match (true) {
-            User::where('email', $data['email'])->exists() => ['email' => __('The email has already been taken.')],
-            $company && PakistanId::ntnTaken($data['ntn']) => ['ntn' => __('This NTN is already registered with another account.')],
-            ! $company && PakistanId::cnicTaken($data['nic']) => ['nic' => __('This CNIC is already registered with another account.')],
-            PakistanId::phoneTaken($data['phone']) => ['phone' => __('This mobile number is already registered with another account.')],
-            default => null,
-        };
-        if ($taken) {
+        if ($taken = RegistrationService::taken($data)) {
             return redirect()->route('register')->withInput(Arr::except($data, ['password_hash']))->withErrors($taken);
         }
 
@@ -172,7 +144,7 @@ class RegisterController extends Controller
             return redirect()->route('register');
         }
 
-        if (now()->timestamp < $pending['sent_at'] + self::RESEND_AFTER) {
+        if (now()->timestamp < $pending['sent_at'] + RegistrationService::RESEND_AFTER) {
             return back()->withErrors(['code' => __('Please wait a minute before asking for a new code.')]);
         }
 
@@ -195,20 +167,14 @@ class RegisterController extends Controller
     private function sendCode(Request $request): bool
     {
         $pending = $request->session()->get('pending_registration');
-        $code = (string) random_int(100000, 999999);
-
-        try {
-            \Illuminate\Support\Facades\Notification::route('mail', $pending['data']['email'])
-                ->notify(new RegistrationCodeNotification($pending['data']['name'], $code, self::CODE_MINUTES));
-        } catch (\Throwable $e) {
-            report($e);
-
+        $code = RegistrationService::sendCode($pending['data']['email'], $pending['data']['name']);
+        if ($code === null) {
             return false;
         }
 
         $request->session()->put('pending_registration', array_merge($pending, [
             'code' => Hash::make($code),
-            'expires_at' => now()->addMinutes(self::CODE_MINUTES)->timestamp,
+            'expires_at' => now()->addMinutes(RegistrationService::CODE_MINUTES)->timestamp,
             'sent_at' => now()->timestamp,
             'attempts' => 0,
         ]));
@@ -230,14 +196,6 @@ class RegisterController extends Controller
         return $request->wantsJson()
             ? new \Illuminate\Http\JsonResponse([], 201)
             : redirect($this->redirectPath());
-    }
-
-    /** Whether mail is set up (as checkMailConfig(), without its warning). */
-    private function mailReady(): bool
-    {
-        return config('mail.mailers.smtp.transport') && config('mail.mailers.smtp.host') && config('mail.mailers.smtp.port')
-            && config('mail.mailers.smtp.username') && config('mail.mailers.smtp.password') && config('mail.mailers.smtp.encryption')
-            && config('mail.from.address') && config('mail.from.name');
     }
 
     /**
@@ -284,34 +242,12 @@ class RegisterController extends Controller
      */
     protected function validator(array $data)
     {
-        [$idRules, $idMessages] = PakistanId::rules();
-        // an employer gives the company's NTN in place of a CNIC
-        $company = ($data['role'] ?? '') === 'company';
+        [$rules, $messages] = RegistrationService::rules($data);
 
         return Validator::make(
             $data,
-            [
-                // a person's name: letters only (an employer's name may have digits or "&")
-                'name' => $company
-                    ? ['required', 'string', 'min:2', 'max:255']
-                    : ['required', 'string', 'min:3', 'max:255', 'regex:/^[\pL\s.\'-]+$/u'],
-                'nic' => $company ? ['nullable'] : $idRules['nic'],
-                'phone' => $idRules['phone'],
-                // 7 digits and a check digit, one account per NTN
-                'ntn' => $company ? PakistanId::ntnRules() : ['nullable'],
-                'email' => [
-                    'required',
-                    'string',
-                    'email',
-                    'max:255',
-                    'unique:users',
-                ],
-                'role' => ['required', 'in:candidate,company,counselor'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
-                'g-recaptcha-response' => config('captcha.active') ? 'required|captcha' : '',
-            ],
-            $idMessages + PakistanId::ntnMessages() + [
-                'name.regex' => __('Your name can only have letters and spaces.'),
+            $rules + ['g-recaptcha-response' => config('captcha.active') ? 'required|captcha' : ''],
+            $messages + [
                 'g-recaptcha-response.required' => 'Please verify that you are not a robot.',
                 'g-recaptcha-response.captcha' => 'Captcha error! try again later or contact site admin.',
             ],
@@ -325,81 +261,6 @@ class RegisterController extends Controller
      */
     protected function create(array $data)
     {
-        $newUsername = Str::slug($data['name']);
-        $oldUserName = User::where('username', $newUsername)->first();
-
-        if ($oldUserName) {
-            $username = Str::slug($newUsername).'_'.Str::random(5);
-        } else {
-            $username = Str::slug($newUsername);
-        }
-        // if (checkMailConfig()) {
-        //     if ($data['role'] == 'candidate') {
-        //         $template = EmailTemplate::where('type', 'new_candidate')->first();
-        //         Mail::to($data['email'])->send(new SendCandidateMail($username, $template->subject, $template->message));
-        //     } else {
-        //         $template = EmailTemplate::where('type', 'new_company')->first();
-        //         Mail::to($data['email'])->send(new SendCandidateMail($username, $template->subject, $template->message));
-        //     }
-        // }
-
-        $data = PakistanId::normalizeInput($data);
-        if (($data['role'] ?? '') === 'company') {
-            // employers give no CNIC; users.nic (required, unique) keeps the NTN
-            $data['nic'] = $data['ntn'];
-        }
-
-        $user = User::create([
-            'role' => in_array($data['role'], ['candidate', 'company', 'counselor']) ? $data['role'] : 'candidate',
-            'name' => trim($data['name']),
-            'nic' => $data['nic'],
-            'phone' => $data['phone'],
-            'username' => $username,
-            'email' => $data['email'],
-            // a sign-up confirmed by email code carries the password hashed
-            'password' => $data['password_hash'] ?? Hash::make($data['password']),
-            'email_verified_at' => $data['email_verified_at'] ?? null,
-        ]);
-
-        if ($user->role === 'company' && ! empty($data['ntn']) && $user->company) {
-            $user->company->update(['ntn' => $data['ntn']]);
-        }
-        try {
-            // $admins = Admin::all();
-            // foreach ($admins as $admin) {
-            //     Notification::send($admin, new NewUserRegisteredNotification($admin, $user));
-            // }
-        } catch (\Throwable $th) {
-        }
-
-        // This code is commented only to reduce bounce rate
-
-        // a sign-up confirmed by email code only keeps the password hashed
-        $password = $data['password'] ?? __('the password you chose when signing up');
-
-        // if mail configured, send notification to candidate and company
-        if (checkMailConfig()) {
-            if ($user->role == 'candidate') {
-                $candidate_account_auto_activation_enabled = Setting::where('candidate_account_auto_activation', 1)->count();
-
-                if ($candidate_account_auto_activation_enabled) {
-                    // Notification::route('mail', $user->email)->notify(new CandidateCreateNotification($user, $data['password']));
-                } else {
-                    Notification::route('mail', $user->email)->notify(new CandidateCreateApprovalPendingNotification($user, $password));
-                }
-            } elseif ($user->role == 'company') {
-                $employer_auto_activation_enabled = Setting::where('employer_auto_activation', 1)->count();
-
-                if ($employer_auto_activation_enabled) {
-                    // Notification::route('mail', $user->email)->notify(new CompanyCreatedNotification($user, $data['password']));
-                } else {
-                    Notification::route('mail', $user->email)->notify(new CompanyCreateApprovalPendingNotification($user, $password));
-                }
-            }
-        }
-
-        // This code is commented only to reduce bounce rate
-
-        return $user;
+        return RegistrationService::create($data);
     }
 }

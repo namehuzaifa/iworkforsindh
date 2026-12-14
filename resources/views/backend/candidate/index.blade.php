@@ -30,7 +30,7 @@
                                         class="fas fa-plus mr-1"></i> {{ __('create') }}
                                 </a>
                             @endif
-                            @if (request('keyword') || request('ev_status') || request('sort_by') || request('profile'))
+                            @if (request('keyword') || request('ev_status') || request('sort_by') || request('profile') || request('via'))
                                 <a href="{{ route('candidate.index') }}" class="btn bg-danger"><i
                                         class="fas fa-times"></i>&nbsp; {{ __('clear') }}
                                 </a>
@@ -42,12 +42,12 @@
                 {{-- Filter  --}}
                 <form id="formSubmit" action="{{ route('candidate.index') }}" method="GET" onchange="this.submit();">
                     <div class="card-body border-bottom row">
-                        <div class="col-lg-3 col-md-6 col-12">
+                        <div class="col-lg-4 col-md-6 col-12">
                             <label>{{ __('search') }}</label>
                             <input name="keyword" type="text" placeholder="Name, email, CNIC or mobile" class="form-control"
                                 value="{{ request('keyword') }}">
                         </div>
-                        <div class="col-lg-3 col-md-6 col-12">
+                        <div class="col-lg-2 col-md-6 col-12">
                             <label>Profile</label>
                             <select name="profile" class="form-control select2bs4 w-100-p">
                                 <option value="">{{ __('all') }}</option>
@@ -55,7 +55,17 @@
                                 <option {{ request('profile') == 'incomplete' ? 'selected' : '' }} value="incomplete">Incomplete</option>
                             </select>
                         </div>
-                        <div class="col-lg-3 col-md-6 col-12">
+                        <div class="col-lg-2 col-md-6 col-12">
+                            <label>Signed up from</label>
+                            <select name="via" class="form-control select2bs4 w-100-p">
+                                <option value="">{{ __('all') }}</option>
+                                @foreach (\App\Models\User::SIGNUP_SOURCES as $via => $label)
+                                    <option {{ request('via') == $via ? 'selected' : '' }} value="{{ $via }}">{{ $label }}</option>
+                                @endforeach
+                                <option {{ request('via') == 'unknown' ? 'selected' : '' }} value="unknown">Not recorded (older)</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-6 col-12">
                             <label>{{ __('email_verification') }}</label>
                             <select name="ev_status" class="form-control select2bs4 w-100-p">
                                 <option value="">
@@ -69,7 +79,7 @@
                                 </option>
                             </select>
                         </div>
-                        <div class="col-lg-3 col-md-6 col-12">
+                        <div class="col-lg-2 col-md-6 col-12">
                             <label>{{ __('sort_by') }}</label>
                             <select name="sort_by" class="form-control select2bs4 w-100-p">
                                 <option {{ !request('sort_by') || request('sort_by') == 'latest' ? 'selected' : '' }}
@@ -92,7 +102,7 @@
                                 <th>{{ __('candidate') }}</th>
                                 <th>Mobile / CNIC</th>
                                 <th>{{ __('profession') }} / City</th>
-                                <th>Profile / Joined</th>
+                                <th>Profile / Joined from</th>
                                 <th>Applied</th>
                                 @if (userCan('candidate.update'))
                                 <th>Account / Email</th>
@@ -133,7 +143,16 @@
                                             @else
                                                 <span class="badge badge-warning">Incomplete</span>
                                             @endif
-                                            <small>{{ $candidate->created_at?->copy()->timezone('Asia/Karachi')->format('d M Y') }}</small>
+                                            <small>
+                                                @if ($candidate->user->registered_via === \App\Models\User::SIGNUP_APP)
+                                                    <span class="signup-via signup-via--app" title="Signed up in the mobile app"><i class="fas fa-mobile-alt"></i> App</span>
+                                                @elseif ($candidate->user->registered_via === \App\Models\User::SIGNUP_WEBSITE)
+                                                    <span class="signup-via signup-via--web" title="Signed up on the website"><i class="fas fa-globe"></i> Website</span>
+                                                @elseif ($candidate->user->registered_via === \App\Models\User::SIGNUP_ADMIN)
+                                                    <span class="signup-via" title="Added by an admin"><i class="fas fa-user-shield"></i> Admin</span>
+                                                @endif
+                                                {{ $candidate->created_at?->copy()->timezone('Asia/Karachi')->format('d M Y') }}
+                                            </small>
                                         </td>
                                         <td tabindex="0">
                                             {{ $candidate->applied_jobs_count }}
@@ -221,6 +240,30 @@
             font-size: 12px;
             color: #6c757d;
             margin-top: 2px;
+        }
+
+        .signup-via {
+            display: inline-block;
+            padding: 0 6px;
+            margin-right: 4px;
+            border-radius: 3px;
+            background: #e9ecef;
+            color: #495057;
+            font-weight: 600;
+        }
+
+        .signup-via i {
+            margin-right: 2px;
+        }
+
+        .signup-via--app {
+            background: #e3f2fd;
+            color: #0d47a1;
+        }
+
+        .signup-via--web {
+            background: #ede7f6;
+            color: #4527a0;
         }
 
         .switch {

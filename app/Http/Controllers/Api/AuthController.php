@@ -8,6 +8,7 @@ use App\Http\Resources\Company\CompanyResource;
 use App\Models\Admin;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Auth\RegistrationService;
 use App\Models\VerificationCode;
 use App\Notifications\Admin\NewUserRegisteredNotification;
 use App\Notifications\Api\ResetPassword;
@@ -62,6 +63,8 @@ class AuthController extends Controller
                 'data' => [
                     'token' => $token,
                     'user' => $user->role == 'candidate' ? new CandidateResource($user->candidate) : new CompanyResource($user->company),
+                    // false: the app opens "Complete your profile" first
+                    'profile_completed' => RegistrationService::profileCompleted($user),
                 ],
             ]);
         } else {
@@ -88,6 +91,7 @@ class AuthController extends Controller
                 'data' => [
                     'token' => $request->bearerToken(),
                     'user' => $user->role == 'candidate' ? new CandidateResource($user->candidate) : new CompanyResource($user->company),
+                    'profile_completed' => RegistrationService::profileCompleted($user),
 
                 ],
             ]);
@@ -104,6 +108,16 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        // the one-step sign-up of older app versions; once the new app is out
+        // every account goes through the emailed code (/api/register/start)
+        if (config('mobileapp.strict_signup')) {
+            return response()->json([
+                'status' => false,
+                'update_required' => true,
+                'message' => __('Please update the app to sign up.'),
+            ], 426);
+        }
+
         // CNIC with or without dashes, mobile as 0300…, +92… or 92…; both are stored
         // the same way as the website does (digits / 03001234567), and a CNIC or number
         // already on another account is refused here instead of failing in the database

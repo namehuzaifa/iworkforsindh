@@ -254,6 +254,10 @@
                             <dd>{{ $pkTime($user->created_at)?->format('d M Y, h:i A') ?? '-' }}</dd>
                         </div>
                         <div>
+                            <dt>Signed up from</dt>
+                            <dd>{{ $user->signupSourceLabel() ?? 'Not recorded (older account)' }}</dd>
+                        </div>
+                        <div>
                             <dt>CV</dt>
                             <dd>
                                 @forelse ($candidate->resumes as $resume)

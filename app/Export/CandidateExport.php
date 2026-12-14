@@ -50,12 +50,13 @@ class CandidateExport implements FromCollection, WithHeadings, WithStyles
                 ? 'Complete ('.$pkTime($candidate->profile_completed_at)->format('d-m-Y').')'
                 : 'Incomplete',
             'Registered' => $pkTime($candidate->created_at)?->format('d-m-Y h:i A') ?? '',
+            'Signed up from' => $candidate->user?->signupSourceLabel() ?? '',
         ]);
     }
 
     public function headings(): array
     {
-        return ['Name', 'Email', 'CNIC', 'Mobile', 'WhatsApp', 'Gender', 'Date of birth', 'City / District', 'Education', 'Experience', 'Profession', 'Address', 'Profile', 'Registered'];
+        return ['Name', 'Email', 'CNIC', 'Mobile', 'WhatsApp', 'Gender', 'Date of birth', 'City / District', 'Education', 'Experience', 'Profession', 'Address', 'Profile', 'Registered', 'Signed up from'];
     }
 
     public function styles($sheet)

@@ -39,8 +39,54 @@ class User extends Authenticatable implements MustVerifyEmail
         'email_verified_at' => 'datetime',
     ];
 
+    /** Where an account was made (users.registered_via). */
+    public const SIGNUP_APP = 'app';
+
+    public const SIGNUP_WEBSITE = 'website';
+
+    public const SIGNUP_ADMIN = 'admin';
+
+    public const SIGNUP_SOURCES = [self::SIGNUP_APP => 'App', self::SIGNUP_WEBSITE => 'Website', self::SIGNUP_ADMIN => 'Admin'];
+
+    private static ?bool $hasSignupColumn = null;
+
+    /**
+     * Where the account being made now comes from: the app (it uses /api),
+     * the admin panel, or the website. Null from the command line (seeders, imports).
+     */
+    public static function signupSource(): ?string
+    {
+        if (app()->runningInConsole()) {
+            return null;
+        }
+
+        $request = request();
+        if ($request->is('api', 'api/*')) {
+            return self::SIGNUP_APP;
+        }
+        if ($request->is('admin', 'admin/*') || auth('admin')->check()) {
+            return self::SIGNUP_ADMIN;
+        }
+
+        return self::SIGNUP_WEBSITE;
+    }
+
+    /** "App", "Website", "Admin", or null for accounts made before this was kept. */
+    public function signupSourceLabel(): ?string
+    {
+        return self::SIGNUP_SOURCES[$this->registered_via] ?? null;
+    }
+
     protected static function booted()
     {
+        static::creating(function ($user) {
+            // until the migration has run on a server, there is no column to fill
+            self::$hasSignupColumn ??= \Illuminate\Support\Facades\Schema::hasColumn('users', 'registered_via');
+            if (self::$hasSignupColumn && blank($user->registered_via)) {
+                $user->registered_via = self::signupSource();
+            }
+        });
+
         static::created(function ($user) {
             if (! $user->is_demo_field) {
                 if ($user->role == 'company') {

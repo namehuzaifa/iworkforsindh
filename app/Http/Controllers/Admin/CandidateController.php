@@ -113,6 +113,13 @@ class CandidateController extends Controller {
                 $query->whereNull('profile_completed_at');
             }
 
+            // signed up in the app, on the website or by an admin ("unknown": before this was kept)
+            if (array_key_exists($request->via, User::SIGNUP_SOURCES)) {
+                $query->whereHas('user', fn ($q) => $q->where('registered_via', $request->via));
+            } elseif ($request->via === 'unknown') {
+                $query->whereHas('user', fn ($q) => $q->whereNull('registered_via'));
+            }
+
             // sortby
             if ($request->sort_by == 'latest' || $request->sort_by == null) {
                 $query->latest();
