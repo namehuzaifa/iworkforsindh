@@ -108,22 +108,16 @@
                                 @if ($google || $facebook || $twitter || $linkedin || $github)
                                     <p class="or text-center">{{ __('or') }}</p>
                                 @endif
+                                @if ($google)
+                                    {{-- Google confirms the email, so no code is emailed --}}
+                                    <a href="{{ route('social.login', 'google') }}" class="btn btn-outline-plain d-block custom-padding rt-mb-15 continue-with-google">
+                                        <span class="button-content-wrapper">
+                                            <span class="button-icon align-icon-left"><x-svg.google-icon /></span>
+                                            <span class="button-text">{{ __('Continue with Google') }}</span>
+                                        </span>
+                                    </a>
+                                @endif
                                 <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-6">
-                                    @if ($google)
-                                        <div>
-                                            <a href="{{ route('social.login', 'google') }}"
-                                                class="btn btn-outline-plain d-block custom-padding me-3 rt-mb-xs-10 ">
-                                                <span class="button-content-wrapper">
-                                                    <span class="button-icon align-icon-left">
-                                                        <x-svg.google-icon />
-                                                    </span>
-                                                    <span class="button-text">
-                                                        {{ __('google') }}
-                                                    </span>
-                                                </span>
-                                            </a>
-                                        </div>
-                                    @endif
                                     @if ($facebook)
                                         <div>
                                             <a href="{{ route('social.login', 'facebook') }}"
@@ -262,57 +256,6 @@
     </div>
     </div>
 
-    <!-- The Modal -->
-    <div id="ModalBtn" class="modal">
-        <div class="row justify-content-center m-2 mt-5 pt-5">
-            <div class="col-sm-12 col-lg-4">
-                <div class="rt-rounded-12">
-                    <div class="card border border-gray-500">
-                        <div class="card-header bg-primary text-white font-size-25">
-                            {{ __('select_one') }}
-                        </div>
-                        <form class="d-inline justify-content-center" method="POST"
-                            action="{{ route('social.register') }}">
-                            @csrf
-                            @if (session()->has('warning'))
-                                <div class="alert alert-warning m-3" role="alert">
-                                    {{ __('we_couldnot_find_any_accounts_please_continue_to_register_as_a_candidate_or_employer') }}
-                                </div>
-                            @endif
-                            <div class="card-body">
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label class="form-label"
-                                            for="experience">{{ __('employer_or_candidate') }}</label>
-                                        <select name="user" class="form-controll rounded" id="">
-                                            <option value="candidate">{{ __('candidate') }}</option>
-                                            <option value="company">{{ __('employer') }}</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-footer d-flex justify-content-between">
-                                <a href="{{ route('login') }}" class="close btn btn-danger">
-                                    <div class="button-content-wrapper ">
-                                        <span class="button-text">
-                                            {{ __('cancel') }}
-                                        </span>
-                                    </div>
-                                </a>
-                                <button type="submit" class="btn btn-primary">
-                                    <div class="button-content-wrapper ">
-                                        <span class="button-text">
-                                            {{ __('register_now') }}
-                                        </span>
-                                    </div>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 @endsection
 @section('script')
     <script defer src='https://www.google.com/recaptcha/api.js'></script>
@@ -356,12 +299,5 @@
             $('#login_form').submit();
         }
 
-        if ({{ request('social_register') ?? 0 }} == 1) {
-            LoginService();
-        }
-
-        function LoginService() {
-            $("#ModalBtn").css("display", "block");
-        }
     </script>
 @endsection

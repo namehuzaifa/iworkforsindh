@@ -60,6 +60,14 @@ class SocialiteController extends Controller
      */
     public function updateGoogleCredential(Request $request)
     {
+        // keys set in the server's .env are changed there, not written into
+        // config/services.php (a file in git)
+        if (config('services.google.from_env')) {
+            session()->flash('error', __('Google sign-in is set in the server\'s .env file. Change it there.'));
+
+            return redirect()->route('settings.social.login')->send();
+        }
+
         $request->validate([
             'google_client_id' => ['required'],
             'google_client_secret' => ['required'],

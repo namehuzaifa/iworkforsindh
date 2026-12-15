@@ -39,6 +39,13 @@
                     </div>
                 </div>
                 <div class="card-body">
+                    @if (config('services.google.from_env'))
+                        {{-- the keys live in the server's .env, so they are not shown or saved here --}}
+                        <p class="mb-2">{{ __('Google sign-in is set in the server\'s .env file (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_LOGIN_ACTIVE).') }}</p>
+                        <p class="mb-0">{{ __('status') }}:
+                            <strong>{{ config('services.google.active') && config('services.google.client_secret') ? __('On') : __('Off') }}</strong>
+                        </p>
+                    @else
                     <form class="form-horizontal" action="{{ route('settings.social.login.update') }}" method="POST"
                         id="google-social-form">
                         @method('PUT')
@@ -82,6 +89,7 @@
                             </div>
                         @endif
                     </form>
+                    @endif
                 </div>
             </div>
 

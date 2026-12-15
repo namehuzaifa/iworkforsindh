@@ -30,12 +30,18 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // "Continue with Google": the keys live in the server's .env (never in
+    // git); GOOGLE_LOGIN_ACTIVE=true shows the button once they are set
     'google' => [
-        'client_id' => '',
-        'client_secret' => '',
-        'redirect' => '/auth/google/callback',
+        'client_id' => env('GOOGLE_CLIENT_ID', ''),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET', ''),
+        // the full https address on the live site (GOOGLE_REDIRECT_URI), so a
+        // proxy in front cannot turn it into http, which Google would refuse
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
         'analytics_id' => config('templatecookie.google_analytics'),
-        'active' => false,
+        'active' => (bool) env('GOOGLE_LOGIN_ACTIVE', false),
+        // set from .env: the admin settings page does not write these
+        'from_env' => (bool) env('GOOGLE_CLIENT_ID'),
     ],
 
     'facebook' => [

@@ -110,8 +110,9 @@ class RegistrationService
 
     /**
      * Create the account. $data holds the form's fields and either the
-     * password or, after an email code, password_hash; email_verified_at is
-     * set when the code was confirmed.
+     * password or, after an email code, password_hash (neither after Google
+     * sign-in: the account gets a random one); email_verified_at is set when
+     * the email was confirmed (by code or by Google).
      */
     public static function create(array $data): User
     {
@@ -134,7 +135,7 @@ class RegistrationService
             'username' => $username,
             'email' => $data['email'],
             // a sign-up confirmed by email code carries the password hashed
-            'password' => $data['password_hash'] ?? Hash::make($data['password']),
+            'password' => $data['password_hash'] ?? Hash::make($data['password'] ?? Str::random(40)),
             'email_verified_at' => $data['email_verified_at'] ?? null,
         ]);
 
@@ -143,14 +144,19 @@ class RegistrationService
         }
 
         // a sign-up confirmed by email code only keeps the password hashed
-        $password = $data['password'] ?? __('the password you chose when signing up');
+        $password = $data['password'] ?? $data['password_note'] ?? __('the password you chose when signing up');
 
-        // accounts that wait for an admin are told so by email
+        // accounts that wait for an admin are told so by email; the account
+        // is made either way, so a mail server that is down cannot stop it
         if (checkMailConfig()) {
-            if ($user->role == 'candidate' && ! Setting::where('candidate_account_auto_activation', 1)->count()) {
-                Notification::route('mail', $user->email)->notify(new CandidateCreateApprovalPendingNotification($user, $password));
-            } elseif ($user->role == 'company' && ! Setting::where('employer_auto_activation', 1)->count()) {
-                Notification::route('mail', $user->email)->notify(new CompanyCreateApprovalPendingNotification($user, $password));
+            try {
+                if ($user->role == 'candidate' && ! Setting::where('candidate_account_auto_activation', 1)->count()) {
+                    Notification::route('mail', $user->email)->notify(new CandidateCreateApprovalPendingNotification($user, $password));
+                } elseif ($user->role == 'company' && ! Setting::where('employer_auto_activation', 1)->count()) {
+                    Notification::route('mail', $user->email)->notify(new CompanyCreateApprovalPendingNotification($user, $password));
+                }
+            } catch (\Throwable $e) {
+                report($e);
             }
         }
 

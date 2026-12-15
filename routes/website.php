@@ -74,7 +74,10 @@ Route::get('/email/verify/update/{id}/{newEmail}', function (EmailVerificationUp
 
 // Social Authentication
 Route::controller(SocialLoginController::class)->group(function () {
+    // someone new from Google gives the details every account needs
+    Route::get('/auth/social/register', 'showRegisterForm')->name('social.register.form');
     Route::post('/auth/social/register', 'register')->name('social.register');
+    Route::get('/auth/social/cancel', 'cancel')->name('social.register.cancel');
     Route::get('/auth/{provider}/redirect', 'redirect')->name('social.login');
     Route::get('/auth/{provider}/callback', 'callback');
 });
