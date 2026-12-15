@@ -40,6 +40,9 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
         'analytics_id' => config('templatecookie.google_analytics'),
         'active' => (bool) env('GOOGLE_LOGIN_ACTIVE', false),
+        // the app's Android / iOS client IDs (comma-separated): a Google ID
+        // token from the app may be made for one of these or for client_id
+        'app_client_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('GOOGLE_APP_CLIENT_IDS', ''))))),
         // set from .env: the admin settings page does not write these
         'from_env' => (bool) env('GOOGLE_CLIENT_ID'),
     ],

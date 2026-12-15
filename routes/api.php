@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\CandidateJobsController;
 use App\Http\Controllers\Api\CandidateProfileCompletionController;
 use App\Http\Controllers\Api\CloudMessageController;
 use App\Http\Controllers\Api\FollowCompanyController;
+use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\PushTopicController;
 use App\Http\Controllers\Api\RegistrationController;
 use App\Http\Controllers\Api\SkilledLabourController;
@@ -131,6 +132,13 @@ Route::controller(RegistrationController::class)->prefix('register')->middleware
     Route::post('/start', 'start');
     Route::post('/verify', 'verify');
     Route::post('/resend', 'resend');
+});
+
+// "Continue with Google" in the app: the app sends the Google ID token, no
+// email code (see Api\GoogleAuthController)
+Route::controller(GoogleAuthController::class)->prefix('auth/google')->middleware('throttle:app-signup')->group(function () {
+    Route::post('/', 'login');
+    Route::post('/register', 'register');
 });
 
 // Cadidate and Company common apis
