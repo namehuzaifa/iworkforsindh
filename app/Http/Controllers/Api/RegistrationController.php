@@ -51,7 +51,7 @@ class RegistrationController extends Controller
         if ($code === null) {
             return response()->json([
                 'status' => false,
-                'errors' => ['email' => [__('We could not send the verification code to this email. Check the address and try again.')]],
+                'errors' => ['email' => [__('We could not send the verification code right now. Please try again in a little while.')]],
             ], 422);
         }
 

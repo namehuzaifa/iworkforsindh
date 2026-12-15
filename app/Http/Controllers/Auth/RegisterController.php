@@ -74,7 +74,7 @@ class RegisterController extends Controller
             $request->session()->forget('pending_registration');
 
             return back()->withInput($request->except('password', 'password_confirmation'))
-                ->withErrors(['email' => __('We could not send the verification code to this email. Check the address and try again.')]);
+                ->withErrors(['email' => __('We could not send the verification code right now. Please try again in a little while.')]);
         }
 
         return redirect()->route('register.verify');
