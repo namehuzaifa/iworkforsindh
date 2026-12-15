@@ -115,10 +115,6 @@
 @endsection
 
 @section('css')
-    <!-- >=>Leaflet Map<=< -->
-    <x-map.leaflet.map_links />
-    <x-map.leaflet.autocomplete_links />
-
     <style>
         .mymap {
             border-radius: 12px;
@@ -210,13 +206,4 @@
             $(this).parent().parent().parent('div').remove();
         });
     </script>
-
-    @php
-        $map = $setting->default_map;
-    @endphp
-    @if ($map == 'google-map')
-        @include('map::set-googlemap')
-    @else
-        @include('map::set-leafletmap')
-    @endif
 @endsection

@@ -12,6 +12,7 @@ use App\Models\OrganizationType;
 use App\Models\OrganizationTypeTranslation;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\CompanyLocation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -285,6 +286,9 @@ class CompanySettingUpdateService
      */
     public function contactUpdate($request)
     {
+        $company = auth()->user()->company;
+        $request->validate(CompanyLocation::rules($company), CompanyLocation::messages());
+
         $contact = ContactInfo::where('user_id', auth()->id())->first();
         if (empty($contact)) {
             ContactInfo::create([
@@ -299,7 +303,7 @@ class CompanySettingUpdateService
             ]);
         }
         // =========== Location ===========
-        updateMap(auth()->user()->company);
+        CompanyLocation::apply($company, $request->district, $request->other_city);
 
         return true;
     }

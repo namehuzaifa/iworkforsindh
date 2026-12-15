@@ -157,8 +157,8 @@ class CompanyUpdateService
             }
         }
 
-        // Location
-        updateMap($company->company());
+        // Location: the city dropdown; left on "Keep current location" it stays
+        \App\Support\CompanyLocation::apply($company->company()->first(), $request->district, $request->other_city);
 
         // Send mail notification
         $this->sendMailNotification($request, $company);

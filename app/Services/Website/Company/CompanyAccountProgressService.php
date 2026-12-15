@@ -9,6 +9,7 @@ use App\Models\IndustryTypeTranslation;
 use App\Models\OrganizationType;
 use App\Models\OrganizationTypeTranslation;
 use App\Models\User;
+use App\Support\CompanyLocation;
 use Illuminate\Support\Str;
 
 class CompanyAccountProgressService
@@ -73,17 +74,14 @@ class CompanyAccountProgressService
                     'phone' => 'required',
                 ]);
 
-                $location = session()->get('location');
-                if (! $location) {
-                    $request->validate([
-                        'location' => 'required',
-                    ]);
-                }
-
-                $request->validate([
-                    'phone' => 'required|min:4|max:16',
-                    'email' => 'required|email',
-                ]);
+                // the city dropdown (App\Support\CompanyLocation), not the old map
+                $request->validate(
+                    CompanyLocation::rules($company) + [
+                        'phone' => 'required|min:4|max:16',
+                        'email' => 'required|email',
+                    ],
+                    CompanyLocation::messages()
+                );
 
                 $update = $this->contactProfileUpdate($request);
                 if ($update) {
@@ -284,7 +282,7 @@ class CompanyAccountProgressService
         $contact = ContactInfo::where('user_id', $user->id)->update($request->only('phone', 'email'));
 
         // =========== Location ===========
-        updateMap($user->company());
+        CompanyLocation::apply($user->company, $request->district, $request->other_city);
 
         if ($contact) {
             Company::where('user_id', $user->id)->update([

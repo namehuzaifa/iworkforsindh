@@ -825,6 +825,9 @@ class CompanyController extends Controller
     {
         try {
             return (new CompanyAccountProgressService)->execute($request);
+        } catch (ValidationException $e) {
+            // the errors go back next to their fields (e.g. "Choose the city")
+            throw $e;
         } catch (\Exception $e) {
             flashError('An error occurred: '.$e->getMessage());
 

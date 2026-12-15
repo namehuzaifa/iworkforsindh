@@ -96,8 +96,7 @@ class CompanyCreateService
 
     public function execute($request): void
     {
-        // location validation
-        $this->locationValidation($request);
+        // the location (city dropdown) is checked by CompanyCreateFormRequest
 
         // create user
         $name = $request->name;
@@ -114,6 +113,9 @@ class CompanyCreateService
             'email' => $request->email,
             'password' => bcrypt($request->password),
             'role' => 'company',
+            // required on every account; a company keeps its NTN in place of a CNIC
+            'nic' => $request->ntn,
+            'phone' => $request->phone,
         ]);
 
         // insert logo
@@ -155,6 +157,7 @@ class CompanyCreateService
             'website' => $request->website,
             'bio' => $request->bio,
             'vision' => $request->vision,
+            'ntn' => $request->ntn,
         ]);
 
         // company contact info update
@@ -176,8 +179,8 @@ class CompanyCreateService
             }
         }
 
-        // Location insert
-        updateMap($company->company());
+        // Location: the city dropdown (App\Support\CompanyLocation)
+        \App\Support\CompanyLocation::apply($company->company()->first(), $request->district, $request->other_city);
 
         // make Notification
         $data[] = $company;
@@ -204,19 +207,6 @@ class CompanyCreateService
             } else {
                 Notification::route('mail', $company->email)->notify(new CompanyCreateApprovalPendingNotification($company, $request->password));
             }
-        }
-    }
-
-    /**
-     * Location validation
-     *
-     * @return void
-     */
-    protected function locationValidation($request)
-    {
-        $location = session()->get('location');
-        if (! $location) {
-            $request->validate(['location' => 'required']);
         }
     }
 }

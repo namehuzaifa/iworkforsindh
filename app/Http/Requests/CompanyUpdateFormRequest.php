@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\CompanyLocation;
 use App\Support\PakistanId;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -33,12 +34,12 @@ class CompanyUpdateFormRequest extends FormRequest
             'team_size_id' => 'nullable',
             'website' => 'nullable|url|max:255',
             'ntn' => PakistanId::ntnRules($this->company->user->id, false),
-        ];
+        ] + CompanyLocation::rules($this->company);
     }
 
     public function messages()
     {
-        return PakistanId::ntnMessages();
+        return PakistanId::ntnMessages() + CompanyLocation::messages();
     }
 
     /** NTN typed with or without the dash is stored as 1234567-8 */

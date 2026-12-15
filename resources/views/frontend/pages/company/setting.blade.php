@@ -382,76 +382,14 @@
                                 </div>
                                 <div class="tab-pane fade {{ session('type') == 'account' || session('type') == 'password' || session('type') == 'account-delete' || session('type') == 'contact' || session('type') == 'account' ? 'show active' : '' }} @error('password') show active @enderror"
                                     id="pills-setting" role="tabpanel" aria-labelledby="pills-setting-tab">
-                                    {{-- Google map key wrong warning  --}}
                                     <form action="{{ route('company.settingUpdateInformation') }}" method="POST">
                                         @csrf
                                         @method('put')
                                         <input type="hidden" name="type" value="contact">
+                                        {{-- a dropdown in place of the map picker, which opened in the wrong country --}}
                                         <div class="dashboard-account-setting-item pb-0">
-                                            <x-website.map.map-warning />
-                                            <h6>
-                                                {{ __('company_location') }}
-                                                <small class="h6">
-                                                    ({{ __('click_to_add_a_pointer') }})
-                                                </small>
-                                            </h6>
-                                            @if (config('templatecookie.map_show'))
-                                                <div class="row">
-
-                                                    <div id="google-map-div"
-                                                        class="{{ $setting->default_map == 'google-map' ? '' : 'd-none' }}">
-                                                        <input id="searchInput" class="mapClass" type="text"
-                                                            placeholder="Enter a location">
-                                                        <div class="map mymap" id="google-map"></div>
-                                                    </div>
-                                                    <div class="{{ $setting->default_map == 'leaflet' ? '' : 'd-none' }}">
-                                                        <input type="text" autocomplete="off" id="leaflet_search"
-                                                            placeholder="{{ __('enter_city_name') }}" class="full-width"
-                                                            value="{{ $user->company->exact_location ? $user->company->exact_location : $user->company->full_address }}" />
-                                                        <br>
-                                                        <div id="leaflet-map"></div>
-                                                    </div>
-                                                    @error('location')
-                                                        <span class="ml-3 text-md text-danger">{{ $message }}</span>
-                                                    @enderror
-                                                </div>
-                                                @php
-                                                    $session_location = session()->get('location');
-                                                    $session_country = $session_location && array_key_exists('country', $session_location) ? $session_location['country'] : '-';
-                                                    $session_exact_location = $session_location && array_key_exists('exact_location', $session_location) ? $session_location['exact_location'] : '-';
-
-                                                    $company_country = $user->company->country;
-                                                    $company_exact_location = $user->company->exact_location;
-                                                @endphp
-                                                <div class="card-footer row mt-4 border-0">
-                                                    <span>
-                                                        <img src="{{ asset('frontend/assets/images/loader.gif') }}"
-                                                            alt="loading" width="50px" height="50px"
-                                                            class="loader_position d-none">
-                                                    </span>
-                                                    <div class="location_secion">
-                                                        {{ __('country') }}: <span
-                                                            class="location_country">{{ $company_country ?: $session_country }}</span>
-                                                        <br>
-                                                        {{ __('full_address') }}: <span
-                                                            class="location_full_address">{{ $company_exact_location ?: $session_exact_location }}</span>
-                                                    </div>
-                                                </div>
-                                            @else
-                                                @php
-                                                    session([
-                                                        'selectedCountryId' => null,
-                                                        'selectedStateId' => null,
-                                                        'selectedCityId' => null,
-                                                    ]);
-                                                    session([
-                                                        'selectedCountryId' => $user->company->country,
-                                                        'selectedStateId' => $user->company->region,
-                                                        'selectedCityId' => $user->company->district,
-                                                    ]);
-                                                @endphp
-                                                @livewire('country-state-city')
-                                            @endif
+                                            <h6>{{ __('company_location') }}</h6>
+                                            <x-forms.company-location-select :company="$user->company" />
                                         </div>
 
                                         <div class="dashboard-account-setting-item">
@@ -645,10 +583,6 @@
 @section('css')
     <link rel="stylesheet" href="{{ asset('backend') }}/plugins/select2/css/select2.min.css">
     <link rel="stylesheet" href="{{ asset('frontend') }}/assets/css/bootstrap-datepicker.min.css">
-    <!-- >=>Leaflet Map<=< -->
-    <x-map.leaflet.map_links />
-    <x-map.leaflet.autocomplete_links />
-    @include('map::links')
     <style>
         .ck-editor__editable_inline {
             min-height: 350px;
@@ -692,8 +626,6 @@
     @stack('js')
     <script src="{{ asset('backend/plugins/select2/js/select2.full.min.js') }}"></script>
 
-    {{-- Leaflet  --}}
-    @include('map::set-edit-leafletmap', ['lat' => $user->company->lat, 'long' => $user->company->long])
     <script>
         $('#username').keyup(function() {
             var username = $(this).val();
@@ -812,188 +744,7 @@
         var item = {!! $user->company !!};
     </script>
 
-    @if ($setting->default_map == 'google-map')
-        <!-- ============== google map ========= -->
-        <x-website.map.google-map-check />
-        <script>
-            function initMap() {
-                var token = "{{ $setting->google_map_key }}";
-                var oldlat = parseFloat(item.lat);
-                var oldlng = parseFloat(item.long);
-                const map = new google.maps.Map(document.getElementById("google-map"), {
-                    zoom: 7,
-                    center: {
-                        lat: oldlat,
-                        lng: oldlng
-                    },
-                });
-                const image =
-                    "https://gisgeography.com/wp-content/uploads/2018/01/map-marker-3-116x200.png";
-                const beachMarker = new google.maps.Marker({
-                    draggable: true,
-                    position: {
-                        lat: oldlat,
-                        lng: oldlng
-                    },
-                    map,
-                    // icon: image
-                });
-                google.maps.event.addListener(map, 'click',
-                    function(event) {
-                        $('.loader_position').removeClass('d-none');
-                        $('.location_secion').addClass('d-none');
 
-                        pos = event.latLng
-                        beachMarker.setPosition(pos);
-                        let lat = beachMarker.position.lat();
-                        let lng = beachMarker.position.lng();
-                        axios.post(
-                            `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${token}`
-                        ).then((data) => {
-                            if (data.data.error_message) {
-                                toastr.error(data.data.error_message, 'Error!');
-                                toastr.error('Your location is not set because of a wrong API key.', 'Error!');
-                            }
-
-                            const total = data.data.results.length;
-                            let amount = '';
-                            if (total > 1) {
-                                amount = total - 2;
-                            }
-                            const result = data.data.results.slice(amount);
-                            let country = '';
-                            let region = '';
-                            for (let index = 0; index < result.length; index++) {
-                                const element = result[index];
-                                if (element.types[0] == 'country') {
-                                    country = element.formatted_address;
-                                }
-                                if (element.types[0] == 'administrative_area_level_1') {
-                                    const str = element.formatted_address;
-                                    const first = str.split(',').shift()
-                                    region = first;
-                                }
-                            }
-                            var form = new FormData();
-                            form.append('lat', lat);
-                            form.append('lng', lng);
-                            form.append('country', country);
-                            form.append('region', region);
-                            form.append('exact_location', data.data.results[0].formatted_address);
-
-                            setLocationSession(form);
-
-                            $('.location_country').text(country);
-                            $('.location_full_address').text(data.data.results[0].formatted_address ||
-                                'No address found');
-                            $('.loader_position').addClass('d-none');
-                            $('.location_secion').removeClass('d-none');
-                        })
-                    });
-                google.maps.event.addListener(beachMarker, 'dragend',
-                    function() {
-                        $('.loader_position').removeClass('d-none');
-                        $('.location_secion').addClass('d-none');
-
-                        let lat = beachMarker.position.lat();
-                        let lng = beachMarker.position.lng();
-                        axios.post(
-                            `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${token}`
-                        ).then((data) => {
-                            if (data.data.error_message) {
-                                toastr.error(data.data.error_message, 'Error!');
-                                toastr.error('Your location is not set because of a wrong API key.', 'Error!');
-                            }
-
-                            const total = data.data.results.length;
-                            let amount = '';
-                            if (total > 1) {
-                                amount = total - 2;
-                            }
-                            const result = data.data.results.slice(amount);
-                            let country = '';
-                            let region = '';
-                            for (let index = 0; index < result.length; index++) {
-                                const element = result[index];
-                                if (element.types[0] == 'country') {
-                                    country = element.formatted_address;
-                                }
-                                if (element.types[0] == 'administrative_area_level_1') {
-                                    const str = element.formatted_address;
-                                    const first = str.split(' ').shift()
-                                    region = first;
-                                }
-                            }
-                            var form = new FormData();
-                            form.append('lat', lat);
-                            form.append('lng', lng);
-                            form.append('country', country);
-                            form.append('region', region);
-                            form.append('exact_location', data.data.results[0].formatted_address);
-
-                            setLocationSession(form);
-
-                            $('.location_country').text(country);
-                            $('.location_full_address').text(data.data.results[0].formatted_address ||
-                                'No address found');
-                            $('.loader_position').addClass('d-none');
-                            $('.location_secion').removeClass('d-none');
-                        })
-                    });
-                // Search
-                var input = document.getElementById('searchInput');
-                map.controls[google.maps.ControlPosition.TOP_LEFT].push(input);
-
-                let country_code = '{{ current_country_code() }}';
-                if (country_code) {
-                    var options = {
-                        componentRestrictions: {
-                            country: country_code
-                        }
-                    };
-                    var autocomplete = new google.maps.places.Autocomplete(input, options);
-                } else {
-                    var autocomplete = new google.maps.places.Autocomplete(input);
-                }
-
-                autocomplete.bindTo('bounds', map);
-                var infowindow = new google.maps.InfoWindow();
-                var marker = new google.maps.Marker({
-                    map: map,
-                    anchorPoint: new google.maps.Point(0, -29)
-                });
-                autocomplete.addListener('place_changed', function() {
-                    infowindow.close();
-                    marker.setVisible(false);
-                    var place = autocomplete.getPlace();
-                    if (place.geometry.viewport) {
-                        map.fitBounds(place.geometry.viewport);
-                    } else {
-                        map.setCenter(place.geometry.location);
-                        map.setZoom(17);
-                    }
-                });
-            }
-            window.initMap = initMap;
-
-            @php
-                $link1 = 'https://maps.googleapis.com/maps/api/js?key=';
-                $link2 = $setting->google_map_key;
-                $Link3 = '&callback=initMap&libraries=places,geometry';
-                $scr = $link1 . $link2 . $Link3;
-            @endphp;
-        </script>
-        <script src="{{ $scr }}" async defer></script>
-    @endif
-
-    <script>
-        $('#pills-setting-tab').on('click', function() {
-            setTimeout(() => {
-                leaflet_map.invalidateSize(true);
-            }, 200);
-        })
-
-    </script>
 
     <script>
         // Change-password: flag a mismatch as the user types instead of only

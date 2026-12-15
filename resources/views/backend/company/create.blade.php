@@ -38,66 +38,38 @@
                                 <x-forms.label name="password" />
                                 <x-forms.input type="password" name="password" placeholder="password" />
                             </div>
-                        </div>
-                    </div>
-                    <div class="card">
-                        @if (config('templatecookie.map_show'))
-                            <div class="card-header">
-                                {{ __('location') }}
-                                <span class="text-red font-weight-bold">*</span>
-                                <small class="h6">
-                                    ({{ __('click_to_add_a_pointer') }})
-                                </small>
-                            </div>
-                            <div class="card-body">
-                                <x-website.map.map-warning />
-                                @php
-                                    $map = $setting->default_map;
-                                @endphp
-
-                                <div id="google-map-div" class="{{ $map == 'google-map' ? '' : 'd-none' }}">
-                                    <input id="searchInput" class="mapClass" type="text" placeholder="Enter a location">
-                                    <div class="map mymap" id="google-map"></div>
+                            {{-- the account needs these, as on sign-up: the NTN is kept in place of a CNIC --}}
+                            <div class="row">
+                                <div class="form-group col-sm-6">
+                                    <label for="ntn">NTN <span class="text-red font-weight-bold">*</span></label>
+                                    <input type="text" name="ntn" id="ntn" data-mask="ntn" inputmode="numeric" maxlength="9"
+                                        value="{{ old('ntn') }}" placeholder="1234567-8"
+                                        class="form-control @error('ntn') is-invalid @enderror">
+                                    @error('ntn')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                    @enderror
                                 </div>
-                                <div class="{{ $map == 'leaflet' ? '' : 'd-none' }}">
-                                    <input type="text" autocomplete="off" id="leaflet_search"
-                                        placeholder="{{ __('enter_city_name') }}" class="form-control" /> <br>
-                                    <div id="leaflet-map"></div>
-                                </div>
-                                @error('location')
-                                    <span class="ml-3 text-md text-danger">{{ $message }}</span>
-                                @enderror
-
-                            </div>
-                            @php
-                                $location = session()->get('location');
-                            @endphp
-                            <div class="card-footer location_footer d-none">
-                                <span>
-                                    <img src="{{ asset('frontend/assets/images/loader.gif') }}" alt="loading"
-                                        width="50px" height="50px" class="loader_position d-none">
-                                </span>
-                                <div class="location_secion">
-                                    {{ __('country') }}: <span
-                                        class="location_country">{{ $location && array_key_exists('country', $location) ? $location['country'] : '-' }}</span>
-                                    <br>
-                                    {{ __('full_address') }}: <span
-                                        class="location_full_address">{{ $location && array_key_exists('exact_location', $location) ? $location['exact_location'] : '-' }}</span>
-                                </div>
-                            </div>
-                        @else
-                            <div class="card-header border-0">
-                                {{ __('location') }}
-                            </div>
-                            <div class="card-body pt-0 row">
-                                <div class="col-12">
-                                    @livewire('country-state-city')
-                                    @error('location')
-                                        <span class="ml-3 text-md text-danger">{{ $message }}</span>
+                                <div class="form-group col-sm-6">
+                                    <label for="phone">Mobile number <span class="text-red font-weight-bold">*</span></label>
+                                    <input type="tel" name="phone" id="phone" data-mask="phone" inputmode="numeric" maxlength="12"
+                                        value="{{ old('phone') }}" placeholder="0300-1234567"
+                                        class="form-control @error('phone') is-invalid @enderror">
+                                    @error('phone')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
                                     @enderror
                                 </div>
                             </div>
-                        @endif
+                        </div>
+                    </div>
+                    {{-- a dropdown in place of the map picker, which opened in the wrong country --}}
+                    <div class="card">
+                        <div class="card-header">
+                            {{ __('location') }}
+                            <span class="text-red font-weight-bold">*</span>
+                        </div>
+                        <div class="card-body">
+                            <x-forms.company-location-select />
+                        </div>
                     </div>
                     <div class="card">
                         <div class="card-header">
@@ -312,14 +284,10 @@
             color: #fff;
         }
     </style>
-    <!-- >=>Leaflet Map<=< -->
-    <x-map.leaflet.map_links />
-    <x-map.leaflet.autocomplete_links />
-
-    @include('map::links')
 @endsection
 
 @section('script')
+    <x-pk-id-mask />
     @livewireScripts
     <script>
         $(document).ready(function() {
@@ -390,7 +358,4 @@
             `);
         }
     </script>
-    {{-- Leaflet  --}}
-    @include('map::set-leafletmap')
-    @include('map::set-googlemap')
 @endsection
