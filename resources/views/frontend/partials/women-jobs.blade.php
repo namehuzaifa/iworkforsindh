@@ -1,8 +1,8 @@
 @php
     $womenJobs = $women_jobs ?? collect();
     $womenJobsCount = (int) ($women_jobs_count ?? 0);
-    // The card lists remote jobs for women; the button and "View all" open
-    // every job posted only for women (the women-only filter alone).
+    // The card lists remote jobs for women; the button, "View all" and the
+    // count are every job posted only for women (the women-only filter alone).
     $womenJobsUrl = route('website.job', ['is_women_only' => 1]);
     // Shown only once the picture is on the server, so a deploy without
     // the file still renders the card on its own.
@@ -67,7 +67,7 @@
                     @if ($womenJobsCount > 0)
                         <span class="women-jobs-count">
                             <strong>{{ number_format($womenJobsCount) }}</strong>
-                            {{ $womenJobsCount === 1 ? __('remote job for women') : __('remote jobs for women') }}
+                            {{ $womenJobsCount === 1 ? __('job for women') : __('jobs for women') }}
                         </span>
                     @endif
                 </div>

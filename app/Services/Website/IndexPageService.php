@@ -50,13 +50,12 @@ class IndexPageService
         $data['featured_jobs'] = $this->filterCountryBasedJobs($featured_jobs_query)->where('featured', 1)->deadlineActive()->active()->get()->take(6);
         $data['latestjobs'] = Job::latest()->active()->take(12)->get();
 
-        // "Remote Jobs for Women" section: the latest remote jobs posted
-        // only for women. Its button opens /jobs?is_women_only=1 (every
-        // women-only job, remote or not).
-        $women_jobs = Job::query()->withoutEdited()->active()
-            ->where('is_women_only', true)->where('is_remote', true);
+        // "Remote Jobs for Women" section: the card lists the latest remote
+        // jobs posted only for women. The count beside the button is every
+        // women-only job, remote or not, as /jobs?is_women_only=1 lists them.
+        $women_jobs = Job::query()->withoutEdited()->active()->where('is_women_only', true);
         $data['women_jobs_count'] = (clone $women_jobs)->count();
-        $data['women_jobs'] = $women_jobs->with('company.user', 'job_type')
+        $data['women_jobs'] = $women_jobs->where('is_remote', true)->with('company.user', 'job_type')
             ->latest()->latest('id')->take(3)->get();
       
 

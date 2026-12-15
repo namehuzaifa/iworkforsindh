@@ -541,12 +541,13 @@ class WomenOnlyJobsTest extends TestCase
         $this->assertStringNotContainsString('is_remote', $html);
         $this->assertStringContainsString('Explore Jobs for Women', $html);
         $this->assertStringContainsString('View all jobs for women', $html);
-        $this->assertMatchesRegularExpression('/<strong>1<\/strong>\s*remote job for women/', $html);
+        $this->assertMatchesRegularExpression('/<strong>1<\/strong>\s*job for women/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<\/strong>\s*remote job/', $html);
         $this->assertStringNotContainsString('No remote jobs for women right now', $html);
 
         $empty = Blade::render("@include('frontend.partials.women-jobs')", ['women_jobs' => collect(), 'women_jobs_count' => 0]);
         $this->assertStringContainsString('No remote jobs for women right now', $empty);
-        $this->assertStringNotContainsString('remote job for women', $empty);
+        $this->assertStringNotContainsString('women-jobs-count', $empty);
         $this->assertSame(1, substr_count($empty, 'href="'.$filterUrl.'"'));
     }
 
