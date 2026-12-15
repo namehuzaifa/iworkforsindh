@@ -522,11 +522,11 @@ class WomenOnlyJobsTest extends TestCase
         $this->assertFalse($detail['is_internship']);
     }
 
-    public function test_home_section_lists_remote_women_jobs_and_links_to_both_filters(): void
+    public function test_home_section_lists_remote_women_jobs_and_links_to_the_women_filter_only(): void
     {
         $job = $this->job(['title' => 'Female Science Teacher', 'is_women_only' => true, 'is_remote' => true, 'district' => 'Karachi']);
-        $filterUrl = e(route('website.job', ['is_women_only' => 1, 'is_remote' => 1]));
-        $this->assertStringContainsString('is_women_only=1&amp;is_remote=1', $filterUrl);
+        $filterUrl = e(route('website.job', ['is_women_only' => 1]));
+        $this->assertStringEndsWith('/jobs?is_women_only=1', $filterUrl);
 
         $html = Blade::render("@include('frontend.partials.women-jobs')", [
             'women_jobs' => collect([$job->fresh()->load('company.user', 'job_type')]),
@@ -538,6 +538,9 @@ class WomenOnlyJobsTest extends TestCase
         $this->assertStringContainsString('Internship Test Company · Karachi', $html);
         $this->assertStringContainsString(route('website.job.details', $job->slug), $html);
         $this->assertSame(2, substr_count($html, 'href="'.$filterUrl.'"'));
+        $this->assertStringNotContainsString('is_remote', $html);
+        $this->assertStringContainsString('Explore Jobs for Women', $html);
+        $this->assertStringContainsString('View all jobs for women', $html);
         $this->assertMatchesRegularExpression('/<strong>1<\/strong>\s*remote job for women/', $html);
         $this->assertStringNotContainsString('No remote jobs for women right now', $html);
 

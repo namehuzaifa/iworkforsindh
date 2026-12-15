@@ -1,8 +1,9 @@
 @php
     $womenJobs = $women_jobs ?? collect();
     $womenJobsCount = (int) ($women_jobs_count ?? 0);
-    // Remote jobs posted only for women, the same list the button opens.
-    $womenJobsUrl = route('website.job', ['is_women_only' => 1, 'is_remote' => 1]);
+    // The card lists remote jobs for women; the button and "View all" open
+    // every job posted only for women (the women-only filter alone).
+    $womenJobsUrl = route('website.job', ['is_women_only' => 1]);
     // Shown only once the picture is on the server, so a deploy without
     // the file still renders the card on its own.
     $womenJobsPhoto = 'images/women-jobs.jpg';
@@ -58,7 +59,7 @@
 
                 <div class="women-jobs-actions">
                     <a class="women-jobs-link" href="{{ $womenJobsUrl }}">
-                        <span>{{ __('Explore Remote Jobs') }}</span>
+                        <span>{{ __('Explore Jobs for Women') }}</span>
                         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
@@ -120,7 +121,7 @@
                             @endforeach
                         </ul>
                         <a class="women-jobs-card-foot" href="{{ $womenJobsUrl }}">
-                            <span>{{ __('View all remote jobs for women') }}</span>
+                            <span>{{ __('View all jobs for women') }}</span>
                             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                             </svg>
