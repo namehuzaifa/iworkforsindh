@@ -10,7 +10,9 @@ use App\Support\PakistanId;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialUser;
 use Laravel\Socialite\Facades\Socialite;
 
@@ -45,7 +47,12 @@ class SocialLoginController extends Controller
         try {
             $social = Socialite::driver($provider)->user();
         } catch (\Throwable $e) {
-            // cancelled on Google's page, or the link was opened twice
+            // cancelled on Google's page (no code), the link opened twice, or
+            // Google refused the keys: the reason goes to the log
+            if (request()->filled('code')) {
+                Log::warning("Sign-in with $provider failed: ".class_basename($e).': '.Str::limit($e->getMessage(), 500));
+            }
+
             return redirect()->route('login')->with('error', __('Signing in with :provider did not finish. Please try again.', ['provider' => $this->label($provider)]));
         }
 

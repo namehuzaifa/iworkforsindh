@@ -208,17 +208,9 @@
                                     $github = config('services.github.active') && config('services.github.client_id') && config('services.github.client_secret');
                                 @endphp
                                 <div>
-                                    @if ($google || $facebook || $twitter || $linkedin || $github)
+                                    {{-- "Continue with Google" is on the login page only --}}
+                                    @if ($facebook || $twitter || $linkedin || $github)
                                         <p class="or text-center">{{ __('or') }}</p>
-                                    @endif
-                                    @if ($google)
-                                        {{-- Google confirms the email, so no code is emailed --}}
-                                        <a href="{{ route('social.login', 'google') }}" class="btn btn-outline-plain d-block custom-padding rt-mb-15 continue-with-google">
-                                            <span class="button-content-wrapper">
-                                                <span class="button-icon align-icon-left"><x-svg.google-icon /></span>
-                                                <span class="button-text">{{ __('Continue with Google') }}</span>
-                                            </span>
-                                        </a>
                                     @endif
                                     <div class="tw-grid tw-grid-cols-1 sm:tw-grid-cols-3 tw-gap-6">
                                         @if ($facebook)
