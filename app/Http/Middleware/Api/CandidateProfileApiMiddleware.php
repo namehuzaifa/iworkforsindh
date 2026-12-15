@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware\Api;
 
+use App\Services\Candidate\ProfileCompletionService;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -22,7 +23,7 @@ class CandidateProfileApiMiddleware
         $user = $request->user();
         $candidate = $user && $user->role === 'candidate' ? $user->candidate : null;
 
-        if ($candidate && ! $candidate->profile_completed_at && ! $this->open($request)) {
+        if ($candidate && ! $this->open($request) && ! ProfileCompletionService::isComplete($user)) {
             return response()->json([
                 'status' => false,
                 'profile_incomplete' => true,

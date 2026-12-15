@@ -57,10 +57,14 @@ class RegistrationService
         ]];
     }
 
-    /** Whether the app can go on to its home screen (false: "Complete your profile" first). */
+    /**
+     * Whether the app can go on to its home screen (false: "Complete your
+     * profile" first). An older account that already has every detail
+     * counts as complete (ProfileCompletionService::isComplete).
+     */
     public static function profileCompleted(User $user): bool
     {
-        return $user->role !== 'candidate' || (bool) $user->candidate?->profile_completed_at;
+        return \App\Services\Candidate\ProfileCompletionService::isComplete($user);
     }
 
     /** Whether mail is set up (as checkMailConfig(), without its warning). */

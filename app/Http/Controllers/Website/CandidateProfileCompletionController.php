@@ -25,6 +25,7 @@ class CandidateProfileCompletionController extends Controller
             'candidate' => $candidate,
             'hasPhoto' => (bool) $candidate->getRawOriginal('photo'),
             'selected' => ProfileCompletionService::values($user, $candidate),
+            'asks' => ProfileCompletionService::asks($user, $candidate),
         ]);
     }
 

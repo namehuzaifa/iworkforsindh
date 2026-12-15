@@ -19,6 +19,12 @@ use Illuminate\Validation\Rule;
  * gives them once, on the website (Website\CandidateProfileCompletionController)
  * or in the app (Api\CandidateProfileCompletionController), and the rules
  * and saving are the same in both.
+ *
+ * Only the details an account does not have yet are asked (asks()): sign-up
+ * already takes the CNIC and mobile, and older accounts may have given
+ * the rest in Settings. What is already there is shown, not asked again;
+ * anything sent for it is ignored, and it is changed in Settings. An older
+ * account that already has every detail is let straight in (isComplete()).
  */
 class ProfileCompletionService
 {
@@ -39,6 +45,66 @@ class ProfileCompletionService
             'professions' => Profession::query()->get()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values(),
             'cities' => JobLocation::options(),
         ];
+    }
+
+    /** The form's fields, in order. */
+    public const FIELDS = ['photo', 'nic', 'phone', 'gender', 'birth_date', 'district', 'education', 'experience', 'profession'];
+
+    /**
+     * Which details the form still asks for (true): those the account does
+     * not have, or has in a form the form would not accept (a 15-digit CNIC,
+     * a date of birth under 16). A CNIC or mobile counts as given when it is
+     * well formed, even if an older account shares it, so nobody is stopped
+     * by "already registered" for their own number.
+     *
+     * @return array<string, bool>
+     */
+    public static function asks(User $user, Candidate $candidate): array
+    {
+        $have = self::values($user, $candidate);
+        $birth = $have['birth_date'];
+
+        return [
+            'photo' => ! $candidate->getRawOriginal('photo'),
+            'nic' => $have['nic'] === '',
+            'phone' => $have['phone'] === '',
+            'gender' => ! array_key_exists((string) $have['gender'], self::GENDERS),
+            'birth_date' => ! $birth || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $birth)
+                || $birth > now()->subYears(self::MIN_AGE)->toDateString()
+                || $birth < now()->subYears(self::MAX_AGE)->toDateString(),
+            'district' => ! $have['district'],
+            'education' => ! $have['education'],
+            'experience' => ! $have['experience'],
+            'profession' => ! $have['profession'],
+        ];
+    }
+
+    /**
+     * Whether the candidate can go on without the form. An account made
+     * before the form that already has every detail is marked complete the
+     * first time it is checked (at login, or on its first page), so its owner
+     * goes straight in on the website and in the app.
+     */
+    public static function isComplete(User $user): bool
+    {
+        $candidate = $user->role === 'candidate' ? $user->candidate : null;
+        if (! $candidate) {
+            return $user->role !== 'candidate';
+        }
+
+        if ($candidate->profile_completed_at) {
+            return true;
+        }
+
+        if (in_array(true, self::asks($user, $candidate), true)) {
+            return false;
+        }
+
+        // the same marks as saving the form
+        $candidate->forceFill(['profile_completed_at' => now(), 'profile_complete' => 0])->save();
+        self::fillContactPhone($user);
+
+        return true;
     }
 
     /** What the candidate has already given, to fill the form with. */
@@ -74,19 +140,29 @@ class ProfileCompletionService
         $request->merge(['birth_date' => self::isoDate($request->birth_date)]);
     }
 
-    /** @return array{0: array, 1: array} rules and messages */
+    /** @return array{0: array, 1: array} rules and messages, for the details the form asks for */
     public static function rules(User $user, Candidate $candidate): array
     {
         [$idRules, $idMessages] = PakistanId::rules($user->id);
 
-        return [$idRules + CandidateLocation::rules() + [
+        // what the account already has is not checked again; the photo can
+        // always be replaced (required only when there is none)
+        $asked = array_keys(array_filter(self::asks($user, $candidate)));
+        if (in_array('district', $asked, true)) {
+            $asked[] = 'other_city';
+        }
+        $asked[] = 'photo';
+
+        $rules = $idRules + CandidateLocation::rules() + [
             'photo' => [$candidate->getRawOriginal('photo') ? 'nullable' : 'required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:'.self::PHOTO_MAX_KB],
             'gender' => ['required', Rule::in(array_keys(self::GENDERS))],
             'birth_date' => ['required', 'date', 'before_or_equal:'.now()->subYears(self::MIN_AGE)->toDateString(), 'after_or_equal:'.now()->subYears(self::MAX_AGE)->toDateString()],
             'education' => ['required', Rule::exists('education', 'id')],
             'experience' => ['required', Rule::exists('experiences', 'id')],
             'profession' => ['required', Rule::exists('professions', 'id')],
-        ], $idMessages + CandidateLocation::messages() + [
+        ];
+
+        return [array_intersect_key($rules, array_flip($asked)), $idMessages + CandidateLocation::messages() + [
             'photo.required' => __('Add a profile photo.'),
             'photo.image' => __('The photo must be a picture (JPG or PNG).'),
             'photo.max' => __('The photo can be at most 2 MB.'),
@@ -100,31 +176,51 @@ class ProfileCompletionService
         ]];
     }
 
-    /** Save a checked request (see normalize() and rules()) and mark the profile complete. */
+    /**
+     * Save a checked request (see normalize() and rules()) and mark the
+     * profile complete. Only the details the form asked for are saved; what
+     * the account already had stays as it is.
+     */
     public static function save(Request $request, User $user, Candidate $candidate): void
     {
-        $user->update(['nic' => $request->nic, 'phone' => $request->phone]);
+        $asks = self::asks($user, $candidate);
+
+        $identity = array_keys(array_filter(array_intersect_key($asks, array_flip(['nic', 'phone']))));
+        if ($identity) {
+            $user->update($request->only($identity));
+        }
 
         if ($request->hasFile('photo')) {
             deleteImage($candidate->getRawOriginal('photo'));
             $candidate->photo = uploadImage($request->file('photo'), 'uploads/images/candidates');
         }
 
-        $candidate->fill([
-            'gender' => $request->gender,
-            'birth_date' => $request->birth_date.' 00:00:00',
-            'education_id' => (int) $request->education,
-            'experience_id' => (int) $request->experience,
-            'profession_id' => (int) $request->profession,
+        $details = array_filter([
+            'gender' => $asks['gender'] ? $request->gender : null,
+            'birth_date' => $asks['birth_date'] ? $request->birth_date.' 00:00:00' : null,
+            'education_id' => $asks['education'] ? (int) $request->education : null,
+            'experience_id' => $asks['experience'] ? (int) $request->experience : null,
+            'profession_id' => $asks['profession'] ? (int) $request->profession : null,
+        ], fn ($value) => $value !== null);
+        if ($asks['district']) {
+            $details += CandidateLocation::columns($request->district, $request->other_city);
+        }
+
+        $candidate->fill($details + [
             'profile_completed_at' => now(),
             // the old "profile complete" counter: 0 lets the candidate apply
             'profile_complete' => 0,
-        ] + CandidateLocation::columns($request->district, $request->other_city))->save();
+        ])->save();
 
-        // the contact number admins and employers see
+        self::fillContactPhone($user);
+    }
+
+    /** The contact number admins and employers see, if it is still empty. */
+    private static function fillContactPhone(User $user): void
+    {
         $contact = $user->contactInfo;
-        if ($contact && blank($contact->phone)) {
-            $contact->update(['phone' => $request->phone]);
+        if ($contact && blank($contact->phone) && filled($user->phone)) {
+            $contact->update(['phone' => $user->phone]);
         }
     }
 

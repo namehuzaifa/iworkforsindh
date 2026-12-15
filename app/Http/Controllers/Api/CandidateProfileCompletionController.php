@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Validator;
  *
  *   GET  /api/candidate/complete-profile   what is filled in + the lists to choose from
  *   POST /api/candidate/complete-profile   save (multipart, for the photo)
+ *
+ * Only the fields "asks" marks true are asked; the rest the account already
+ * has (a new sign-up gave the CNIC and mobile; older accounts may have more).
  */
 class CandidateProfileCompletionController extends Controller
 {
@@ -25,6 +28,8 @@ class CandidateProfileCompletionController extends Controller
             return $this->notCandidate();
         }
 
+        // an older account that already has every detail is marked complete here
+        $completed = ProfileCompletionService::isComplete($user);
         $options = ProfileCompletionService::options();
         $list = fn ($items) => $items->map(fn ($item) => ['id' => $item->id, 'name' => $item->name])->values();
 
@@ -33,11 +38,14 @@ class CandidateProfileCompletionController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => $candidate->profile_completed_at ? __('Your profile is complete.') : __('Please complete your profile.'),
+            'message' => $completed ? __('Your profile is complete.') : __('Please complete your profile.'),
             'data' => [
-                'profile_completed' => (bool) $candidate->profile_completed_at,
+                'profile_completed' => $completed,
                 'profile_completed_at' => $candidate->profile_completed_at,
                 'values' => ProfileCompletionService::values($user, $candidate),
+                // per field; false: the account already has it, so the app shows
+                // it (from values) without asking, and the server ignores it
+                'asks' => ProfileCompletionService::asks($user, $candidate),
                 'has_photo' => (bool) $candidate->getRawOriginal('photo'),
                 'photo_url' => $candidate->getRawOriginal('photo') ? $candidate->photo : null,
                 'options' => [

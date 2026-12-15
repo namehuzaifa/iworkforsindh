@@ -56,6 +56,8 @@ class AuthController extends Controller
             }
 
             $token = $user->createToken('job-pilot')->plainTextToken;
+            // before the user object: an older account with every detail is marked complete here
+            $completed = RegistrationService::profileCompleted($user);
 
             return $this->respondWithSuccess([
                 'status' => true,
@@ -64,7 +66,7 @@ class AuthController extends Controller
                     'token' => $token,
                     'user' => $user->role == 'candidate' ? new CandidateResource($user->candidate) : new CompanyResource($user->company),
                     // false: the app opens "Complete your profile" first
-                    'profile_completed' => RegistrationService::profileCompleted($user),
+                    'profile_completed' => $completed,
                 ],
             ]);
         } else {
@@ -84,6 +86,7 @@ class AuthController extends Controller
 
         if ($user) {
             $token = $request->bearerToken();
+            $completed = RegistrationService::profileCompleted($user);
 
             return $this->respondWithSuccess([
                 'status' => true,
@@ -91,7 +94,7 @@ class AuthController extends Controller
                 'data' => [
                     'token' => $request->bearerToken(),
                     'user' => $user->role == 'candidate' ? new CandidateResource($user->candidate) : new CompanyResource($user->company),
-                    'profile_completed' => RegistrationService::profileCompleted($user),
+                    'profile_completed' => $completed,
 
                 ],
             ]);

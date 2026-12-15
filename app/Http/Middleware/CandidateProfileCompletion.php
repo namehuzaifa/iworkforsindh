@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Candidate\ProfileCompletionService;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -9,7 +10,8 @@ use Illuminate\Http\Request;
  * A candidate fills in "Complete your profile" (photo, CNIC, mobile, gender,
  * date of birth, district, education, experience, profession) before using
  * the candidate dashboard. Candidates who registered before this page
- * existed are sent there at their next visit too.
+ * existed go straight in when their profile already has every detail;
+ * otherwise they are sent there and asked only for what is missing.
  */
 class CandidateProfileCompletion
 {
@@ -21,7 +23,7 @@ class CandidateProfileCompletion
         $user = $request->user();
         $candidate = $user && $user->role === 'candidate' ? $user->candidate : null;
 
-        if ($candidate && ! $candidate->profile_completed_at && ! $request->routeIs(...self::OPEN) && ! $this->closingAccount($request)) {
+        if ($candidate && ! $request->routeIs(...self::OPEN) && ! $this->closingAccount($request) && ! ProfileCompletionService::isComplete($user)) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => __('Please complete your profile first.'), 'redirect' => route('candidate.complete-profile')], 403);
             }
