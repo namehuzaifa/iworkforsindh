@@ -8,9 +8,10 @@ namespace App\Support;
  *
  * The ids are the same district ids as config/job_districts.php, so a job
  * posted for a city still reaches the app users subscribed to that district.
- * One more option, "sindh", is for jobs with positions all over Sindh: it
- * is not a district, so it is not in that config, and its pushes go to
- * every district (DistrictTopics::forJob).
+ * Job forms have one more option, "sindh", for jobs with positions all over
+ * Sindh (jobOptions / jobIds). It is not a district, so it is not in that
+ * config, its pushes go to every district (DistrictTopics::forJob), and the
+ * city lists for candidates and skilled labour (options / ids) leave it out.
  */
 class JobLocation
 {
@@ -54,8 +55,8 @@ class JobLocation
     ];
 
     /**
-     * Option id => label for the dropdown: "All over Sindh" first, then the
-     * cities sorted by label.
+     * City id => label, sorted by label: the Sindh districts only, for a
+     * candidate's or labourer's location.
      *
      * @return array<string, string>
      */
@@ -69,7 +70,7 @@ class JobLocation
 
         asort($options);
 
-        return [self::SINDH => self::SINDH_LABEL] + $options;
+        return $options;
     }
 
     /**
@@ -77,7 +78,25 @@ class JobLocation
      */
     public static function ids(): array
     {
-        return array_merge([self::SINDH], array_keys(config('job_districts', [])));
+        return array_keys(config('job_districts', []));
+    }
+
+    /**
+     * The job forms' dropdown: "All over Sindh" first, then the cities.
+     *
+     * @return array<string, string>
+     */
+    public static function jobOptions(): array
+    {
+        return [self::SINDH => self::SINDH_LABEL] + self::options();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function jobIds(): array
+    {
+        return array_merge([self::SINDH], self::ids());
     }
 
     /** Whether a job was posted for all of Sindh rather than one city. */
@@ -93,7 +112,7 @@ class JobLocation
      */
     public static function forCity(?string $id): ?array
     {
-        if (! $id || ! in_array($id, self::ids(), true)) {
+        if (! $id || ! in_array($id, self::jobIds(), true)) {
             return null;
         }
 

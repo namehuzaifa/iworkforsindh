@@ -47,7 +47,7 @@ class JobCreateRequest extends FormRequest
             'apply_on' => 'required',
             // Sindh city from the dropdown. On edit it may be left empty to
             // keep the job's current location.
-            'job_city' => [$this->isMethod('PUT') ? 'nullable' : 'required', Rule::in(JobLocation::ids())],
+            'job_city' => [$this->isMethod('PUT') ? 'nullable' : 'required', Rule::in(JobLocation::jobIds())],
 
             // Only the in-house accounts record who posted and where the job
             // came from; for every other company these stay optional and the

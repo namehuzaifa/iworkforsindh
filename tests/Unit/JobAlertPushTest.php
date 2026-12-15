@@ -119,15 +119,24 @@ class JobAlertPushTest extends TestCase
         }
     }
 
-    public function test_all_over_sindh_is_the_first_dropdown_option_and_a_valid_id(): void
+    public function test_all_over_sindh_is_the_first_job_option_and_only_for_jobs(): void
     {
-        $options = JobLocation::options();
+        $options = JobLocation::jobOptions();
 
         $this->assertSame('sindh', array_key_first($options));
         $this->assertSame('All over Sindh', $options['sindh']);
         $this->assertCount(25, $options);
         // Every dropdown option passes validation, and nothing else does.
-        $this->assertEqualsCanonicalizing(array_keys($options), JobLocation::ids());
+        $this->assertEqualsCanonicalizing(array_keys($options), JobLocation::jobIds());
+
+        // A candidate's or labourer's location is a city, never all of Sindh.
+        $this->assertArrayNotHasKey('sindh', JobLocation::options());
+        $this->assertNotContains('sindh', JobLocation::ids());
+        $this->assertCount(24, JobLocation::options());
+        $this->assertNotContains('All over Sindh', \App\Models\SkilledLabour::cities());
+        $candidateRules = \App\Support\CandidateLocation::rules();
+        $this->assertTrue(\Illuminate\Support\Facades\Validator::make(['district' => 'sindh'], $candidateRules)->fails());
+        $this->assertFalse(\Illuminate\Support\Facades\Validator::make(['district' => 'karachi'], $candidateRules)->fails());
 
         $location = JobLocation::forCity('sindh');
         $this->assertSame('All over Sindh', $location['district']);

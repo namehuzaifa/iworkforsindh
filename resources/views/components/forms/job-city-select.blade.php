@@ -7,7 +7,7 @@
 @props(['job' => null])
 
 @php
-    $cities = \App\Support\JobLocation::options();
+    $cities = \App\Support\JobLocation::jobOptions();
     $selected = (string) old('job_city', '');
     $current = $job ? ($job->exact_location ?: $job->full_address) : null;
 @endphp
