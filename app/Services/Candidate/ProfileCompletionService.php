@@ -225,7 +225,7 @@ class ProfileCompletionService
     }
 
     /** "25-12-1995" (or 25/12/1995) as "1995-12-25"; anything else as given, for the error. */
-    private static function isoDate($value): ?string
+    public static function isoDate($value): ?string
     {
         $value = trim((string) $value);
         if (preg_match('/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/', $value, $m) && checkdate((int) $m[2], (int) $m[1], (int) $m[3])) {

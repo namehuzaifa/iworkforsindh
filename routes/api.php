@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CandidateController;
 use App\Http\Controllers\Api\CandidateJobsController;
 use App\Http\Controllers\Api\CandidateProfileCompletionController;
+use App\Http\Controllers\Api\CandidateSkilledLabourController;
 use App\Http\Controllers\Api\CloudMessageController;
 use App\Http\Controllers\Api\FollowCompanyController;
 use App\Http\Controllers\Api\GoogleAuthController;
@@ -203,6 +204,14 @@ Route::middleware(['auth:sanctum', 'api_candidate_profile'])->prefix('candidate'
         Route::post('/jobs/{job}/bookmark', 'bookmarkedJob');
         Route::post('/jobs/apply', 'jobApply');
         Route::get('/job-alert', 'jobAlerts');
+    });
+    // List yourself as a skilled labourer, as on the website (admin approves)
+    Route::controller(CandidateSkilledLabourController::class)->prefix('skilled-labour')->group(function () {
+        Route::get('/', 'show');
+        Route::post('/', 'store');
+        Route::post('/update', 'update');
+        Route::post('/visibility', 'visibility');
+        Route::delete('/', 'destroy');
     });
     
     // ─────────────────────────────────────────────────────────────────────────
