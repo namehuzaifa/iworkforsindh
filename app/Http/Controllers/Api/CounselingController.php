@@ -9,6 +9,7 @@ use App\Models\CounselingBooking;
 use App\Models\CounselingCategory;
 use App\Models\CounselingSession;
 use App\Services\Counseling\BookingMailer;
+use App\Services\Counseling\SessionAttendance;
 use Carbon\Carbon;
 use F9Web\ApiResponseHelpers;
 use Illuminate\Http\JsonResponse;
@@ -429,8 +430,61 @@ class CounselingController extends Controller
     }
 
     /**
+     * POST /api/candidate/counseling/bookings/{booking}/counselor-absent
+     * Counselor session mein nahi aaya (dono ko email jati hai)
+     */
+    public function counselorAbsent(CounselingBooking $booking): JsonResponse
+    {
+        return $this->attendance(
+            $booking,
+            fn () => SessionAttendance::reportAbsent($booking, CounselingBooking::COUNSELOR),
+            'Thank you. The booking is marked as Counselor absent. You can now review the counselor.',
+            'This booking cannot be marked as Counselor absent.'
+        );
+    }
+
+    /**
+     * POST /api/candidate/counseling/bookings/{booking}/was-there
+     * Counselor ne candidate ko absent kaha; candidate kehta hai "main tha"
+     */
+    public function wasThere(CounselingBooking $booking): JsonResponse
+    {
+        return $this->attendance(
+            $booking,
+            fn () => SessionAttendance::dispute($booking, CounselingBooking::CANDIDATE),
+            'Thank you. The admin will see your answer.',
+            'This booking cannot be changed.'
+        );
+    }
+
+    /** Runs $save on the candidate's own booking and answers with the booking as it is now. */
+    private function attendance(CounselingBooking $booking, callable $save, string $done, string $refused): JsonResponse
+    {
+        $candidate = auth('sanctum')->user()->candidate;
+
+        if (! $candidate || $booking->candidate_id !== $candidate->id) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Unauthorized.',
+            ], 403);
+        }
+
+        if (! $save()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $refused,
+            ], 422);
+        }
+
+        return $this->respondWithSuccess([
+            'message' => $done,
+            'data'    => new CounselingBookingResource($booking->load(['counselingSession.counselor.user', 'review'])),
+        ]);
+    }
+
+    /**
      * POST /api/candidate/counseling/bookings/{booking}/review
-     * Completed session ka review submit karna
+     * Review: completed session, ya jis mein counselor nahi aaya
      *
      * Body: rating (1-5), comment?
      */

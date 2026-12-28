@@ -222,7 +222,9 @@ Route::middleware(['auth:sanctum', 'api_candidate_profile'])->prefix('candidate'
         Route::get('/bookings', 'myBookings');                                  // My bookings (upcoming + past)
         Route::post('/bookings/{booking}/reschedule', 'reschedule');            // Reschedule a booking
         Route::post('/bookings/{booking}/cancel', 'cancelBooking');             // Cancel a booking
-        Route::post('/bookings/{booking}/review', 'storeReview');               // Submit review (completed only)
+        Route::post('/bookings/{booking}/counselor-absent', 'counselorAbsent'); // The counselor did not come
+        Route::post('/bookings/{booking}/was-there', 'wasThere');               // "I was there" (counselor said absent)
+        Route::post('/bookings/{booking}/review', 'storeReview');               // Submit review (completed, or counselor absent)
     });
 });
 

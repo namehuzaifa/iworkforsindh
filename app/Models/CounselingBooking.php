@@ -104,7 +104,13 @@ class CounselingBooking extends Model
         $open = in_array($this->status, ['pending', 'confirmed'], true)
             || ($party === self::COUNSELOR && $this->status === 'completed' && ! $this->review);
 
-        return $open && $this->startsAt()->addMinutes(self::ABSENT_AFTER_MINUTES)->isPast();
+        return $open && $this->reportAbsentFrom()->isPast();
+    }
+
+    /** From when the other one can be reported absent, Pakistan time. */
+    public function reportAbsentFrom(): \Carbon\Carbon
+    {
+        return $this->startsAt()->addMinutes(self::ABSENT_AFTER_MINUTES);
     }
 
     /** Whether $party was reported absent and has not answered yet. */

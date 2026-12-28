@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Counseling;
 
+use App\Models\CounselingBooking;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class CounselingBookingResource extends JsonResource
@@ -29,6 +30,12 @@ class CounselingBookingResource extends JsonResource
             'status'       => $this->status === 'absent' ? 'cancelled' : $this->status,
             'absent_party' => $this->absent_party,
             'absent_disputed' => (bool) $this->absent_disputed_at,
+            // which buttons to show the candidate now, by the server's clock
+            'can_change'          => $this->canBeChanged(),
+            'can_report_absent'   => $this->canReportAbsent(CounselingBooking::COUNSELOR),
+            'report_absent_from'  => $this->reportAbsentFrom()->toIso8601String(),
+            'can_say_i_was_there' => $this->canDisputeAbsence(CounselingBooking::CANDIDATE),
+            'can_review'          => $this->canBeReviewed(),
             'notes'        => $this->notes,
 
             // Session info

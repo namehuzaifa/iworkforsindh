@@ -34,6 +34,7 @@ class CounselingAbsenceTest extends TestCase
             'database.default' => 'sqlite',
             'database.connections.sqlite.database' => ':memory:',
             'database.connections.sqlite.foreign_key_constraints' => false,
+            'mobileapp.strict_signup' => false,
             'mail.default' => 'array',
             'mail.mailers.smtp' => ['transport' => 'smtp', 'host' => 'x', 'port' => 1, 'username' => 'x', 'password' => 'x', 'encryption' => 'tls'],
             'mail.from' => ['address' => 'site@example.test', 'name' => 'Site'],
@@ -196,5 +197,67 @@ class CounselingAbsenceTest extends TestCase
         $this->assertSame('counselor', $data['absent_party']);
         $this->assertSame([$booking->id], CounselingBooking::past()->pluck('id')->all());
         $this->assertSame(0, CounselingBooking::upcoming()->count());
+    }
+
+    private function asApp(int $userId, string $method, string $path, array $data = [])
+    {
+        \Laravel\Sanctum\Sanctum::actingAs(User::findOrFail($userId), ['*']);
+
+        return $this->json($method, '/api/candidate/counseling/bookings'.$path, $data);
+    }
+
+    public function test_the_app_reports_an_absent_counselor_and_then_reviews(): void
+    {
+        $id = $this->booking()->id;
+
+        $this->pakistanTime('16:05');
+        $this->asApp(1, 'GET', '')->assertOk()
+            ->assertJsonPath('data.upcoming.0.can_change', false)
+            ->assertJsonPath('data.upcoming.0.can_report_absent', false)
+            ->assertJsonPath('data.upcoming.0.report_absent_from', '2026-12-28T16:10:00+05:00');
+        $this->asApp(1, 'POST', "/$id/counselor-absent")->assertStatus(422)->assertJsonPath('status', false);
+        Notification::assertNothingSent();
+
+        $this->pakistanTime('16:11');
+        $this->asApp(1, 'GET', '')->assertJsonPath('data.upcoming.0.can_report_absent', true);
+        $this->asApp(1, 'POST', "/$id/counselor-absent")->assertOk()
+            ->assertJsonPath('data.status', 'cancelled')
+            ->assertJsonPath('data.absent_party', 'counselor')
+            ->assertJsonPath('data.can_report_absent', false)
+            ->assertJsonPath('data.can_say_i_was_there', false)
+            ->assertJsonPath('data.can_review', true);
+        $this->asApp(1, 'POST', "/$id/counselor-absent")->assertStatus(422);
+        Notification::assertCount(2);
+
+        $this->asApp(1, 'POST', "/$id/review", ['rating' => 1])->assertOk();
+        $this->asApp(1, 'GET', '')->assertJsonPath('data.past.0.can_review', false);
+        $this->assertEquals(1, CounselingReview::where('counseling_booking_id', $id)->value('rating'));
+    }
+
+    public function test_the_app_answers_i_was_there(): void
+    {
+        $booking = $this->booking();
+        $this->asApp(1, 'POST', "/{$booking->id}/was-there")->assertStatus(422);
+        SessionAttendance::reportAbsent($booking, CounselingBooking::CANDIDATE);
+
+        $this->asApp(1, 'GET', '')->assertJsonPath('data.past.0.can_say_i_was_there', true)->assertJsonPath('data.past.0.can_review', false);
+        $this->asApp(1, 'POST', "/{$booking->id}/was-there")->assertOk()
+            ->assertJsonPath('data.absent_disputed', true)
+            ->assertJsonPath('data.can_say_i_was_there', false);
+        $this->assertSame('disputed', $booking->fresh()->display_status);
+    }
+
+    public function test_the_app_cannot_touch_someone_elses_booking(): void
+    {
+        DB::table('users')->insert(['id' => 3, 'name' => 'Other', 'email' => 'other@example.test', 'role' => 'candidate']);
+        DB::table('candidates')->insert(['id' => 2, 'user_id' => 3]);
+        $booking = $this->booking();
+
+        // another candidate, and the counselor of the session (has no candidate profile)
+        foreach ([3, 2] as $userId) {
+            $this->asApp($userId, 'POST', "/{$booking->id}/counselor-absent")->assertForbidden();
+            $this->asApp($userId, 'POST', "/{$booking->id}/was-there")->assertForbidden();
+        }
+        $this->assertSame('confirmed', $booking->fresh()->status);
     }
 }
