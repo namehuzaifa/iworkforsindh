@@ -315,7 +315,7 @@ class CounselingController extends Controller
             ], 403);
         }
 
-        if (! in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! $booking->canBeChanged()) {
             return response()->json([
                 'status'  => false,
                 'message' => 'This booking cannot be rescheduled.',
@@ -407,7 +407,7 @@ class CounselingController extends Controller
             ], 403);
         }
 
-        if (! in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! $booking->canBeChanged()) {
             return response()->json([
                 'status'  => false,
                 'message' => 'This booking cannot be cancelled.',
@@ -445,17 +445,17 @@ class CounselingController extends Controller
             ], 403);
         }
 
-        if ($booking->status !== 'completed') {
-            return response()->json([
-                'status'  => false,
-                'message' => 'You can only review completed sessions.',
-            ], 422);
-        }
-
         if ($booking->review) {
             return response()->json([
                 'status'  => false,
                 'message' => 'You have already submitted a review for this session.',
+            ], 422);
+        }
+
+        if (! $booking->canBeReviewed()) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'You can only review completed sessions, or ones the counselor did not come to.',
             ], 422);
         }
 

@@ -127,7 +127,20 @@
                                                 {{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }} - {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}
                                             </div>
                                         </td>
-                                        <td>@include('backend.counseling-bookings.partials.status-badge', ['status' => $booking->display_status])</td>
+                                        <td style="max-width: 260px;">
+                                            @include('backend.counseling-bookings.partials.status-badge', ['status' => $booking->display_status])
+                                            @if ($booking->status === 'absent')
+                                                @php($counselorAbsent = $booking->absent_party === 'counselor')
+                                                <div class="text-muted small">
+                                                    {{ $counselorAbsent ? 'The candidate says the counselor did not come' : 'The counselor says the candidate did not come' }}
+                                                    ({{ $booking->absent_reported_at?->timezone(\App\Models\CounselingBooking::TIMEZONE)->format('d M, h:i A') }})@if ($booking->absent_disputed_at); {{ $counselorAbsent ? 'the counselor' : 'the candidate' }} says they were there
+                                                        ({{ $booking->absent_disputed_at->timezone(\App\Models\CounselingBooking::TIMEZONE)->format('d M, h:i A') }})@endif
+                                                </div>
+                                            @endif
+                                            @if ($booking->review)
+                                                <x-website.counseling-stars :review="$booking->review" />
+                                            @endif
+                                        </td>
                                         <td class="small" style="max-width: 220px;">{{ $booking->notes ?: '-' }}</td>
                                         <td class="text-muted small text-nowrap">{{ $booking->created_at?->format('d M Y, h:i A') }}</td>
                                     </tr>
@@ -151,7 +164,8 @@
             </div>
 
             <p class="text-muted small">
-                Times are Pakistan time. <strong>Expired</strong>: the booking time has passed and the counselor did not mark it completed.
+                Times are Pakistan time. <strong>Expired</strong>: the booking time has passed and nobody marked it completed or absent.
+                <strong>Disputed</strong>: one says the other did not come, and that person says they were there.
             </p>
         </div>
     </div>

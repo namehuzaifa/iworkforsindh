@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 /**
  * Admin: every counseling booking, with filters
- * (upcoming / expired / completed / cancelled, counselor, session, dates).
+ * (status, including who was absent, counselor, session, dates).
  */
 class CounselingBookingController extends Controller
 {
@@ -27,7 +27,7 @@ class CounselingBookingController extends Controller
             $query->displayStatus($request->status);
         }
 
-        $bookings = $query->with(['candidate.user', 'counselingSession.counselor.user'])
+        $bookings = $query->with(['candidate.user', 'counselingSession.counselor.user', 'review'])
             ->orderByDesc('booking_date')
             ->orderByDesc('start_time')
             ->paginate(20)

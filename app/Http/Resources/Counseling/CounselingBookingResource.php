@@ -24,7 +24,11 @@ class CounselingBookingResource extends JsonResource
             'booking_date' => $this->booking_date ? $this->booking_date->toDateString() : null,
             'start_time'   => $this->start_time,
             'end_time'     => $this->end_time,
-            'status'       => $this->status,
+            // "absent" is new and the app does not know it: it stays
+            // "cancelled" here, and absent_party says who did not come
+            'status'       => $this->status === 'absent' ? 'cancelled' : $this->status,
+            'absent_party' => $this->absent_party,
+            'absent_disputed' => (bool) $this->absent_disputed_at,
             'notes'        => $this->notes,
 
             // Session info

@@ -37,6 +37,20 @@ class BookingMailer
         }
     }
 
+    /** One of them did not come: that person is told, and the other gets a confirmation. */
+    public static function absent(CounselingBooking $booking): void
+    {
+        self::later(function () use ($booking) {
+            if ($booking->absent_party === CounselingBooking::COUNSELOR) {
+                self::send(self::counselor($booking), $booking, BookingNotification::ABSENT_COUNSELOR);
+                self::send(self::candidate($booking), $booking, BookingNotification::ABSENT_COUNSELOR_REPORTED);
+            } else {
+                self::send(self::candidate($booking), $booking, BookingNotification::ABSENT_CANDIDATE);
+                self::send(self::counselor($booking), $booking, BookingNotification::ABSENT_CANDIDATE_REPORTED);
+            }
+        });
+    }
+
     /**
      * "Your session is today" to the candidate and the counselor.
      * Returns whether at least one email went out.

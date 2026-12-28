@@ -7,6 +7,7 @@ use App\Models\CounselingSession;
 use App\Models\CounselingSchedule;
 use App\Models\CounselingBooking;
 use App\Services\Counseling\BookingMailer;
+use App\Services\Counseling\SessionAttendance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -233,7 +234,7 @@ class CounselingController extends Controller
             }
 
             $bookings = $session->bookings()
-                ->with('candidate.user')
+                ->with('candidate.user', 'review')
                 ->latest()
                 ->get();
 
@@ -253,7 +254,7 @@ class CounselingController extends Controller
             $bookings = CounselingBooking::whereHas('counselingSession', function($q) {
                 $q->where('counselor_id', auth()->user()->counselor->id);
             })
-            ->with(['counselingSession', 'candidate.user'])
+            ->with(['counselingSession', 'candidate.user', 'review'])
             ->latest()
             ->paginate(10);
 
@@ -289,6 +290,35 @@ class CounselingController extends Controller
     }
 
     /**
+     * The candidate did not come (counselor). Both are emailed.
+     */
+    public function candidateAbsent(CounselingBooking $booking)
+    {
+        abort_if($booking->counselingSession->counselor_id !== Auth::user()->counselor?->id, 403);
+
+        SessionAttendance::reportAbsent($booking, CounselingBooking::CANDIDATE)
+            ? flashSuccess('The booking is marked as Candidate absent.')
+            : flashError('This booking cannot be marked as Candidate absent.');
+
+        return back();
+    }
+
+    /**
+     * The candidate said the counselor did not come; the counselor says
+     * they were there.
+     */
+    public function wasThere(CounselingBooking $booking)
+    {
+        abort_if($booking->counselingSession->counselor_id !== Auth::user()->counselor?->id, 403);
+
+        SessionAttendance::dispute($booking, CounselingBooking::COUNSELOR)
+            ? flashSuccess('Thank you. The admin will see your answer.')
+            : flashError('This booking cannot be changed.');
+
+        return back();
+    }
+
+    /**
      * Cancel a booking (company action)
      */
     public function cancelBooking(CounselingBooking $booking)
@@ -299,7 +329,7 @@ class CounselingController extends Controller
             abort(403);
         }
 
-        if (!in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! $booking->canBeChanged()) {
             flashError('This booking cannot be cancelled.');
             return back();
         }

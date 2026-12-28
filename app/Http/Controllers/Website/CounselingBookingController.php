@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CounselingSession;
 use App\Models\CounselingBooking;
 use App\Services\Counseling\BookingMailer;
+use App\Services\Counseling\SessionAttendance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
@@ -157,12 +158,12 @@ class CounselingBookingController extends Controller
 
         $upcomingBookings = CounselingBooking::where('candidate_id', $candidate->id)
             ->upcoming()
-            ->with(['counselingSession.counselor.user'])
+            ->with(['counselingSession.counselor.user', 'review'])
             ->get();
 
         $pastBookings = CounselingBooking::where('candidate_id', $candidate->id)
             ->past()
-            ->with(['counselingSession.counselor.user'])
+            ->with(['counselingSession.counselor.user', 'review'])
             ->get();
 
         return view('frontend.pages.counseling.my-bookings', compact('upcomingBookings', 'pastBookings'));
@@ -179,7 +180,7 @@ class CounselingBookingController extends Controller
             abort(403);
         }
 
-        if (!in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! $booking->canBeChanged()) {
             flashError('This booking cannot be cancelled.');
             return back();
         }
@@ -201,7 +202,7 @@ class CounselingBookingController extends Controller
             abort(403);
         }
 
-        if (!in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! $booking->canBeChanged()) {
             flashError('This booking cannot be rescheduled.');
             return redirect()->route('candidate.counseling.bookings');
         }
@@ -226,7 +227,7 @@ class CounselingBookingController extends Controller
             abort(403);
         }
 
-        if (!in_array($booking->status, ['pending', 'confirmed'])) {
+        if (! $booking->canBeChanged()) {
             flashError('This booking cannot be rescheduled.');
             return redirect()->route('candidate.counseling.bookings');
         }
@@ -278,7 +279,37 @@ class CounselingBookingController extends Controller
     }
 
     /**
-     * Submit a review for a completed session
+     * The counselor did not come (candidate). Both are emailed.
+     */
+    public function counselorAbsent(CounselingBooking $booking)
+    {
+        abort_if($booking->candidate_id !== Auth::user()->candidate?->id, 403);
+
+        SessionAttendance::reportAbsent($booking, CounselingBooking::COUNSELOR)
+            ? flashSuccess('Thank you. The booking is marked as Counselor absent. You can leave a review below.')
+            : flashError('This booking cannot be marked as Counselor absent.');
+
+        return redirect()->route('candidate.counseling.bookings');
+    }
+
+    /**
+     * The counselor said the candidate did not come; the candidate says
+     * they were there.
+     */
+    public function wasThere(CounselingBooking $booking)
+    {
+        abort_if($booking->candidate_id !== Auth::user()->candidate?->id, 403);
+
+        SessionAttendance::dispute($booking, CounselingBooking::CANDIDATE)
+            ? flashSuccess('Thank you. The admin will see your answer.')
+            : flashError('This booking cannot be changed.');
+
+        return redirect()->route('candidate.counseling.bookings');
+    }
+
+    /**
+     * Submit a review for a completed session, or one the counselor did not
+     * come to
      */
     public function storeReview(Request $request, CounselingBooking $booking)
     {
@@ -288,13 +319,13 @@ class CounselingBookingController extends Controller
             abort(403);
         }
 
-        if ($booking->status !== 'completed') {
-            flashError('You can only review completed sessions.');
+        if ($booking->review) {
+            flashError('You have already submitted a review for this session.');
             return back();
         }
 
-        if ($booking->review) {
-            flashError('You have already submitted a review for this session.');
+        if (! $booking->canBeReviewed()) {
+            flashError('You can only review completed sessions, or ones the counselor did not come to.');
             return back();
         }
 

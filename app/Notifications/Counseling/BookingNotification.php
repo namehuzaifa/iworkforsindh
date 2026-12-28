@@ -10,7 +10,8 @@ use Illuminate\Notifications\Notification;
 /**
  * The emails about a counseling booking (sent by App\Services\Counseling\BookingMailer):
  * booked (to the candidate and to the counselor), cancelled or completed by
- * the counselor (to the candidate), and "your session is today" (to both).
+ * the counselor (to the candidate), "your session is today" (to both), and
+ * someone did not come (to the one who was absent and the one who said so).
  */
 class BookingNotification extends Notification
 {
@@ -25,6 +26,18 @@ class BookingNotification extends Notification
     public const REMINDER_CANDIDATE = 'reminder_candidate';
 
     public const REMINDER_COUNSELOR = 'reminder_counselor';
+
+    /** To the counselor: the candidate says you did not come. */
+    public const ABSENT_COUNSELOR = 'absent_counselor';
+
+    /** To the candidate who said so. */
+    public const ABSENT_COUNSELOR_REPORTED = 'absent_counselor_reported';
+
+    /** To the candidate: the counselor says you did not come. */
+    public const ABSENT_CANDIDATE = 'absent_candidate';
+
+    /** To the counselor who said so. */
+    public const ABSENT_CANDIDATE_REPORTED = 'absent_candidate_reported';
 
     public function __construct(public CounselingBooking $booking, public string $kind)
     {
@@ -67,6 +80,31 @@ class BookingNotification extends Notification
                     ->line($counselor.' marked your session **'.$title.'** on '.$when.' as complete.')
                     ->line('We hope it helped. You can leave a review for the counselor from your bookings.')
                     ->action('Leave a review', route('candidate.counseling.bookings'));
+
+            case self::ABSENT_COUNSELOR:
+                return $mail->subject('You were marked absent: '.$session?->title.' on '.$this->day())
+                    ->line($candidate.' told us that you did not come to your session **'.$title.'** on '.$when.', so it is marked as **Counselor absent**.')
+                    ->line('If you were there, open your bookings and choose "I was there". The admin will see your answer.')
+                    ->action('View bookings', route('counselor.counseling.all-bookings'))
+                    ->line('If you cannot take a session, please cancel it before it starts so the candidate is told.');
+
+            case self::ABSENT_COUNSELOR_REPORTED:
+                return $mail->subject('Counselor absent: '.$session?->title.' on '.$this->day())
+                    ->line('We are sorry that '.$counselor.' did not come to your session **'.$title.'** on '.$when.'. It is marked as **Counselor absent**, and the counselor has been told.')
+                    ->line('You can leave a review for the counselor from your bookings, and book another time or another counselor.')
+                    ->action('View my bookings', route('candidate.counseling.bookings'));
+
+            case self::ABSENT_CANDIDATE:
+                return $mail->subject('You were marked absent: '.$session?->title.' on '.$this->day())
+                    ->line($counselor.' told us that you did not come to your session **'.$title.'** on '.$when.', so it is marked as **Candidate absent**.')
+                    ->line('If you were there, open your bookings and choose "I was there". The admin will see your answer.')
+                    ->action('View my bookings', route('candidate.counseling.bookings'))
+                    ->line('You can book another time. If you cannot come, please cancel before the session starts.');
+
+            case self::ABSENT_CANDIDATE_REPORTED:
+                return $mail->subject('Candidate absent: '.($booking->candidate?->user?->name ?? 'a candidate').' on '.$this->day())
+                    ->line('Your session **'.$title.'** on '.$when.' is marked as **Candidate absent**. '.$candidate.' has been told.')
+                    ->action('View bookings', route('counselor.counseling.all-bookings'));
 
             case self::REMINDER_CANDIDATE:
                 $mail->subject('Today: your counseling session at '.$this->start())

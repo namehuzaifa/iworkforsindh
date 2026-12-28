@@ -213,6 +213,10 @@ Route::middleware(['auth:user', 'verified'])->group(function () {
         Route::get('counseling-bookings/{booking}/reschedule', [CounselingBookingController::class, 'editBooking'])->name('counseling.booking.edit');
         Route::put('counseling-bookings/{booking}/reschedule', [CounselingBookingController::class, 'updateBooking'])->name('counseling.booking.update');
 
+        // The counselor did not come / "I was there"
+        Route::post('counseling-bookings/{booking}/counselor-absent', [CounselingBookingController::class, 'counselorAbsent'])->name('counseling.booking.absent');
+        Route::post('counseling-bookings/{booking}/was-there', [CounselingBookingController::class, 'wasThere'])->name('counseling.booking.was-there');
+
         // Reviews
         Route::post('counseling-bookings/{booking}/review', [CounselingBookingController::class, 'storeReview'])->name('counseling.booking.review');
 
@@ -299,6 +303,8 @@ Route::middleware(['auth:user', 'verified'])->group(function () {
         Route::get('counseling/{session}/bookings', [CounselingController::class, 'bookings'])->name('counseling.bookings');
         Route::post('counseling/booking/{booking}/complete', [CounselingController::class, 'markComplete'])->name('counseling.booking.complete');
         Route::post('counseling/booking/{booking}/cancel', [CounselingController::class, 'cancelBooking'])->name('counseling.booking.cancel');
+        Route::post('counseling/booking/{booking}/candidate-absent', [CounselingController::class, 'candidateAbsent'])->name('counseling.booking.absent');
+        Route::post('counseling/booking/{booking}/was-there', [CounselingController::class, 'wasThere'])->name('counseling.booking.was-there');
     });
 });
 

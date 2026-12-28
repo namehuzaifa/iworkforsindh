@@ -2,6 +2,10 @@
 
 @section('title', __('All Counseling Bookings'))
 
+@section('css')
+    <x-website.counseling-list-style />
+@endsection
+
 @section('main')
     <div class="dashboard-wrapper">
         <div class="container">
@@ -25,14 +29,14 @@
                             </a>
                         </div>
 
-                        <div class="db-job-card-table">
+                        <div class="db-job-card-table cb-list">
                             <table>
                                 <thead>
                                     <tr>
                                         <th>{{ __('Candidate') }}</th>
-                                        <th>{{ __('Session') }}</th>
+                                        <th class="d-none d-md-table-cell">{{ __('Session') }}</th>
                                         <th>{{ __('Date & Time') }}</th>
-                                        <th>{{ __('Status') }}</th>
+                                        <th class="d-none d-md-table-cell">{{ __('Status') }}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -49,10 +53,17 @@
                                                             <br>
                                                             <small
                                                                 class="tw-text-gray-500">{{ $booking->candidate->user->email }}</small>
+                                                            <div class="d-md-none tw-mt-2" style="white-space: normal;">
+                                                                <small class="d-block tw-mb-2">{{ $booking->counselingSession->title }}</small>
+                                                                <x-website.counseling-status :booking="$booking" />
+                                                                @if ($booking->review)
+                                                                    <x-website.counseling-stars :review="$booking->review" />
+                                                                @endif
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td>
+                                                <td class="d-none d-md-table-cell" style="white-space: normal;">
                                                     <span class="tw-font-medium">{{ $booking->counselingSession->title }}</span>
                                                 </td>
                                                 <td>
@@ -64,30 +75,14 @@
                                                         {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}
                                                     </small>
                                                 </td>
-                                                <td>
-                                                    @if($booking->status == 'confirmed')
-                                                        <span
-                                                            class="tw-px-2 tw-py-1 tw-bg-green-100 tw-text-green-700 tw-rounded-full tw-text-xs tw-font-medium">
-                                                            {{ __('Confirmed') }}
-                                                        </span>
-                                                    @elseif($booking->status == 'pending')
-                                                        <span
-                                                            class="tw-px-2 tw-py-1 tw-bg-yellow-100 tw-text-yellow-700 tw-rounded-full tw-text-xs tw-font-medium">
-                                                            {{ __('Pending') }}
-                                                        </span>
-                                                    @elseif($booking->status == 'cancelled')
-                                                        <span
-                                                            class="tw-px-2 tw-py-1 tw-bg-red-100 tw-text-red-700 tw-rounded-full tw-text-xs tw-font-medium">
-                                                            {{ __('Cancelled') }}
-                                                        </span>
-                                                    @elseif($booking->status == 'completed')
-                                                        <span
-                                                            class="tw-px-2 tw-py-1 tw-bg-blue-100 tw-text-blue-700 tw-rounded-full tw-text-xs tw-font-medium">
-                                                            {{ __('Completed') }}
-                                                        </span>
+                                                <td class="d-none d-md-table-cell">
+                                                    <x-website.counseling-status :booking="$booking" />
+                                                    @if ($booking->review)
+                                                        <x-website.counseling-stars :review="$booking->review" />
                                                     @endif
                                                 </td>
                                             </tr>
+                                            @include('frontend.pages.counselor.counseling.partials.booking-actions', ['columns' => 4])
                                         @endforeach
                                     @else
                                         <tr>

@@ -2,6 +2,22 @@
 
 @section('title', __('My Counseling Bookings'))
 
+@section('css')
+    <x-website.counseling-list-style />
+    <style>
+        .cb-review summary { cursor: pointer; display: inline-block; list-style: none; }
+        .cb-review summary::-webkit-details-marker { display: none; }
+        .cb-review-form { max-width: 460px; margin-top: 12px; padding: 14px 16px; border: 1px solid #e4e5e8; border-radius: 8px; background: #fff; }
+        .cb-review-form textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+        /* stars: the inputs are in reverse order, so a chosen or hovered star also colours the ones before it */
+        .cb-stars { display: inline-flex; flex-direction: row-reverse; border: 0; margin: 0; padding: 0; }
+        .cb-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .cb-stars label { cursor: pointer; font-size: 30px; line-height: 1; padding: 0 3px; color: #d1d5db; }
+        .cb-stars label:hover, .cb-stars label:hover ~ label, .cb-stars input:checked ~ label { color: #f59e0b; }
+        .cb-stars input:focus-visible + label { outline: 2px solid #0a65cc; border-radius: 4px; }
+    </style>
+@endsection
+
 @section('main')
     <div class="dashboard-wrapper">
         <div class="container">
@@ -78,7 +94,7 @@
                                             @endif
 
                                             <div class="tw-mt-3">
-                                                <div class="tw-flex tw-gap-2">
+                                                <div class="tw-flex tw-flex-wrap tw-gap-2">
                                                     @if($booking->counselingSession->zoom_link)
                                                         <a href="{{ $booking->counselingSession->zoom_link }}"
                                                            target="_blank"
@@ -87,6 +103,11 @@
                                                         </a>
                                                     @endif
                                                     
+                                                    @if ($booking->canReportAbsent('counselor'))
+                                                        @include('frontend.pages.counseling.partials.counselor-absent-button')
+                                                    @endif
+
+                                                    @if ($booking->canBeChanged())
                                                     <a href="{{ route('candidate.counseling.booking.edit', $booking) }}"
                                                        class="btn btn-sm btn-outline-primary">
                                                         <i class="ph-pencil-simple tw-mr-1"></i> {{ __('Reschedule') }}
@@ -99,6 +120,7 @@
                                                             <i class="ph-x tw-mr-1"></i> {{ __('Cancel') }}
                                                         </button>
                                                     </form>
+                                                    @endif
                                                 </div>
                                             </div>
                                         </div>
@@ -122,13 +144,13 @@
                             </h6>
 
                             @if($pastBookings->count() > 0)
-                                <div class="db-job-card-table">
+                                <div class="db-job-card-table cb-list">
                                     <table>
                                         <thead>
                                             <tr>
                                                 <th>{{ __('Session') }}</th>
                                                 <th>{{ __('Date & Time') }}</th>
-                                                <th>{{ __('Status') }}</th>
+                                                <th class="d-none d-md-table-cell">{{ __('Status') }}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -138,6 +160,9 @@
                                                         <span class="tw-font-medium">{{ $booking->counselingSession->title }}</span>
                                                         <br>
                                                         <small class="tw-text-gray-500">{{ $booking->counselingSession->counselor->user->name }}</small>
+                                                        <div class="d-md-none tw-mt-2" style="white-space: normal;">
+                                                            <x-website.counseling-status :booking="$booking" />
+                                                        </div>
                                                     </td>
                                                     <td>
                                                         {{ $booking->booking_date->format('d M, Y') }}
@@ -147,22 +172,11 @@
                                                             {{ \Carbon\Carbon::parse($booking->end_time)->format('h:i A') }}
                                                         </small>
                                                     </td>
-                                                    <td>
-                                                        @if($booking->status == 'cancelled')
-                                                            <span class="tw-px-2 tw-py-1 tw-bg-red-100 tw-text-red-700 tw-rounded-full tw-text-xs tw-font-medium">
-                                                                {{ __('Cancelled') }}
-                                                            </span>
-                                                        @elseif($booking->status == 'completed')
-                                                            <span class="tw-px-2 tw-py-1 tw-bg-blue-100 tw-text-blue-700 tw-rounded-full tw-text-xs tw-font-medium">
-                                                                {{ __('Completed') }}
-                                                            </span>
-                                                        @else
-                                                            <span class="tw-px-2 tw-py-1 tw-bg-gray-100 tw-text-gray-700 tw-rounded-full tw-text-xs tw-font-medium">
-                                                                {{ ucfirst($booking->status) }}
-                                                            </span>
-                                                        @endif
+                                                    <td class="d-none d-md-table-cell">
+                                                        <x-website.counseling-status :booking="$booking" />
                                                     </td>
                                                 </tr>
+                                                @include('frontend.pages.counseling.partials.past-booking-actions')
                                             @endforeach
                                         </tbody>
                                     </table>
