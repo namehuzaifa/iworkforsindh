@@ -50,24 +50,34 @@ class DistrictTopics
     }
 
     /**
-     * Every name for a district given by any of its names or its id, in lower
-     * case, e.g. "Nawabshah" => ["shaheed benazirabad", "nawabshah",
+     * The district id for any of its names (or the id itself), e.g.
+     * "Nawabshah" => "shaheed_benazirabad". Null for any other place.
+     */
+    public static function id(string $district): ?string
+    {
+        $wanted = self::norm($district);
+
+        foreach (config('job_districts', []) as $id => $names) {
+            if (in_array($wanted, array_map([self::class, 'norm'], [$id, ...$names]), true)) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Every name for a district given by any of its names, in lower case,
+     * e.g. "Nawabshah" => ["shaheed benazirabad", "nawabshah",
      * "benazirabad"]. A place that is not in the config is only itself.
      *
      * @return string[]
      */
     public static function names(string $district): array
     {
-        $wanted = self::norm($district);
+        $id = self::id($district);
 
-        foreach (config('job_districts', []) as $id => $names) {
-            $names = array_map([self::class, 'norm'], $names);
-            if ($wanted === self::norm($id) || in_array($wanted, $names, true)) {
-                return $names;
-            }
-        }
-
-        return $wanted === '' ? [] : [$wanted];
+        return array_filter(array_map([self::class, 'norm'], $id ? config("job_districts.$id") : [$district]));
     }
 
     private static function norm(?string $s): string

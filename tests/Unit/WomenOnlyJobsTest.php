@@ -537,6 +537,7 @@ class WomenOnlyJobsTest extends TestCase
             'mithi' => ['district' => 'Mithi'],
             'tharwala' => ['district' => 'Tharwala'],
             'lahore' => ['district' => 'Lahore'],
+            'sindh' => ['district' => 'All over Sindh', 'place' => 'All over Sindh', 'exact_location' => 'All over Sindh,Pakistan'],
         ]);
         $names = array_flip($ids);
 
@@ -548,21 +549,22 @@ class WomenOnlyJobsTest extends TestCase
                 return collect((new $service)->execute($request)->items())->map(fn ($job) => $names[$job['id']])->sort()->values()->all();
             };
 
-            $this->assertSame(['karachi', 'malir'], $found('karachi'), $service);
-            $this->assertSame(['karachi', 'malir'], $found('Keamari'), $service);
-            $this->assertSame(['nawabshah'], $found('Shaheed Benazirabad'), $service);
-            $this->assertSame(['mirpur khas'], $found('Mirpurkhas'), $service);
+            $this->assertSame(['karachi', 'malir', 'sindh'], $found('karachi'), $service);
+            $this->assertSame(['karachi', 'malir', 'sindh'], $found('Keamari'), $service);
+            $this->assertSame(['nawabshah', 'sindh'], $found('Shaheed Benazirabad'), $service);
+            $this->assertSame(['mirpur khas', 'sindh'], $found('Mirpurkhas'), $service);
             // whole words only
-            $this->assertSame(['mithi'], $found('Tharparkar'), $service);
-            // a place outside the list is matched by its own name
+            $this->assertSame(['mithi', 'sindh'], $found('Tharparkar'), $service);
+            // a place outside Sindh is matched by its own name only
             $this->assertSame(['lahore'], $found('Lahore'), $service);
-            $this->assertSame([], $found('Sukkur'), $service);
+            $this->assertSame(['sindh'], $found('Sukkur'), $service);
+            $this->assertSame(['sindh'], $found('All over Sindh'), $service);
             $this->assertSame([], $found('---'), $service);
             // together with another filter
             $this->assertSame([], $found('Karachi', ['is_women_only' => '1']), $service);
             // empty or not sent: every job
-            $this->assertCount(7, $found(''), $service);
-            $this->assertCount(7, $found(null), $service);
+            $this->assertCount(8, $found(''), $service);
+            $this->assertCount(8, $found(null), $service);
         }
     }
 

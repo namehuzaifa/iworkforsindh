@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Events\JobDeleted;
 use App\Events\JobSaved;
 use App\Support\DistrictTopics;
+use App\Support\JobLocation;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -189,7 +190,8 @@ class Job extends Model
     /**
      * Jobs in a district, given by any of its names (config/job_districts.php):
      * one of the names is in the district, place, exact location or address,
-     * as whole words, so "Thar" does not find "Tharwala". Empty = all jobs.
+     * as whole words, so "Thar" does not find "Tharwala". A job for all of
+     * Sindh is in every district, as in its pushes. Empty = all jobs.
      */
     public function scopeFilterDistrict($query, $value)
     {
@@ -207,9 +209,12 @@ class Job extends Model
         $words = str_replace(' ', '[^a-z0-9]+', implode('|', $names));
         $pattern = '(^|[^a-z0-9])('.$words.')([^a-z0-9]|$)';
 
-        return $query->where(function ($q) use ($pattern) {
+        return $query->where(function ($q) use ($pattern, $value) {
             foreach (['district', 'place', 'exact_location', 'address'] as $column) {
                 $q->orWhereRaw("LOWER(jobs.{$column}) REGEXP ?", [$pattern]);
+            }
+            if (DistrictTopics::id($value)) {
+                $q->orWhere('jobs.district', JobLocation::SINDH_LABEL);
             }
         });
     }
