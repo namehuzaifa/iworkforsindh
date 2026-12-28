@@ -522,6 +522,50 @@ class WomenOnlyJobsTest extends TestCase
         $this->assertFalse($detail['is_internship']);
     }
 
+    public function test_app_job_lists_filter_by_district_and_its_other_names(): void
+    {
+        // SQLite has no REGEXP of its own; MySQL and MariaDB do
+        DB::connection()->getPdo()->sqliteCreateFunction('regexp',
+            fn ($pattern, $value) => $value === null ? null : preg_match('/'.$pattern.'/', $value), 2);
+
+        $none = ['district' => null, 'place' => null, 'exact_location' => null, 'address' => 'pakistan'];
+        $ids = array_map(fn (array $where) => $this->job($where + $none)->id, [
+            'karachi' => ['district' => 'Karachi Division'],
+            'malir' => ['exact_location' => 'MALIR,Pakistan'],
+            'nawabshah' => ['place' => 'Nawabshah'],
+            'mirpur khas' => ['address' => 'mirpur-khas-sindh-pakistan'],
+            'mithi' => ['district' => 'Mithi'],
+            'tharwala' => ['district' => 'Tharwala'],
+            'lahore' => ['district' => 'Lahore'],
+        ]);
+        $names = array_flip($ids);
+
+        foreach ([\App\Services\API\Website\JobApiService::class, \App\Services\API\Website\JobPageService::class] as $service) {
+            $found = function ($district, array $more = []) use ($service, $names) {
+                $request = Request::create('/api/jobs', 'GET', ['district' => $district] + $more);
+                $this->app->instance('request', $request);
+
+                return collect((new $service)->execute($request)->items())->map(fn ($job) => $names[$job['id']])->sort()->values()->all();
+            };
+
+            $this->assertSame(['karachi', 'malir'], $found('karachi'), $service);
+            $this->assertSame(['karachi', 'malir'], $found('Keamari'), $service);
+            $this->assertSame(['nawabshah'], $found('Shaheed Benazirabad'), $service);
+            $this->assertSame(['mirpur khas'], $found('Mirpurkhas'), $service);
+            // whole words only
+            $this->assertSame(['mithi'], $found('Tharparkar'), $service);
+            // a place outside the list is matched by its own name
+            $this->assertSame(['lahore'], $found('Lahore'), $service);
+            $this->assertSame([], $found('Sukkur'), $service);
+            $this->assertSame([], $found('---'), $service);
+            // together with another filter
+            $this->assertSame([], $found('Karachi', ['is_women_only' => '1']), $service);
+            // empty or not sent: every job
+            $this->assertCount(7, $found(''), $service);
+            $this->assertCount(7, $found(null), $service);
+        }
+    }
+
     public function test_home_section_lists_remote_women_jobs_and_links_to_the_women_filter_only(): void
     {
         $job = $this->job(['title' => 'Female Science Teacher', 'is_women_only' => true, 'is_remote' => true, 'district' => 'Karachi']);

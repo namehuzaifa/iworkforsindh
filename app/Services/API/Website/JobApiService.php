@@ -159,6 +159,9 @@ class JobApiService
         // everyone, absent = both.
         $query->filterWomenOnly($request->input('is_women_only'));
 
+        // District, by any of its names, e.g. Nawabshah for Shaheed Benazirabad
+        $query->filterDistrict($request->input('district'));
+
         $paginate = $request->has('paginate') ? $request->paginate : 12;
 
         // id last, so jobs posted in the same second keep one order and a

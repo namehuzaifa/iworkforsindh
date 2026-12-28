@@ -153,6 +153,9 @@ class JobPageService
         // everyone, absent = both.
         $query->filterWomenOnly($request->input('is_women_only'));
 
+        // District, by any of its names, e.g. Nawabshah for Shaheed Benazirabad
+        $query->filterDistrict($request->input('district'));
+
         return JobListResource::collection($query->latest()->paginate(12)->withQueryString());
     }
 }

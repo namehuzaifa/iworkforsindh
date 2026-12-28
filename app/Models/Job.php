@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Events\JobDeleted;
 use App\Events\JobSaved;
+use App\Support\DistrictTopics;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -183,6 +184,34 @@ class Job extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * Jobs in a district, given by any of its names (config/job_districts.php):
+     * one of the names is in the district, place, exact location or address,
+     * as whole words, so "Thar" does not find "Tharwala". Empty = all jobs.
+     */
+    public function scopeFilterDistrict($query, $value)
+    {
+        if (! is_string($value) || trim($value) === '') {
+            return $query;
+        }
+
+        $names = DistrictTopics::names($value);
+        if (! $names) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        // plain character classes: word boundaries are written differently in
+        // each MySQL / MariaDB version
+        $words = str_replace(' ', '[^a-z0-9]+', implode('|', $names));
+        $pattern = '(^|[^a-z0-9])('.$words.')([^a-z0-9]|$)';
+
+        return $query->where(function ($q) use ($pattern) {
+            foreach (['district', 'place', 'exact_location', 'address'] as $column) {
+                $q->orWhereRaw("LOWER(jobs.{$column}) REGEXP ?", [$pattern]);
+            }
+        });
     }
 
     /**
