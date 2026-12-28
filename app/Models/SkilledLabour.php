@@ -38,9 +38,11 @@ class SkilledLabour extends Model
     ];
 
     /**
-     * CNIC pictures are for the admin only: never sent in JSON (the API).
+     * The CNIC number and pictures are for the admin only: never sent in
+     * JSON (the public API).
      */
     protected $hidden = [
+        'cnic',
         'cnic_front_image',
         'cnic_back_image',
     ];

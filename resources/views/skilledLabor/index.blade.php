@@ -991,10 +991,6 @@
             // Unmask phone number
             $('#maskedPhone').hide();
             $('#actualPhone').show();
-
-            // Unmask CNIC
-            $('#maskedCnic').hide();
-            $('#actualCnic').show();
             
             // Close modal
             $('#termsModal').modal('hide');

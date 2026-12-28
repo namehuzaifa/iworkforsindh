@@ -233,6 +233,15 @@ class CandidateSkilledLabourApiTest extends TestCase
             ->assertJsonPath('data.listing.vage_per_day', '2000');
     }
 
+    public function test_the_public_api_never_gives_the_cnic(): void
+    {
+        Schema::create('skills', fn (Blueprint $table) => $table->id());
+
+        $answer = $this->getJson('/api/skill-labors/1')->assertOk()->assertJsonPath('data.name', 'Ali');
+        $this->assertStringNotContainsString('cnic', $answer->getContent());
+        $this->assertStringNotContainsString('7654321', $this->getJson('/api/skill-labors')->assertOk()->getContent());
+    }
+
     public function test_deleting_removes_only_the_candidates_own_listing_and_pictures(): void
     {
         $this->signIn(1);

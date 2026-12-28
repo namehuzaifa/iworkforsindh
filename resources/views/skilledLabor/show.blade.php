@@ -37,16 +37,6 @@
                 <h5>Personal Details</h5>
                 <div class="row">
                     <div class="col-md-6 detail-row">
-                        <span class="detail-label">CNIC:</span>
-                        <!-- Masked CNIC -->
-                        <span id="maskedCnic">{{ substr($labor->cnic, 0, 2) . str_repeat('*', strlen($labor->cnic)-4) . substr($labor->cnic, -2) }}</span>
-                        
-                        <!-- Actual CNIC (hidden initially) -->
-                        <span id="actualCnic" style="display:none">{{ $labor->cnic }}</span>
-
-                        <!-- <span class="detail-value">{{ $labor->cnic }}</span> -->
-                    </div>
-                    <div class="col-md-6 detail-row">
                         <span class="detail-label">Gender:</span>
                         <span class="detail-value">{{ ucfirst($labor->gender) }}</span>
                     </div>
@@ -88,7 +78,7 @@
                 <h5>Description</h5>
                 <p>{{ $labor->description }}</p>
             </div>
-            {{-- CNIC pictures are shown to the admin only (Admin > Skilled Labors) --}}
+            {{-- the CNIC number and pictures are shown to the admin only (Admin > Skilled Labors) --}}
         </div>
     </div>
 </div>
