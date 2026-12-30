@@ -3,7 +3,7 @@
 @section('title', __('Verify your email'))
 
 @section('main')
-    <x-iw.auth-page :title="__('Verify your email')" :image="$cms_setting?->register_page_image">
+    <x-iw.auth-page :title="__('Verify your email')">
         <p class="auth__sub">
             {{ __('We sent a 6-digit code to') }} <strong class="code-email">{{ $email }}</strong><br>
             {{ __('Enter it below to finish creating your account. The code works for :minutes minutes.', ['minutes' => $minutes]) }}

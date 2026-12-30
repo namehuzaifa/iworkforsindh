@@ -54,9 +54,9 @@
     <div class="trust">
         <div class="container">
             <div class="trust__item"><i class="bi bi-bank"></i><div><strong>{{ __('Government of Sindh') }}</strong>{{ __('Information Department') }}</div></div>
-            <div class="trust__item"><i class="bi bi-briefcase"></i><div><strong>{{ number_format(livejob()) }} {{ __('live_job') }}</strong>{{ __('Govt & Private') }}</div></div>
-            <div class="trust__item"><i class="bi bi-buildings"></i><div><strong>{{ number_format($companies) }} {{ __('Companies') }}</strong>{{ __('Working with iWork4Sindh') }}</div></div>
-            <div class="trust__item"><i class="bi bi-people"></i><div><strong>{{ number_format($candidates) }} {{ __('candidates') }}</strong>{{ __('Registered across Sindh') }}</div></div>
+            <div class="trust__item"><i class="bi bi-briefcase"></i><div><strong>{{ number_format(livejob()) }} {{ __('active_jobs') }}</strong>{{ __('Govt & Private') }}</div></div>
+            <div class="trust__item"><i class="bi bi-buildings"></i><div><strong>{{ number_format($companies) }} {{ __('Registered Companies') }}</strong>{{ __('Working with iWork4Sindh') }}</div></div>
+            <div class="trust__item"><i class="bi bi-people"></i><div><strong>{{ number_format($candidates) }} {{ __('Registered Candidates') }}</strong>{{ __('From all over Sindh') }}</div></div>
         </div>
     </div>
 
@@ -274,22 +274,14 @@
     <section class="section">
         <div class="container">
             <div class="section-head section-head--center"><div class="eyebrow">{{ __('Leadership') }}</div><h2>{{ __('What Our Officials Say About iWork4Sindh') }}</h2></div>
-            <div class="grid grid-3">
-                @foreach ([
-                    ['bilawal.jpg', 'Bilawal Bhutto Zardari', 'Chairman PPP', 'iwork4sindh is not just a slogan — it’s a movement that puts the people at the heart of governance. Our mission is to create jobs, empower youth, and deliver results that matter to every citizen. This initiative reflects the Pakistan Peoples Party’s commitment to a people-first development agenda.'],
-                    ['syed_murad_ali_shah.jpg', 'Syed Murad Ali Shah', 'Chief Minister Sindh', 'Under the ‘iwork4sindh’ initiative, we are ensuring transparency, merit, and equal opportunity for all. Our administration is focused on inclusive growth, investing in human capital, and uplifting communities across the province. We are building a stronger, progressive Sindh — together.'],
-                    ['sharjeel-memon.jpg', 'Sharjeel Inam Memon', 'Information Minister Sindh', 'This project is a step forward in making governance participatory. Through ‘iwork4sindh’, we are inviting the people to be part of the change. Whether it’s through employment, innovation, or infrastructure, this is the time to rise and work for our province with pride.'],
-                ] as [$photo, $name, $post, $quote])
-                    <figure class="card quote-card reveal mb-0">
-                        <i class="bi bi-quote quote-card__mark"></i>
-                        <blockquote>{{ $quote }}</blockquote>
-                        <figcaption class="quote-card__person">
-                            <img src="{{ asset('frontend/assets/images/'.$photo) }}" alt="{{ $name }}" loading="lazy">
-                            <div><strong>{{ $name }}</strong><span>{{ $post }}</span></div>
-                        </figcaption>
-                    </figure>
-                @endforeach
-            </div>
+            <figure class="card quote-card quote-card--single reveal">
+                <i class="bi bi-quote quote-card__mark"></i>
+                <blockquote>{{ __('iwork4sindh is not just a slogan — it’s a movement that puts the people at the heart of governance. Our mission is to create jobs, empower youth, and deliver results that matter to every citizen. This initiative reflects the Pakistan Peoples Party’s commitment to a people-first development agenda.') }}</blockquote>
+                <figcaption class="quote-card__person">
+                    <img src="{{ asset('frontend/assets/images/bilawal.jpg') }}" alt="Bilawal Bhutto Zardari" loading="lazy">
+                    <div><strong>Bilawal Bhutto Zardari</strong><span>{{ __('Chairman PPP') }}</span></div>
+                </figcaption>
+            </figure>
         </div>
     </section>
 

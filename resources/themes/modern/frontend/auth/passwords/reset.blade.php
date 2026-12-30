@@ -5,7 +5,7 @@
 @php $address = $email ?? old('email'); @endphp
 
 @section('main')
-    <x-iw.auth-page :title="__('reset_password')" :image="$cms_setting?->login_page_image" :candidates="$candidates">
+    <x-iw.auth-page :title="__('reset_password')">
         <p class="auth__sub">{{ __('Choose a new password for your account.') }}</p>
 
         <form class="form-stack" method="POST" action="{{ route('password.update') }}">

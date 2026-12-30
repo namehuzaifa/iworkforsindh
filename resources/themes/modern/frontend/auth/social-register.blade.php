@@ -7,7 +7,7 @@
 @section('title', __('Finish signing up'))
 
 @section('main')
-    <x-iw.auth-page :title="__('Finish signing up')" :image="$cms_setting?->register_page_image">
+    <x-iw.auth-page :title="__('Finish signing up')">
         <div class="note mt-4 mb-4">
             @if ($social['provider'] === 'google') <x-svg.google-icon /> @else <i class="bi bi-person-check"></i> @endif
             <div>{{ __('Signed in with :provider as', ['provider' => $providerLabel]) }} <strong class="code-email">{{ $social['email'] }}</strong></div>
@@ -19,7 +19,7 @@
             @error('email')
                 <div class="alert-card alert-card--danger" role="alert"><i class="bi bi-exclamation-circle"></i><div>{{ $message }} <a href="{{ route('login') }}">{{ __('log_in') }}</a></div></div>
             @enderror
-            <x-iw.role-picker :roles="['candidate', 'company']" />
+            <x-iw.role-picker />
             <x-iw.person-fields :name="$social['name']" />
             <x-iw.terms-check id="terms" name="terms" :checked="(bool) old('terms')" />
             <button class="btn btn-primary btn-lg btn-block" id="socialSignupSubmit" type="submit">{{ __('create_account') }} <i class="bi bi-arrow-right"></i></button>

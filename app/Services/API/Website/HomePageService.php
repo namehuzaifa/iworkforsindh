@@ -7,7 +7,6 @@ use App\Http\Resources\Home\PopularCategoriesResource;
 use App\Http\Resources\Home\PopularRolesResource;
 use App\Http\Resources\Home\TopCompaniesResource;
 use App\Http\Traits\HasCountryBasedJobsApi;
-use App\Models\Candidate;
 use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobCategory;
@@ -28,8 +27,8 @@ class HomePageService
         $states = [
             'live_jobs' => livejob(),
             'new_jobs' => $this->filterCountryBasedJobs(Job::withoutEdited()->newJobs())->count(),
-            'companies' => Company::count(),
-            'candidates' => Candidate::count(),
+            'companies' => companies(),
+            'candidates' => candidate(),
         ];
 
         // Featured Jobs With Single && Multiple Country Base

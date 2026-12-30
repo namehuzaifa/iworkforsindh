@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\Earning;
 use App\Models\Job;
 use App\Models\User;
+use App\Services\Website\PublicFigures;
 use Illuminate\Support\Facades\DB;
 use PDF;
 
@@ -76,7 +77,12 @@ class AdminController extends Controller
 
         $current_currency = currentCurrency();
 
-        return view('backend.index', compact('data', 'earnings', 'popular_countries', 'latest_jobs', 'latest_earnings', 'users', 'current_currency'));
+        $figures = [];
+        foreach (PublicFigures::NAMES as $name) {
+            $figures[$name] = ['entered' => PublicFigures::entered($name), 'counted' => PublicFigures::counted($name)];
+        }
+
+        return view('backend.index', compact('data', 'figures', 'earnings', 'popular_countries', 'latest_jobs', 'latest_earnings', 'users', 'current_currency'));
     }
 
     /*

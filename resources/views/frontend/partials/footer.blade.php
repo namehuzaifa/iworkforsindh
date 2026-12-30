@@ -155,6 +155,13 @@
                                 </a>
                             </li>
                         @endif
+                        @if ($cms_setting?->footer_tiktok_link)
+                            <li>
+                                <a href="{{ $cms_setting->footer_tiktok_link }}" title="TikTok">
+                                    <x-svg.tiktok-icon width="20" height="20" fill="#727279"/>
+                                </a>
+                            </li>
+                        @endif
                     </ul>
                 </div><!-- /.col-lg-6 -->
             </div><!-- /.row -->

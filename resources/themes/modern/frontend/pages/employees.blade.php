@@ -15,7 +15,7 @@
         ! in_array($value('organization_type'), ['', 'all']) ? [__('organization_type').': '.$value('organization_type'), $without('organization_type')] : null,
         ! in_array($value('team_size'), ['', 'all']) ? [__('team_size').': '.$value('team_size'), $without('team_size')] : null,
     ]);
-    $total = Cache::remember('iw_companies_total', 600, fn () => \App\Models\Company::active()->count());
+    $total = companies();
     $logos = $companies->getCollection()->filter(fn ($company) => $company->logo)->take(3);
 @endphp
 
@@ -73,7 +73,7 @@
             </form>
 
             <div class="toolbar">
-                <p class="toolbar__count"><strong>{{ number_format($companies->total()) }}</strong> {{ __('Companies') }}</p>
+                <p class="toolbar__count"><strong>{{ __('Companies') }}</strong></p>
                 @guest('user')<a class="btn btn-outline btn-sm" href="{{ route('register') }}"><i class="bi bi-building-add"></i>{{ __('Register your company') }}</a>@endguest
             </div>
 

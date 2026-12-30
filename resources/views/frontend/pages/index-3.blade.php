@@ -878,29 +878,13 @@
             <!-- <h5>TESTIMONIAL</h5> -->
             <h4>What Our Officials Say About <span class="text-primary-500 has-title-shape">iwork4sindh<img src="http://portal.test/frontend/assets/images/all-img/title-shape.png" alt=""></span></h4>
         </div>
-        <div class="testimonial-slider" id="testimonial-slider">
+        <div class="testimonial-single">
             <div class="testimonial-card">
                 <p>iwork4sindh’ is not just a slogan — it’s a movement that puts the people at the heart of governance. Our mission is to create jobs, empower youth, and deliver results that matter to every citizen. This initiative reflects the Pakistan Peoples Party’s commitment to a people-first development agenda.</p>
                 <div class="testimonial-footer">
                     <img src="{{ asset('frontend') }}/assets/images/bilawal.jpg" alt="Bilawal Bhutto Zardari">
                     <h4>Bilawal Bhutto Zardari</h4>
                     <div class="stars">Chairman PPP</div>
-                </div>
-            </div>
-            <div class="testimonial-card">
-                <p>Under the ‘iwork4sindh’ initiative, we are ensuring transparency, merit, and equal opportunity for all. Our administration is focused on inclusive growth, investing in human capital, and uplifting communities across the province. We are building a stronger, progressive Sindh — together.</p>
-                <div class="testimonial-footer">
-                    <img src="{{ asset('frontend') }}/assets/images/syed_murad_ali_shah.jpg" alt="Syed Murad Ali Shah">
-                    <h4>Syed Murad Ali Shah</h4>
-                    <div class="stars">Chief Minister Sindh</div>
-                </div>
-            </div>
-            <div class="testimonial-card">
-                <p>This project is a step forward in making governance participatory. Through ‘iwork4sindh’, we are inviting the people to be part of the change. Whether it’s through employment, innovation, or infrastructure, this is the time to rise and work for our province with pride.</p>
-                <div class="testimonial-footer">
-                    <img src="{{ asset('frontend') }}/assets/images/sharjeel-memon.jpg" alt="Sharjeel Inam Memon">
-                    <h4>Sharjeel Inam Memon</h4>
-                    <div class="stars">Information Minister Sindh</div>
                 </div>
             </div>
         </div>
@@ -1176,55 +1160,25 @@
         margin: 0 auto 40px;
         }
         
-        .testimonial-slider {
+        .testimonial-single {
         display: flex;
-        gap: 20px;
-        overflow-x: auto;
-        overflow-y: visible; /*  Added this */
-        scroll-snap-type: x mandatory;
-        -webkit-overflow-scrolling: touch;
-        scroll-behavior: smooth;
-            cursor: grab;
-        
+        justify-content: center;
         }
         
-        /* Default for desktop (≥992px) */
         .testimonial-card {
-        flex: 0 0 32%;
-        scroll-snap-align: start;
+        flex: 0 1 720px;
         background: #f9f9f9;
         border-radius: 10px;
         padding: 30px;
         box-sizing: border-box;
-        min-width: 300px;
-        position: relative;
         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
         margin-bottom: 40px;
+        text-align: center;
         transition: 400ms;
         }
         .testimonial-card:hover{
-        /* transform: scale(1.1, 1.1); */
-        z-index: 2;
         background: linear-gradient(135deg, #ffffff, #0a65cc);
-        
-        
         }
-        
-        /* Tablet (600px to 991px) — show 2 cards */
-        @media (max-width: 991px) and (min-width: 600px) {
-        .testimonial-card {
-            flex: 0 0 50%;
-        }
-        }
-        
-        /* Mobile (<600px) — show 1 card */
-        @media (max-width: 599px) {
-        .testimonial-card {
-            flex: 0 0 100% !important;
-        }
-        }
-        
-        
         
         .testimonial-card p {
         /* font-style: italic; */
@@ -1257,20 +1211,6 @@
         font-size: 18px;
         margin-top: 5px;
         }
-        
-        .testimonial-slider {
-        scrollbar-width: none; /* Firefox */
-        -ms-overflow-style: none; /* IE and Edge */
-        }
-        
-        .testimonial-slider::-webkit-scrollbar {
-        display: none; /* Chrome, Safari */
-        }
-        
-        .testimonial-slider.dragging {
-        cursor: grabbing;
-        }
-        
     </style>
     {{-- Testimonials --}}
 
@@ -1830,93 +1770,6 @@
 @endsection
 
 @section('script')
-    <script>
-        const slider = document.getElementById('testimonial-slider');
-    
-        // Clone testimonial cards for infinite scroll illusion
-        const cards = slider.querySelectorAll('.testimonial-card');
-        cards.forEach(card => {
-        const clone = card.cloneNode(true);
-        slider.appendChild(clone);
-        });
-    
-        let scrollAmount = 0;
-        let cardWidth;
-    
-        const setCardWidth = () => {
-        const firstCard = slider.querySelector('.testimonial-card');
-        cardWidth = firstCard.offsetWidth + 20; // + gap
-        };
-    
-        setCardWidth();
-        window.addEventListener('resize', setCardWidth);
-    
-        const autoScroll = () => {
-        if (scrollAmount >= slider.scrollWidth / 2) {
-            // Reset to start for infinite scroll effect
-            scrollAmount = 0;
-            slider.scrollLeft = 0;
-        }
-    
-        scrollAmount += cardWidth;
-        slider.scrollTo({
-            left: scrollAmount,
-            behavior: 'smooth'
-        });
-        };
-    
-        
-    
-        let interval = setInterval(autoScroll, 2000);
-    
-        // Pause on hover
-        slider.addEventListener('mouseenter', () => clearInterval(interval));
-        slider.addEventListener('mouseleave', () => {
-        interval = setInterval(autoScroll, 2000);
-        });
-    
-        // Optional: allow manual drag (retains your original logic)
-        //   const slider = document.getElementById('testimonial-slider');
-    
-        let isDragging = false;
-        let startX = 0;
-        let scrollStart = 0;
-    
-        slider.addEventListener('mousedown', (e) => {
-        isDragging = true;
-        slider.classList.add('dragging');
-        startX = e.pageX;
-        scrollStart = slider.scrollLeft;
-        });
-    
-        document.addEventListener('mousemove', (e) => {
-        if (!isDragging) return;
-        const walk = (e.pageX - startX);
-        slider.scrollLeft = scrollStart - walk;
-        });
-    
-        document.addEventListener('mouseup', () => {
-        isDragging = false;
-        slider.classList.remove('dragging');
-        });
-    
-        // Optional: support touch devices
-        slider.addEventListener('touchstart', (e) => {
-        isDragging = true;
-        startX = e.touches[0].pageX;
-        scrollStart = slider.scrollLeft;
-        });
-    
-        slider.addEventListener('touchmove', (e) => {
-        if (!isDragging) return;
-        const walk = e.touches[0].pageX - startX;
-        slider.scrollLeft = scrollStart - walk;
-        });
-    
-        slider.addEventListener('touchend', () => {
-        isDragging = false;
-        });
-    </script>
     <script>
         $('.category-slider').slick({
             dots: true,

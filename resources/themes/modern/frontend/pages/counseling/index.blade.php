@@ -30,9 +30,6 @@
                         <h2>{{ __('Available Counseling Sessions') }}</h2>
                         <p>{{ __('Browse and book Zoom counseling sessions with our partner counselors') }}</p>
                     </div>
-                    @guest('user')
-                        <a class="btn btn-outline btn-sm" href="{{ route('register', ['role' => 'counselor']) }}"><i class="bi bi-person-plus"></i>{{ __('Become a counselor') }}</a>
-                    @endguest
                 </div>
 
                 <form class="card filter-bar" action="{{ route('counseling.sessions') }}" method="GET" role="search">
@@ -53,7 +50,6 @@
                 </form>
 
                 @if ($sessions->count())
-                    <div class="toolbar"><p class="toolbar__count"><strong>{{ $sessions->total() }}</strong> {{ trans_choice('session found|sessions found', $sessions->total()) }}</p></div>
                     <div class="grid {{ $isCandidate ? 'grid-2' : 'grid-3' }}">
                         @foreach ($sessions as $session)<x-iw.session-card :session="$session" />@endforeach
                     </div>

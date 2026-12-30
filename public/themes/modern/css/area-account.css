@@ -2,8 +2,6 @@
 
 /* Log in and sign up */
 .iw .auth__card .form-stack > .field > .role-picker { margin-top: var(--s-2); }
-.iw .auth__visual { min-height: 0; }
-.iw .auth__visual p { color: rgba(255, 255, 255, .85); }
 .iw .check a, .iw .check label { cursor: pointer; }
 .iw .social-login { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--s-3); }
 .iw .social-login__google { grid-column: 1 / -1; }

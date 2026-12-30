@@ -3,7 +3,7 @@
 @section('title', __('reset_password'))
 
 @section('main')
-    <x-iw.auth-page :title="__('reset_password')" :image="$cms_setting?->login_page_image" :candidates="$candidates">
+    <x-iw.auth-page :title="__('reset_password')">
         <p class="auth__sub">{{ __('Enter your registered email and we’ll send you a link to reset your password.') }}</p>
 
         <form class="form-stack" method="POST" action="{{ route('password.email') }}">

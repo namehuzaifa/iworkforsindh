@@ -961,7 +961,7 @@
 
             </form>
         
-            <h2 class="section-title"><span class="title-blue">60+ Free</span> Online Courses From Around The World!</h2>
+            <h2 class="section-title"><span class="title-blue">{{ \App\Services\Website\PublicFigures::text('courses') }} Free</span> Online Courses From Around The World!</h2>
 
             <div class="courses-grid">
                 @foreach($courses as $course)

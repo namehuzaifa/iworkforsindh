@@ -7,7 +7,7 @@
 @section('og:image', asset($meta->image))
 
 @section('main')
-    <x-iw.auth-page :title="__('log_in')" :image="$cms_setting?->login_page_image" :candidates="$candidates">
+    <x-iw.auth-page :title="__('log_in')">
         <p class="auth__sub">{{ __('dont_have_account') }} <a href="{{ route('register') }}">{{ __('create_account') }}</a></p>
 
         <form class="form-stack" id="login_form" action="{{ route('login') }}" method="POST">

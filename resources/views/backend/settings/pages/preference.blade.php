@@ -86,6 +86,17 @@
                         @enderror
                     </div>
                 </div>
+                <div class="col-sm-6">
+                    <div class="form-group">
+                        <label>{{ __('TikTok') }}:</label>
+                        <input type="text"
+                            class="form-control @error('footer_tiktok_link') is-invalid @enderror p-2"
+                            name="footer_tiktok_link" value="{{ $cms_setting->footer_tiktok_link }}">
+                        @error('footer_tiktok_link')
+                            <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                        @enderror
+                    </div>
+                </div>
                 <div class="col-sm-12">
                     @if (userCan('setting.update'))
                         <div class="form-group row text-center justify-content-center">

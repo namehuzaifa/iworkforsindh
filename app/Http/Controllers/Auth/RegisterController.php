@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Traits\HasCountryBasedJobs;
 use App\Models\Admin;
-use App\Models\Candidate;
 use App\Notifications\Admin\NewCounselorRegisteredNotification;
 use App\Providers\RouteServiceProvider;
 use App\Services\Auth\RegistrationService;
@@ -205,7 +204,7 @@ class RegisterController extends Controller
      */
     public function showRegistrationForm()
     {
-        $data['candidates'] = Candidate::count();
+        $data['candidates'] = candidate();
 
         return view('frontend.auth.register', $data);
     }

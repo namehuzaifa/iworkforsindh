@@ -1,17 +1,18 @@
-{{-- Radio buttons "role" of the sign-up forms. The link to the page may name one (?role=company). --}}
-@props(['roles' => ['candidate', 'company', 'counselor']])
-
+{{--
+    Radio buttons "role" of the sign-up forms. The link to the page may name one (?role=company).
+    Counselors do not sign up here: the admin adds or invites them.
+--}}
 @php
-    $icons = ['candidate' => ['bi-person', __('candidate')], 'company' => ['bi-building', __('employer')], 'counselor' => ['bi-chat-square-heart', __('Counselor')]];
+    $roles = ['candidate' => ['bi-person', __('candidate')], 'company' => ['bi-building', __('employer')]];
     $picked = old('role', request('role'));
-    $picked = in_array($picked, $roles, true) ? $picked : 'candidate';
+    $picked = is_string($picked) && isset($roles[$picked]) ? $picked : 'candidate';
 @endphp
 
 <div class="field">
     <span class="label" id="role-label">{{ Str::ucfirst(Str::lower(__('create_account_as_a'))) }}</span>
-    <div class="role-picker {{ count($roles) === 2 ? 'role-picker--2' : 'mb-0' }}" role="radiogroup" aria-labelledby="role-label">
-        @foreach ($roles as $role)
-            <label><input type="radio" name="role" value="{{ $role }}" @checked($picked === $role)><span><i class="bi {{ $icons[$role][0] }}"></i>{{ $icons[$role][1] }}</span></label>
+    <div class="role-picker" role="radiogroup" aria-labelledby="role-label">
+        @foreach ($roles as $role => [$icon, $name])
+            <label><input type="radio" name="role" value="{{ $role }}" @checked($picked === $role)><span><i class="bi {{ $icon }}"></i>{{ $name }}</span></label>
         @endforeach
     </div>
     @error('role')<span class="field__error" role="alert">{{ $message }}</span>@enderror

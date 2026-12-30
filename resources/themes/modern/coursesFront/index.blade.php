@@ -1,13 +1,14 @@
 @extends('frontend.layouts.native')
 
 @php
+    $courseCount = \App\Services\Website\PublicFigures::text('courses');
     $isManager = auth()->user()?->role === 'course_manager';
     $filtered = request()->filled('search') || ! in_array(request('category_id', 'all'), ['all', null]) || ! in_array(request('platform', 'all'), ['all', null]);
 @endphp
 
 @section('title', __('Learn & Earn: Free Online Courses'))
 @section('description', __('Explore free courses from around the world and earn certificates that open up new opportunities.'))
-@section('og:image', iw_asset('images/banners/courses.webp'))
+@section('og:image', iw_asset('images/banners/about-2.webp'))
 
 @section('css')
     <link rel="stylesheet" href="{{ iw_asset('css/area-learn.css') }}">
@@ -17,10 +18,9 @@
     <section class="page-header page-header--compact">
         <div class="container">
             <x-iw.breadcrumb :current="__('Learn & Earn')" />
-            {{-- The words and numbers of the banner picture on the classic page --}}
-            <x-iw.banner icon="bi-mortarboard" :tag="__('Learn & Earn')" new :title="__('2,000+ Free Online Courses, <span>Available Now</span>')"
+            <x-iw.banner icon="bi-mortarboard" :tag="__('Learn & Earn')" new :title="__(':count Free Online Courses, <span>Available Now</span>', ['count' => $courseCount])"
                 :sub="__('Explore free courses from around the world and earn certificates that open up new opportunities.')"
-                :stats="[['2,000+', __('Free courses')], ['30+', __('Categories')], ['100%', __('Free certificates')]]" photo="about-2.webp" position="40%" />
+                :stats="[[$courseCount, __('Free courses')], ['30+', __('Categories')], ['100%', __('Free certificates')]]" photo="about-2.webp" position="40%" />
         </div>
     </section>
 
@@ -29,7 +29,7 @@
             <div class="section-head">
                 <div>
                     <div class="eyebrow">{{ $isManager ? __('My Courses') : __('Free courses') }}</div>
-                    <h2>{{ __('60+ Free Online Courses From Around The World!') }}</h2>
+                    <h2>{{ __(':count Free Online Courses From Around The World!', ['count' => $courseCount]) }}</h2>
                 </div>
                 @if ($isManager)
                     <a class="btn btn-primary" href="{{ route('courses.create') }}"><i class="bi bi-plus-lg"></i>{{ __('Add New Course') }}</a>
@@ -56,12 +56,11 @@
                 <button class="btn btn-primary" type="submit">{{ __('search') }}</button>
             </form>
 
-            <div class="toolbar">
-                <p class="toolbar__count"><strong>{{ number_format($courses->total()) }}</strong> {{ trans_choice('course found|courses found', $courses->total()) }}</p>
-                @if ($filtered)
+            @if ($filtered)
+                <div class="toolbar">
                     <a class="link-arrow" href="{{ route('courses.index') }}"><i class="bi bi-x-lg"></i>{{ __('Clear filters') }}</a>
-                @endif
-            </div>
+                </div>
+            @endif
 
             @if ($courses->count())
                 <div class="grid grid-3">

@@ -148,6 +148,7 @@ class SettingsController extends Controller
                 'footer_instagram_link' => ['nullable', 'url'],
                 'footer_twitter_link' => ['nullable', 'url'],
                 'footer_youtube_link' => ['nullable', 'url'],
+                'footer_tiktok_link' => ['nullable', 'url'],
             ]);
 
             //Footer Update
@@ -157,6 +158,7 @@ class SettingsController extends Controller
             $cms->footer_instagram_link = $request->footer_instagram_link;
             $cms->footer_twitter_link = $request->footer_twitter_link;
             $cms->footer_youtube_link = $request->footer_youtube_link;
+            $cms->footer_tiktok_link = $request->footer_tiktok_link;
             $cms->save();
 
             forgetCache('cms_setting');

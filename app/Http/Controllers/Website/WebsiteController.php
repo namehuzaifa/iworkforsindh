@@ -9,10 +9,8 @@ use App\Http\Traits\JobAble;
 use App\Http\Traits\PaymentTrait;
 use App\Http\Traits\ResetCvViewsHistoryTrait;
 use App\Mail\ApplyJobByEmail;
-use App\Models\Candidate;
 use App\Models\CandidateCvView;
 use App\Models\CandidateResume;
-use App\Models\Company;
 use App\Models\Education;
 use App\Models\Experience;
 use App\Models\Job;
@@ -538,8 +536,8 @@ class WebsiteController extends Controller
     {
         try {
             $testimonials = Testimonial::all();
-            $companies = Company::count();
-            $candidates = Candidate::count();
+            $companies = companies();
+            $candidates = candidate();
 
             return view('frontend.pages.about', compact('testimonials', 'companies', 'candidates'));
         } catch (\Exception $e) {

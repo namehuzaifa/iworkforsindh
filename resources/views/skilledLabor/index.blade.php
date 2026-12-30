@@ -798,7 +798,7 @@
     <section class="workers-section">
         <div class="workers-bg"></div>
         <div class="container">
-            <h2 class="section-title"><span class="title-blue">1000+</span> Skilled Labourers Now Listed!
+            <h2 class="section-title"><span class="title-blue">{{ \App\Services\Website\PublicFigures::text('workers') }}</span> Registered Skilled Workers!
              @auth
                 @if(Auth::user()->role === 'rider')
                     <a href="{{ route('skilled-labour.create') }}" class="btn btn-primary">

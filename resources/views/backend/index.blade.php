@@ -15,6 +15,52 @@
     @if($appSetup->where('status', 0)->count())
         <x-setup-guide />
     @endif
+
+    @if (userCan('setting.update'))
+        @php
+            $figureFields = [
+                'candidates' => __('Registered Candidates'),
+                'companies' => __('Registered Companies'),
+                'jobs' => __('active_jobs'),
+                'workers' => __('Skilled Workers').' (+)',
+                'courses' => __('Courses').' (+)',
+            ];
+        @endphp
+        <div class="card" id="website-figures">
+            <div class="card-header">
+                <h3 class="card-title">{{ __('Figures shown on the website') }}</h3>
+            </div>
+            <div class="card-body">
+                <form action="{{ route('settings.figures.update') }}" method="post">
+                    @method('put')
+                    @csrf
+                    <div class="row">
+                        @foreach ($figureFields as $name => $label)
+                            <div class="col-6 col-md">
+                                <div class="form-group">
+                                    <label for="figure-{{ $name }}">{{ $label }}</label>
+                                    <input type="text" inputmode="numeric" autocomplete="off" id="figure-{{ $name }}"
+                                        name="{{ $name }}"
+                                        class="form-control @error($name, 'figures') is-invalid @enderror"
+                                        value="{{ $errors->figures->any() ? old($name) : ($figures[$name]['entered'] === null ? '' : number_format($figures[$name]['entered'])) }}"
+                                        placeholder="{{ number_format($figures[$name]['counted']) }}">
+                                    @error($name, 'figures')
+                                        <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                    @enderror
+                                    <small class="form-text text-muted">{{ __('Real count') }}: {{ number_format($figures[$name]['counted']) }}</small>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center">
+                        <button type="submit" class="btn btn-success mr-3"><i class="fas fa-sync"></i> {{ __('update') }}</button>
+                        <small class="text-muted">{{ __('These figures show on the website and in the app. Leave a box empty to show the real count. Boxes marked (+) are shown with a plus, like 5,000+.') }}</small>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
    
     {{-- Static --}}
     <div class="row static" style="display:none">
@@ -37,7 +83,7 @@
 
                 <div class="info-box-content">
                     <span class="info-box-text">{{ __('total_candidates') }}</span>
-                    <span class="info-box-number">119520</span>
+                    <span class="info-box-number">{{ $figures['candidates']['entered'] ?? 119520 }}</span>
                 </div>
             </div>
         </div>
@@ -48,7 +94,7 @@
 
                 <div class="info-box-content">
                     <span class="info-box-text">{{ __('total_employers') }}</span>
-                    <span class="info-box-number">695</span>
+                    <span class="info-box-number">{{ $figures['companies']['entered'] ?? 695 }}</span>
                 </div>
             </div>
         </div>
@@ -68,7 +114,7 @@
 
                 <div class="info-box-content">
                     <span class="info-box-text">{{ __('active_jobs') }}</span>
-                    <span class="info-box-number">17300</span>
+                    <span class="info-box-number">{{ $figures['jobs']['entered'] ?? 17300 }}</span>
                 </div>
             </div>
         </div>

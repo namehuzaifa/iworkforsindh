@@ -26,7 +26,7 @@
         ! in_array($value('sortby'), ['', 'latest']) ? [__('sortby').': '.$value('sortby'), $without('sortby')] : null,
     ]);
 
-    $total = Cache::remember('iw_candidates_total', 600, fn () => \App\Models\Candidate::count());
+    $total = candidate();
     $popularIds = Cache::remember('iw_candidates_professions', 3600, fn () => \App\Models\Candidate::where('visibility', 1)->where('status', 'available')->whereNotNull('profession_id')
         ->selectRaw('profession_id, count(*) as people')->groupBy('profession_id')->orderByDesc('people')->limit(10)->pluck('profession_id')->all());
     $sample = $people->first(fn ($candidate) => $candidate->profession);
@@ -110,7 +110,7 @@
             <x-iw.popular-professions :professions="$professions" :ids="$popularIds" param="profession" />
 
             <div class="toolbar">
-                <p class="toolbar__count"><strong>{{ number_format($candidates->total()) }}</strong> {{ __('candidates') }}</p>
+                <p class="toolbar__count"><strong>{{ __('candidates') }}</strong></p>
                 <div class="toolbar__right">
                     @guest('user')<a class="btn btn-outline btn-sm" href="{{ route('register') }}"><i class="bi bi-person-plus"></i>{{ __('Join as Candidate') }}</a>@endguest
                     <div class="view-toggle" role="group" aria-label="{{ __('View') }}">

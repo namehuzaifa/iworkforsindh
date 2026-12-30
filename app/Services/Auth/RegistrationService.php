@@ -30,11 +30,12 @@ class RegistrationService
 
     /**
      * Rules and messages for the sign-up form. The data must already be
-     * normalised (PakistanId::normalizeInput).
+     * normalised (PakistanId::normalizeInput). Counselors do not sign up: the
+     * admin adds or invites them.
      *
      * @return array{0: array, 1: array}
      */
-    public static function rules(array $data, array $roles = ['candidate', 'company', 'counselor']): array
+    public static function rules(array $data, array $roles = ['candidate', 'company']): array
     {
         [$idRules, $idMessages] = PakistanId::rules();
         // an employer gives the company's NTN in place of a CNIC

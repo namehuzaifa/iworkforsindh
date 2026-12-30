@@ -6,6 +6,7 @@
         'facebook' => $cms_setting?->footer_facebook_link,
         'instagram' => $cms_setting?->footer_instagram_link,
         'twitter-x' => $cms_setting?->footer_twitter_link,
+        'tiktok' => $cms_setting?->footer_tiktok_link,
         'youtube' => $cms_setting?->footer_youtube_link,
         'whatsapp' => $links['whatsapp'],
     ]);

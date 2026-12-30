@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\HasCountryBasedJobs;
-use App\Models\Candidate;
 use App\Models\User;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
@@ -34,7 +33,7 @@ class LoginController extends Controller
      */
     public function showLoginForm()
     {
-        $data['candidates'] = Candidate::count();
+        $data['candidates'] = candidate();
 
         return view('frontend.auth.login', $data);
     }

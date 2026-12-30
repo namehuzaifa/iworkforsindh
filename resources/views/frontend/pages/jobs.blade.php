@@ -160,16 +160,12 @@
 
                     @php
                         $mix_jobs = $all_jobs && count($all_jobs) ? $all_jobs : $jobs;
-                        $jobId = 0;
                     @endphp
 
                     @forelse ($mix_jobs as $job)
                         <div class="col-xl-4 col-md-6 fade-in-bottom rt-mb-24 cat-1 cat-3">
                             <x-website.job.job-card :job="$job" />
                         </div>
-                        @if (isset($job->id))
-                            @php $jobId =  $job->id; @endphp
-                        @endif
                     @empty
                         <div class="col-12" id="loading-spinner">
                             <div class="card text-center">
@@ -177,12 +173,7 @@
                             </div>
                         </div>
                     @endforelse
-                    <div id="mix-job" class="row"></div>
-
-                    @if (!$mix_jobs->isEmpty())
-                        <button id="load-more-button" data-page="1" data-id="{{ $jobId }}"
-                            class="newsButton btn btn-primary px-4 py-2 m-auto">{{ __('load_more') }}</button>
-                    @endif
+                    {{ $jobs->links('vendor.pagination.frontend') }}
                 </div>
             </div>
         </div>
@@ -294,63 +285,4 @@
             color: #0076BF !important;
         }
     </style>
-@endsection
-
-@section('script')
-    <script>
-        function loadMoreJobs() {
-            let currentUrl = window.location.href;
-            let urlWithoutQueryString = currentUrl.split('?')[0];
-            let queryString = window.location.search;
-
-            let id = parseInt(document.getElementById('load-more-button').getAttribute('data-id'));
-            let page = parseInt(document.getElementById('load-more-button').getAttribute('data-page'));
-
-            // Preserve every active filter when fetching the next batch.
-            let searchParams = new URLSearchParams(queryString);
-            searchParams.set('page', page);
-            searchParams.set('id', id);
-
-            let newUrl = urlWithoutQueryString.replace('/jobs', '/loadmore')
-                + '?' + searchParams.toString();
-
-            let $button = $('#load-more-button');
-            $button.prop('disabled', true).text('{{ __('loading') }}...');
-
-            axios.get(newUrl).then((response) => {
-                let $incoming = $('<div>').append(response.data);
-                let $marker = $incoming.find('#get-id-page');
-                let newJobs = $incoming.find('.jobcardStyle1').length;
-
-                // Nothing came back — we've reached the end of the list.
-                if (!newJobs) {
-                    $button.prop('disabled', true).text('{{ __('no_more_jobs') }}')
-                        .removeClass('btn-primary').addClass('btn-secondary');
-
-                    return;
-                }
-
-                $marker.remove();
-                $('#mix-job').append($incoming.html());
-                $button.prop('disabled', false).text('{{ __('load_more') }}');
-
-                let newId = parseInt($marker.attr('data-id')) || 0;
-                $button.attr('data-id', newId);
-                if (newId == 0) {
-                    $button.attr('data-page', page + 1);
-                }
-            }).catch((error) => {
-                // A genuine request failure — let the user try again rather
-                // than telling them there are no jobs.
-                $button.prop('disabled', false).text('{{ __('load_more') }}');
-            })
-        }
-
-        $(document).ready(function() {
-            $('#load-more-button').click(function(e) {
-                e.preventDefault();
-                loadMoreJobs();
-            });
-        });
-    </script>
 @endsection

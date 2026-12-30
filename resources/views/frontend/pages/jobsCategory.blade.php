@@ -100,16 +100,12 @@
 
                     @php
                     $mix_jobs = $all_jobs && count($all_jobs) ? $all_jobs : $jobs;
-                    $jobId = 0;
                 @endphp
 
                 @forelse ($mix_jobs as $job)
                     <div class="col-xl-4 col-md-6 fade-in-bottom rt-mb-24 cat-1 cat-3">
                         <x-website.job.job-card :job="$job" />
                     </div>
-                    @if (isset($job->id))
-                        @php $jobId =  $job->id; @endphp
-                    @endif
                 @empty
                     <div class="col-12" id="loading-spinner">
                         <div class="card text-center">
@@ -117,12 +113,7 @@
                         </div>
                     </div>
                 @endforelse
-                <div id="mix-job" class="row"></div>
-
-                @if (!$mix_jobs->isEmpty())
-                    <button id="load-more-button" data-page="1" data-id="{{ $jobId }}"
-                        class="newsButton btn btn-primary px-4 py-2 m-auto">{{ __('load_more') }}</button>
-                @endif
+                    {{ $jobs->links('vendor.pagination.frontend') }}
                 </div>
             </div>
         </div>

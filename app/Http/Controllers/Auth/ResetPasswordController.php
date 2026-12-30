@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Traits\HasCountryBasedJobs;
-use App\Models\Candidate;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Foundation\Auth\ResetsPasswords;
 use Illuminate\Http\Request;
@@ -40,7 +39,7 @@ class ResetPasswordController extends Controller
      */
     public function showResetForm(Request $request)
     {
-        $data['candidates'] = Candidate::count();
+        $data['candidates'] = candidate();
         $data['token'] = $request->route()->parameter('token');
         $data['email'] = $request->email;
 

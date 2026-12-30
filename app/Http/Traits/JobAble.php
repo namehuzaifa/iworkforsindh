@@ -418,7 +418,7 @@ trait JobAble
             $job_type_id = JobTypeTranslation::where('name', $request->job_type)->value('job_type_id');
             $query->where('job_type_id', $job_type_id);
         }
-        $jobs = $query->latest()->paginate(20)->withQueryString();
+        $jobs = $query->latest()->latest('id')->paginate(20)->withQueryString();
         $featured_jobs = $query->latest()->where('featured', 1)->take(20)->get();
 
         return [

@@ -60,19 +60,10 @@
                                                     class="switcher-toggle tw-w-full" name="role"
                                                     value="company" type="radio" @checked(old('role') === 'company')>
                                                 <label for="switcher-toggle-off"
-                                                    class="switcher-button tw-w-full"
+                                                    class="switcher-button tw-w-full tw-rounded-tr-md tw-rounded-br-md"
                                                     id="wp-btn">
                                                     <span><x-svg.employer-profile-icon /></span>
                                                     <span>{{ __('employer') }}</span>
-                                                </label>
-                                                <input id="switcher-toggle-counselor"
-                                                    class="switcher-toggle tw-w-full" name="role"
-                                                    value="counselor" type="radio" @checked(old('role') === 'counselor')>
-                                                <label for="switcher-toggle-counselor"
-                                                    class="switcher-button tw-w-full tw-rounded-tr-md tw-rounded-br-md"
-                                                    id="counselor-btn">
-                                                    <span><i class="ph-user-circle" style="font-size:18px;"></i></span>
-                                                    <span>Counselor</span>
                                                 </label>
                                             </div>
                                         </div>

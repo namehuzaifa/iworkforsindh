@@ -3,7 +3,6 @@
 namespace App\Services\Website;
 
 use App\Http\Traits\HasCountryBasedJobs;
-use App\Models\Candidate;
 use App\Models\Company;
 use App\Models\Job;
 use App\Models\JobCategory;
@@ -24,8 +23,8 @@ class IndexPageService
     {
         $data['newjobs'] = $this->filterCountryBasedJobs(Job::withoutEdited()->newJobs())->count();
 
-        $data['companies'] = Company::count();
-        $data['candidates'] = Candidate::count();
+        $data['companies'] = companies();
+        $data['candidates'] = candidate();
         $data['testimonials'] = Testimonial::whereCode(currentLangCode())->get();
         $data['top_companies'] = Company::with('user', 'user.contactInfo', 'industry.translations')
             ->withCount([

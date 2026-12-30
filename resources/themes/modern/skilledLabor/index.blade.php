@@ -5,7 +5,6 @@
     $rider = $viewer?->role === 'rider';
     $profession = is_scalar(request('profession_id')) ? (string) request('profession_id') : '';
     $city = is_string(request('location')) ? request('location') : '';
-    $total = Cache::remember('iw_labour_total', 600, fn () => \App\Models\SkilledLabour::onWebsite()->count());
     $popularIds = Cache::remember('iw_labour_professions', 3600, fn () => \App\Models\SkilledLabour::onWebsite()->whereNotNull('profession_id')
         ->selectRaw('profession_id, count(*) as people')->groupBy('profession_id')->orderByDesc('people')->limit(10)->pluck('profession_id')->all());
 @endphp
@@ -22,7 +21,7 @@
             <x-iw.banner icon="bi-tools" :tag="__('Skilled Labour')" new photo="jobs-banner.webp" position="88%"
                 :title="e(__('Skilled Labour')).' <span>'.e(__('From All Over Sindh')).'</span>'"
                 :sub="__('Explore and hire skilled workers across Sindh easily — electricians, plumbers, drivers and more.')"
-                :stats="[[number_format($total), __('Workers')], [number_format($professions->count()), __('Trades')], [__('No fee'), __('To hire')]]">
+                :stats="[[\App\Services\Website\PublicFigures::text('workers'), __('Registered Skilled Workers')], [number_format($professions->count()), __('Trades')], [__('No fee'), __('To hire')]]">
                 <div class="pb-tiles pb-float" style="position: absolute; top: 22px; left: 0; grid-template-columns: repeat(3, auto); gap: 8px">
                     @foreach ([['bi-lightning-charge', __('Electrician')], ['bi-wrench-adjustable', __('Plumber')], ['bi-hammer', __('Carpenter')]] as [$icon, $label])
                         <div class="pb-tile pb-tile--label"><i class="bi {{ $icon }}"></i>{{ $label }}</div>
@@ -54,7 +53,11 @@
             @unless ($rider)<x-iw.popular-professions :professions="$professions" :ids="$popularIds" param="profession_id" />@endunless
 
             <div class="toolbar">
-                <p class="toolbar__count"><strong>{{ number_format($labors->total()) }}</strong> {{ $rider ? trans_choice('labourer you registered|labourers you registered', $labors->total()) : trans_choice('skilled labourer listed|skilled labourers listed', $labors->total()) }}</p>
+                @if ($rider)
+                    <p class="toolbar__count"><strong>{{ number_format($labors->total()) }}</strong> {{ trans_choice('labourer you registered|labourers you registered', $labors->total()) }}</p>
+                @else
+                    <p class="toolbar__count"><strong>{{ __('Skilled workers') }}</strong></p>
+                @endif
                 @if ($rider)
                     <a class="btn btn-primary btn-sm" href="{{ route('skilled-labour.create') }}"><i class="bi bi-plus-lg"></i>{{ __('Add New Labor') }}</a>
                 @elseif ($viewer?->role === 'candidate')

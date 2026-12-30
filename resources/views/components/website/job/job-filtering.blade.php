@@ -52,8 +52,8 @@
                                 <p class="tw-text-sm tw-text-[#293133] tw-font-medium tw-mb-1.5">
                                     {{ __('current_location') }}: {{ $current_location }}</p>
                                 <p class="tw-text-[#546063] tw-text-sm tw-mb-2">{!! __(
-                                    'You_are_searching_for_jobs_from_current_but_your_selected_location_is_selected_and_we_have_found_results_matching_your_criteria',
-                                    ['current' => $current_location, 'selected' => $selected_location, 'total' => $totalJobs],
+                                    'You are searching for jobs from <b>:current</b> but your selected location is <b>:selected</b>',
+                                    ['current' => $current_location, 'selected' => $selected_location],
                                 ) !!}</p>
                                 <div>
                                     <a href="{{ route('website.set.country') }}"

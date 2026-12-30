@@ -3,7 +3,6 @@
     $slug = Route::current()->parameter('category');
     $category = $slug ? $categories->firstWhere('slug', $slug) : null;
     $list = $all_jobs && count($all_jobs) ? collect($all_jobs) : $jobs->getCollection();
-    $lastId = $list->pluck('id')->filter()->last() ?? 0;
     $flag = fn ($name) => in_array(request($name), [0, 1, '0', '1'], true) ? (int) request($name) : null;
     $min = is_string(request('price_min')) ? request('price_min') : '';
     $max = is_string(request('price_max')) ? request('price_max') : '';
@@ -58,7 +57,7 @@
                     <i class="bi bi-globe2"></i>
                     <div>
                         <strong>{{ __('selected_location') }}: {{ selected_country()?->name ?: 'N/A' }}</strong> · {{ __('current_location') }}: {{ currentLocation() ?: 'N/A' }}<br>
-                        {!! __('You_are_searching_for_jobs_from_current_but_your_selected_location_is_selected_and_we_have_found_results_matching_your_criteria', ['current' => e(currentLocation() ?: 'N/A'), 'selected' => e(selected_country()?->name ?: 'N/A'), 'total' => $jobs->total()]) !!}
+                        {!! __('You are searching for jobs from <b>:current</b> but your selected location is <b>:selected</b>', ['current' => e(currentLocation() ?: 'N/A'), 'selected' => e(selected_country()?->name ?: 'N/A')]) !!}
                         <a href="{{ route('website.set.country') }}">{{ __('view_all') }}</a>
                     </div>
                 </div>
@@ -137,7 +136,7 @@
                 @endif
 
                 <div class="toolbar">
-                    <p class="toolbar__count"><strong>{{ number_format($jobs->total()) }}</strong> {{ __('jobs') }}</p>
+                    <p class="toolbar__count"><strong>{{ __('latest_jobs') }}</strong></p>
                     <div class="toolbar__right">
                         <button class="btn btn-outline btn-sm filter-open" type="button" data-filters-open><i class="bi bi-sliders"></i>{{ __('filter') }}@if (count($active)) <span class="badge">{{ count($active) }}</span>@endif</button>
                         <div class="view-toggle" role="group" aria-label="{{ __('View') }}">
@@ -161,9 +160,7 @@
                             @if ($grid)<x-iw.job-card :job="$job" />@else<x-iw.job-row :job="$job" />@endif
                         @endforeach
                     </div>
-                    <div class="text-center mt-8">
-                        <button type="button" class="btn btn-outline" id="load-more-button" data-page="1" data-id="{{ $lastId }}">{{ __('load_more') }}</button>
-                    </div>
+                    {{ $jobs->links('vendor.pagination.frontend') }}
                 @else
                     <div class="card"><x-iw.empty icon="bi-search" :title="__('no_data_found')" :message="__('Try another word, place or filter.')">
                         <a class="btn btn-soft btn-sm" href="{{ route('website.job') }}">{{ __('View all jobs') }}</a>
@@ -211,36 +208,6 @@
                 button.addEventListener('click', function() {
                     document.cookie = 'iw_jobs_view=' + button.dataset.jobsView + '; path=/; max-age=31536000; samesite=lax';
                     location.reload();
-                });
-            });
-
-            var more = document.getElementById('load-more-button');
-            if (more) more.addEventListener('click', function() {
-                var params = new URLSearchParams(location.search);
-                params.set('page', more.dataset.page);
-                params.set('id', more.dataset.id);
-                @if ($slug) params.set('category', @js($slug)); @endif
-                more.disabled = true;
-                more.textContent = @js(__('loading').'...');
-                fetch(@js(url('/loadmore')) + '?' + params).then(function(r) { if (!r.ok) throw r; return r.text(); }).then(function(html) {
-                    var box = document.createElement('div');
-                    box.innerHTML = html;
-                    var marker = box.querySelector('#get-id-page');
-                    var next = marker ? parseInt(marker.dataset.id) || 0 : 0;
-                    if (marker) marker.remove();
-                    if (!box.children.length) {
-                        more.textContent = @js(__('no_more_jobs'));
-                        return;
-                    }
-                    document.getElementById('jobList').append(...box.childNodes);
-                    IW.reveal();
-                    more.dataset.id = next;
-                    if (!next) more.dataset.page = parseInt(more.dataset.page) + 1;
-                    more.disabled = false;
-                    more.textContent = @js(__('load_more'));
-                }).catch(function() {
-                    more.disabled = false;
-                    more.textContent = @js(__('load_more'));
                 });
             });
         })();

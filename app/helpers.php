@@ -1,12 +1,11 @@
 <?php
 
 use App\Models\Advertisement;
-use App\Models\Candidate;
 use App\Models\Cms;
-use App\Models\Company;
 use App\Models\Cookies;
 use App\Models\Job;
 use App\Models\Setting;
+use App\Services\Website\PublicFigures;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\App;
@@ -503,30 +502,10 @@ if (! function_exists('socialMediaShareLinks')) {
 
 if (! function_exists('livejob')) {
 
+    /** Live jobs to show the public: the admin's figure, or the real count. */
     function livejob()
     {
-        $jobs = Job::withoutEdited()->openPosition();
-
-        $selected_country = session()->get('selected_country');
-
-        if ($selected_country && $selected_country != null && $selected_country != 'all') {
-            $country = selected_country()->name;
-            $jobs->where('country', 'LIKE', "%$country%");
-        } else {
-
-            $setting = loadSetting();
-            if ($setting->app_country_type == 'single_base') {
-                if ($setting->app_country) {
-
-                    $country = Country::where('id', $setting->app_country)->first();
-                    if ($country) {
-                        $jobs->where('country', 'LIKE', "%$country->name%");
-                    }
-                }
-            }
-        }
-
-        return $jobs->count();
+        return PublicFigures::shown('jobs');
     }
 }
 
@@ -534,9 +513,7 @@ if (! function_exists('companies')) {
 
     function companies()
     {
-        $companies = Company::count();
-
-        return $companies;
+        return PublicFigures::shown('companies');
     }
 }
 
@@ -553,9 +530,7 @@ if (! function_exists('newjob')) {
 if (! function_exists('candidate')) {
     function candidate()
     {
-        $candidates = Candidate::count();
-
-        return $candidates;
+        return PublicFigures::shown('candidates');
     }
 }
 
@@ -1004,7 +979,7 @@ if (! function_exists('openJobs')) {
 
     function openJobs()
     {
-        return Job::where('status', 'active')->where('deadline', '>=', Carbon::now()->toDateString())->count();
+        return livejob();
     }
 }
 

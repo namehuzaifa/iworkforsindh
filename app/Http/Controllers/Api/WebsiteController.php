@@ -8,10 +8,8 @@ use App\Http\Resources\Job\JobListResource;
 use App\Http\Traits\CandidateAble;
 use App\Http\Traits\JobableApi;
 use App\Http\Traits\ResetCvViewsHistoryTrait;
-use App\Models\Candidate;
 use App\Models\Cms;
 use App\Models\CmsContent;
-use App\Models\Company;
 use App\Models\Job;
 use App\Models\User;
 use App\Services\API\Website\CandidateListService;
@@ -53,8 +51,8 @@ class WebsiteController extends Controller
         $testimonials = Testimonial::all();
         $states = [
             'live_jobs' => livejob(),
-            'companies' => Company::count(),
-            'candidates' => Candidate::count(),
+            'companies' => companies(),
+            'candidates' => candidate(),
         ];
 
         return $this->respondWithSuccess([
