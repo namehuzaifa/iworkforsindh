@@ -12,7 +12,7 @@ use Modules\Location\Entities\Country;
 
 /**
  * The totals the public sees: candidates, companies, jobs, skilled workers and courses.
- * The admin can enter each one on the dashboard. A figure left empty is counted from the database.
+ * The admin can enter each one in Settings > Website Figures. A figure left empty is counted from the database.
  */
 class PublicFigures
 {

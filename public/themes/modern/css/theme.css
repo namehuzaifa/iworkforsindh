@@ -344,10 +344,12 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 .iw .drawer__nav .nav-new { font-size: 10px; font-weight: 700; color: var(--green-700); background: var(--green-50); padding: 1px 6px; border-radius: var(--r-full); margin-left: 4px; vertical-align: 2px; }
 
 .iw .header-actions { display: flex; align-items: center; gap: var(--s-2); flex: none; }
-.iw .menu-toggle { display: none; }
+.iw .menu-toggle { display: none; --btn-bg: var(--primary-900); --btn-fg: var(--white); --btn-bd: var(--primary-900); padding-inline: 20px; font-size: var(--fs-md); font-weight: 700; }
+.iw .menu-toggle:hover { --btn-bg: var(--primary-700); --btn-bd: var(--primary-700); }
+.iw .menu-toggle i { font-size: 1.5rem; }
 
-@media (max-width: 1360px) {
-  .iw .nav, .iw .header-actions .btn-ghost { display: none; }
+@media (max-width: 1023px) {
+  .iw .nav { display: none; }
   .iw .header-actions { margin-left: auto; }
   .iw .menu-toggle { display: inline-flex; }
 }
@@ -500,16 +502,7 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 .iw .quote-card--single .quote-card__person img { width: 88px; height: 88px; }
 @media (max-width: 600px) { .iw .quote-card--single { padding: var(--s-6); } .iw .quote-card--single blockquote { font-size: var(--fs-md); } }
 
-/* Newsletter */
-.iw .newsletter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--s-8); padding: var(--s-10) var(--s-12); border-radius: var(--r-xl); background: var(--primary-100); }
-.iw .newsletter h2 { margin: 0 0 var(--s-2); }
-.iw .newsletter p { margin: 0; color: var(--gray-600); }
-.iw .newsletter form { display: flex; gap: var(--s-2); padding: 6px; background: var(--white); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
-.iw .newsletter input { flex: 1; min-width: 0; border: 0; padding: 0 var(--s-4); font: inherit; background: transparent; }
-.iw .newsletter input:focus { outline: none; }
 .iw .form-success { margin: 0; padding: 12px 16px; font-weight: 600; color: var(--green-500); display: flex; align-items: center; gap: 8px; }
-@media (max-width: 900px) { .iw .newsletter { grid-template-columns: minmax(0, 1fr); padding: var(--s-8) var(--s-6); } }
-@media (max-width: 480px) { .iw .newsletter form { flex-direction: column; } .iw .newsletter input { height: 48px; } }
 
 /* App download */
 .iw .app-cta { display: flex; align-items: center; justify-content: space-between; gap: var(--s-6); flex-wrap: wrap; }
@@ -1166,7 +1159,7 @@ html:root { --pink-500: #E6007E; --pink-600: #C2006A; --pink-50: #FDE7F3; }
 @media (max-width: 560px) { .iw .pb__photo { display: none; } }
 
 .iw .signin-btn i { display: none; font-size: 1.25rem; }
-@media (max-width: 1500px) { .iw .signin-btn { width: 40px; padding: 0; } .iw .signin-btn i { display: block; } .iw .signin-btn span { display: none; } }
+@media (min-width: 1024px) and (max-width: 1239px), (max-width: 640px) { .iw .signin-btn { width: 40px; padding: 0; } .iw .signin-btn i { display: block; } .iw .signin-btn span { display: none; } }
 
 /* ==========================================================================
    18. Ajrak — the block-print as an identity system
@@ -1417,7 +1410,8 @@ body { top: 0 !important; margin: 0; }
   .iw .header-actions .menu-toggle { margin-left: var(--s-2); }
   .iw .site-header .container { gap: var(--s-2); padding-inline: var(--s-4); }
 }
-@media (max-width: 400px) { .iw .brand img { height: 19px; } }
+@media (max-width: 480px) { .iw .brand img { height: 19px; } .iw .menu-toggle { padding-inline: 12px; font-size: var(--fs-sm); } .iw .menu-toggle i { font-size: 1.35rem; } }
+@media (max-width: 400px) { .iw .header-actions [data-toggle-panel="siteSearch"] { display: none; } } /* "Find Job" in the menu has the search */
 
 /* Promote a job */
 .iw .promote { padding: var(--s-8); }
@@ -1499,7 +1493,6 @@ body { top: 0 !important; margin: 0; }
   .iw .cc__goal { width: 60px; height: 60px; margin-left: 14px; } .iw .cc__goal::before { left: -14px; } .iw .cc__goal svg { width: 36px; height: 36px; }
 }
 :where(.iw) figure { margin: 0; }
-@media (max-width: 480px) { .iw .newsletter input { flex: none; width: 100%; } }
 .iw .contact-tile .icon-box, .iw .stat .icon-box { font-size: 1.5rem; color: var(--primary-500); }
 @media (max-width: 640px) { .iw .tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; } .iw .tabs button { flex: none; } }
 
@@ -1513,6 +1506,10 @@ body { top: 0 !important; margin: 0; }
 .iw .initials { position: relative; }
 .iw .initials img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .swal2-popup { font-family: Inter, system-ui, sans-serif; border-radius: 16px; }
+
+/* Computers: all menu links in one line. The search icon gives its place to them. */
+@media (min-width: 1024px) { .iw .site-header .container:not(.is-tight) [data-toggle-panel="siteSearch"] { display: none; } }
+@media (min-width: 1024px) and (max-width: 1239px) { .iw .site-header .brand img { height: 19px; } .iw .nav a { padding-inline: 5px; font-size: 13px; } }
 
 /* More menu items than the line holds (set by theme.js) */
 .iw .site-header .nav { min-width: 0; }

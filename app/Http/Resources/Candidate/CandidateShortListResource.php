@@ -14,14 +14,17 @@ class CandidateShortListResource extends JsonResource
      */
     public function toArray($request)
     {
+        // without a login: initials and no email, the same as on the website
+        $guest = ! auth('sanctum')->check();
+
         return [
             'id' => $this->id,
             'experience' => $this->experience?->name,
             'profession' => $this->profession?->name,
             'username' => $this->user?->username,
-            'email' => $this->user?->email,
+            'email' => $guest ? '' : $this->user?->email,
             'role' => $this->user?->role,
-            'name' => $this->user?->name,
+            'name' => $guest ? initials_only($this->user?->name) : $this->user?->name,
             'title' => $this->title,
             'country' => $this->country,
             'photo_url' => $this->photo,

@@ -122,8 +122,8 @@ html:root body.iw-legacy-page { font-family: var(--font); background: var(--gray
 .iw-legacy .card-header.bg-primary * { color: inherit !important; }
 @media (max-width: 900px) { .iw .dash__nav { flex-direction: row; } }
 .iw-legacy .dashboard-right-header .left-text { margin-right: auto; }
-@media (max-width: 400px) { .iw .brand img { height: 19px; } }
-@media (min-width: 1361px) { .iw .header-actions .menu-toggle { display: none !important; } }
+@media (max-width: 480px) { .iw .brand img { height: 19px; } }
+@media (min-width: 1024px) { .iw .header-actions .menu-toggle { display: none !important; } }
 
 /* Course forms: they bring their own Tailwind colours */
 .iw-legacy .bg-indigo-600 { background-color: var(--primary-500) !important; }

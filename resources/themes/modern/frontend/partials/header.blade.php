@@ -19,8 +19,11 @@
     $menu = collect($menu)->map(function ($item) use ($icons) {
         $url = $item['url'];
 
+        $label = $item['title'] ?: ($item['en_title'] ?? '');
+
         return [
-            'label' => $item['title'] ?: ($item['en_title'] ?? ''),
+            // the long name pushed the other links out of the line
+            'label' => Str::lower($label) === 'ai resume maker' ? 'AI Resume' : $label,
             'url' => $url,
             'icon' => $icons[$url] ?? 'bi-chevron-right',
             'external' => Str::startsWith($url, ['http://', 'https://']),
@@ -170,8 +173,8 @@
                 <a href="{{ route($action[0]) }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i>{{ $action[1] }}</a>
             @endif
 
-            <button class="btn btn-outline btn-sm btn-icon menu-toggle" id="menuToggle" type="button" aria-label="{{ __('Open menu') }}" aria-expanded="false" aria-controls="drawer">
-                <i class="bi bi-list"></i>
+            <button class="btn btn-sm menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="drawer">
+                <i class="bi bi-list"></i>{{ __('Menu') }}
             </button>
         </div>
     </div>

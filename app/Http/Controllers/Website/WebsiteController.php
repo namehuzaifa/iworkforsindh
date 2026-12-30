@@ -312,20 +312,31 @@ class WebsiteController extends Controller
     }
 
     /**
-     * Candidate details page view
+     * Candidate details page view: phone, email and more, so never without login.
+     * The candidate sees the own page; a company reads profiles from the
+     * candidate list, where its plan counts them.
      *
      * @param  string  $username
      * @return void
      */
     public function candidateDetails(Request $request, $username)
     {
+        // asked first: a guest does not even learn whether the username exists
+        if (! auth('user')->check()) {
+            return redirect()->guest(route('login'))->with('warning', __('Please log in to see candidate details.'));
+        }
+
+        $candidate = User::where('username', $username)
+            ->with('candidate', 'contactInfo', 'socialInfo')
+            ->firstOrFail();
+
+        if ($candidate->id != auth('user')->id()) {
+            abort_unless(authUser()->role == 'company' && $candidate->role == 'candidate', 404);
+
+            return redirect()->route('website.candidate', ['keyword' => $candidate->name]);
+        }
+
         try {
-            $candidate = User::where('username', $username)
-                ->with('candidate', 'contactInfo', 'socialInfo')
-                ->firstOrFail();
-
-            abort_if(auth('user')->check() && $candidate->id != auth('user')->id(), 404);
-
             if ($request->ajax) {
                 return response()->json($candidate);
             }
@@ -354,6 +365,14 @@ class WebsiteController extends Controller
             }
 
             $user = authUser();
+
+            // candidates do not see each other, the same as on the candidate list
+            if ($user->role == 'candidate' && $request->username !== $user->username) {
+                return response()->json([
+                    'message' => __('you_are_not_authorized_to_perform_this_action'),
+                    'success' => false,
+                ]);
+            }
 
             if ($user->role != 'company') {
                 $data = (new CandidateProfileDetailsService)->execute($request);

@@ -144,8 +144,6 @@
             @endif
         </div>
     </section>
-
-    @include('frontend.partials.newsletter')
     <x-iw.candidate-profile />
 @endsection
 

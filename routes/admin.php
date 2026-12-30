@@ -324,6 +324,7 @@ Route::prefix('admin')->group(function () {
                 Route::get('theme', 'theme')->name('theme');
                 Route::put('theme', 'colorUpdate')->name('theme.update');
                 Route::put('website-theme', [\App\Http\Controllers\Admin\WebsiteThemeController::class, 'update'])->name('website-theme.update');
+                Route::get('figures', [\App\Http\Controllers\Admin\PublicFiguresController::class, 'edit'])->name('figures');
                 Route::put('figures', [\App\Http\Controllers\Admin\PublicFiguresController::class, 'update'])->name('figures.update');
                 Route::get('custom', 'custom')->name('custom');
                 Route::put('custom', 'custumCSSJSUpdate')->name('custom.update');

@@ -4,7 +4,6 @@
 
 @section('main')
     <x-iw.legal :title="__('refund_policy')">{!! $page ?: $page_default->refund_page !!}</x-iw.legal>
-    @include('frontend.partials.newsletter')
 @endsection
 
 @section('css')

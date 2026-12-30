@@ -69,6 +69,10 @@
                         plus_icon="" parameter="" icon="fas fa-cog">
                         {{ __('general') }}
                     </x-admin.sidebar-list>
+                    <x-admin.sidebar-list :linkActive="Route::is('settings.figures') ? true : false" route="settings.figures" path="settings.figures"
+                        plus_icon="" icon="fas fa-chart-bar">
+                        {{ __('Website Figures') }}
+                    </x-admin.sidebar-list>
                     @if (auth()->user()->can('setting.view') ||
                             auth()->user()->can('setting.update'))
                         <x-admin.sidebar-list :linkActive="Route::is('languages.*') ? true : false" route="languages.index" parameter=""

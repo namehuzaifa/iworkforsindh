@@ -5,9 +5,7 @@
 @props(['candidate'])
 @php
     $viewer = auth('user')->user();
-    $name = $viewer
-        ? $candidate->user->name
-        : collect(preg_split('/\s+/', trim($candidate->user->name)))->filter()->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)).'.')->implode(' ');
+    $name = $viewer ? $candidate->user->name : initials_only($candidate->user->name);
     $photo = $candidate->getRawOriginal('photo') ? $candidate->photo : null;
     $seen = (bool) $candidate->already_view;
     $view = $seen ? $candidate->already_views->first() : null;

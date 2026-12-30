@@ -890,48 +890,6 @@
         </div>
     </section>
     {{-- end testimonials --}}
-    <!-- newsletter -->
-    <section class="section-box tw-mb-8 d-none">
-        <div class="container">
-            <div class="tw-bg-primary-500 tw-p-8 tw-rounded-xl">
-                <div class="row align-items-center">
-                    <div class="tw-relative tw-min-h-[400px] col-xl-3 col-12 text-center d-none d-xl-block">
-                        <div class="tw-flex tw-gap-3 tw-items-start tw-flex-wrap">
-                            <img class="tw-w-1/2 tw-rounded tw-shadow-sm animation-float-bottom tw-self-center"
-                                src="{{ asset('frontend/assets/images/image-01.jpeg') }}" alt="">
-                            <img class="tw-w-2/5 tw-rounded tw-shadow-sm animation-float-right tw-self-center"
-                                src="{{ asset('frontend/assets/images/image-02.jpeg') }}" alt="">
-                            <img class="tw-w-1/2 tw-rounded tw-shadow-sm animation-float-top tw-self-center"
-                                src="{{ asset('frontend/assets/images/image-03.jpeg') }}" alt="">
-                        </div>
-                    </div>
-                    <div class="col-lg-12 col-xl-6 col-12 md:tw-px-10">
-                        <h2 class="tw-text-white tw-font-bold tw-mb-8 text-center md:tw-text-4xl tw-text-2xl"> {!! __('updates_regularly') !!}
-                        </h2>
-                        <div class="box-form-newsletter mt-40">
-                            <form action="{{ route('newsletter.subscribe') }}" method="POST" class="tw-gap-2 tw-flex tw-flex-col sm:tw-flex-row">
-                                @csrf
-                                <input required class="input-newsletter" type="email" value="" name="email"
-                                    placeholder="{{ __('enter_email_here') }}">
-                                <button type="submit"
-                                    class="tw-border-0 tw-min-h-[48px] tw-rounded tw-px-3 tw-font-medium tw-bg-orange-400 !tw-text-white">{{ __('subscribe') }}</button>
-                            </form>
-                        </div>
-                    </div>
-                    <div class="tw-relative tw-h-full col-xl-3 col-12 text-center d-none d-xl-block">
-                        <div class="tw-flex tw-gap-3 tw-items-start tw-flex-wrap">
-                            <img class="tw-w-2/5 tw-rounded tw-shadow-sm animation-float-left tw-self-center"
-                                src="{{ asset('frontend/assets/images/image-06.jpeg') }}" alt="">
-                            <img class="tw-w-1/2 tw-rounded tw-shadow-sm animation-float-bottom tw-self-center"
-                                src="{{ asset('frontend/assets/images/image-04.jpeg') }}" alt="">
-                            <img class="tw-w-1/2 tw-rounded tw-shadow-sm animation-float-top tw-self-center"
-                                src="{{ asset('frontend/assets/images/image-05.jpeg') }}" alt="">
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
 
 @endsection

@@ -7,7 +7,6 @@
 
 @section('main')
     <x-iw.legal :title="$page->title">{!! $page->content !!}</x-iw.legal>
-    @include('frontend.partials.newsletter')
 @endsection
 
 @section('css')

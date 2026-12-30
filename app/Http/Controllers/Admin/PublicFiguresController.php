@@ -6,9 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Services\Website\PublicFigures;
 use Illuminate\Http\Request;
 
-/** Dashboard: the totals the website shows. */
+/** Settings > Website Figures: the totals the website shows. */
 class PublicFiguresController extends Controller
 {
+    public function edit()
+    {
+        abort_if(! userCan('setting.view'), 403);
+
+        $figures = [];
+        foreach (PublicFigures::NAMES as $name) {
+            $figures[$name] = ['entered' => PublicFigures::entered($name), 'counted' => PublicFigures::counted($name)];
+        }
+
+        return view('backend.settings.pages.figures', compact('figures'));
+    }
+
     public function update(Request $request)
     {
         abort_if(! userCan('setting.update'), 403);

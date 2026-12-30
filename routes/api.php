@@ -51,7 +51,8 @@ Route::controller(WebsiteController::class)->group(function () {
     Route::get('/jobs', 'jobs');
     Route::get('/jobs/{job:slug}', 'jobDetails');
     Route::get('/candidates', 'candidates');
-    Route::get('/candidates/{username}', 'candidateDetails');
+    // name, phone, email, CNIC: only with a login
+    Route::get('/candidates/{username}', 'candidateDetails')->middleware('auth:sanctum');
     Route::get('/companies', 'companies');
     Route::get('/companies/{username}', 'companyDetails');
     Route::get('/posts', 'posts')->name('posts');

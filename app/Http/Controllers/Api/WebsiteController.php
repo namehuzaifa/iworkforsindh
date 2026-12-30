@@ -84,11 +84,13 @@ class WebsiteController extends Controller
         ]);
     }
 
+    /** Needs a login (routes/api.php). Only the person and companies, the same as on the website. */
     public function candidateDetails($username)
     {
-        $candidate = User::where('username', $username)
-            ->with('candidate', 'contactInfo', 'socialInfo')
-            ->firstOrFail();
+        $viewer = auth('sanctum')->user();
+        if ($viewer->role != 'company' && $viewer->username !== $username) {
+            return $this->respondForbidden(__('you_are_not_authorized_to_perform_this_action'));
+        }
 
         $candidate = User::where('username', $username)
             ->with(['contactInfo', 'socialInfo', 'candidate' => function ($query) {

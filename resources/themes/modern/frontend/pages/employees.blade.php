@@ -102,8 +102,6 @@
             {{ $companies->links('vendor.pagination.frontend') }}
         </div>
     </section>
-
-    @include('frontend.partials.newsletter')
 @endsection
 
 @section('script')

@@ -121,8 +121,6 @@
             </div>
         </section>
     @endguest
-
-    @include('frontend.partials.newsletter')
 @endsection
 
 @section('css')

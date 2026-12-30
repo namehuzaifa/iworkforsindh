@@ -1669,6 +1669,15 @@ if (! function_exists('maskFullName')) {
     }
 }
 
+if (! function_exists('initials_only')) {
+    /** "Ali Raza Khan" for people who are not logged in: "A. R. K." */
+    function initials_only(?string $name): string
+    {
+        return collect(preg_split('/\s+/u', trim((string) $name)))->filter()
+            ->map(fn ($word) => mb_strtoupper(mb_substr($word, 0, 1)).'.')->implode(' ');
+    }
+}
+
 if (! function_exists('advertisementCode')) {
     function advertisementCode($page_slug)
     {

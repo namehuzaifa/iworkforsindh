@@ -172,7 +172,6 @@
 </form>
 
 <x-iw.ad code="home_page_center" />
-@include('frontend.partials.newsletter')
 
 @section('script')
     <script>

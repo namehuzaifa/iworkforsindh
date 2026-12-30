@@ -285,8 +285,6 @@
         </div>
     </section>
 
-    @include('frontend.partials.newsletter')
-
     <section class="section">
         <div class="container">
             <div class="card app-cta reveal">

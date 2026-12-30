@@ -47,8 +47,6 @@
             </div>
         </div>
     </section>
-
-    @include('frontend.partials.newsletter')
 @endsection
 
 @section('css')

@@ -177,6 +177,7 @@
   fitNav();
   window.addEventListener('resize', fitNav, { passive: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
+  if (nav && window.ResizeObserver) { const seen = new ResizeObserver(fitNav); $$('a', nav).forEach((a) => seen.observe(a)); } // the translation changes the words
 
   /* Header shadow */
   const header = $('#siteHeader');

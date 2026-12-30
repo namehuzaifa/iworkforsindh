@@ -1,15 +1,13 @@
 @extends('frontend.layouts.native')
 
-{{-- /candidates/{username}: for guests and for the candidate; other people who are logged in get a 404 (WebsiteController). --}}
+{{-- /candidates/{username}: the candidate's own page. Guests are sent to the login, companies to the candidate list (WebsiteController). --}}
 @php
     $meta = metaData('candidate-details');
     $person = $candidate->candidate;
     $contact = $candidate->contactInfo;
-    $own = auth('user')->id() === $candidate->id;
     $photo = $person ? ($person->getRawOriginal('photo') ? $person->photo : null) : ($candidate->image ? asset($candidate->image) : null);
-    // guests get what the classic page gives them; district, skills and availability are for the candidate
-    $place = ! $own ? $person?->country : ($person?->exact_location ?: collect([$person?->district, $person?->region, $person?->country])->filter()->unique()->implode(', '));
-    $social = $own ? $candidate->socialInfo->filter(fn ($link) => $link->url) : collect();
+    $place = $person?->exact_location ?: collect([$person?->district, $person?->region, $person?->country])->filter()->unique()->implode(', ');
+    $social = $candidate->socialInfo->filter(fn ($link) => $link->url);
 @endphp
 
 @section('title', ucfirst($candidate->username).' '.__('details'))
@@ -20,15 +18,15 @@
 @section('main')
     <section class="page-header">
         <div class="container">
-            <x-iw.breadcrumb :current="$candidate->name" :links="$own ? [] : [[__('candidates'), route('website.candidate')]]" />
+            <x-iw.breadcrumb :current="$candidate->name" />
             <div class="profile-head">
                 <span class="initials initials--lg">@if ($photo)<img src="{{ $photo }}" alt="{{ __('candidate_image') }}">@else<x-iw.initials :name="$candidate->name" />@endif</span>
                 <div class="profile-head__info">
                     <h1>{{ $candidate->name }}</h1>
                     <div class="job-hero__meta">
                         @if ($person?->profession)<span><i class="bi bi-person-workspace"></i>{{ $person->profession->name }}</span>@endif
-                        @if ($own && $person?->district)<span><i class="bi bi-geo-alt"></i>{{ $person->district }}</span>@endif
-                        @if ($own && $person?->status == 'available')<span class="status-dot">{{ __('i_am_available') }}</span>@endif
+                        @if ($person?->district)<span><i class="bi bi-geo-alt"></i>{{ $person->district }}</span>@endif
+                        @if ($person?->status == 'available')<span class="status-dot">{{ __('i_am_available') }}</span>@endif
                     </div>
                 </div>
             </div>
@@ -42,7 +40,7 @@
                     <h2 class="card-title">{{ Str::ucfirst(__('biography')) }}</h2>
                     @if ($person?->bio)<div class="rich">{!! $person->bio !!}</div>@else<p class="text-muted mb-0">{{ __('Nothing added yet') }}</p>@endif
                 </article>
-                @if ($own && $person?->skills->isNotEmpty())
+                @if ($person?->skills->isNotEmpty())
                     <article class="card">
                         <h2 class="card-title">{{ __('skills') }}</h2>
                         <div class="skill-tags">@foreach ($person->skills as $skill)<span class="badge">{{ $skill->name }}</span>@endforeach</div>
@@ -69,7 +67,7 @@
                 <div class="card">
                     <h2 class="card-title">{{ __('contact_information') }}</h2>
                     <div class="info-list">
-                        @if ($own && $person?->website)<div><i class="bi bi-globe2"></i><div><small>{{ __('website') }}</small><strong>{{ $person->website }}</strong></div></div>@endif
+                        @if ($person?->website)<div><i class="bi bi-globe2"></i><div><small>{{ __('website') }}</small><strong>{{ $person->website }}</strong></div></div>@endif
                         @if ($place)<div><i class="bi bi-geo-alt"></i><div><small>{{ __('location') }}</small><strong>{{ $place }}</strong></div></div>@endif
                         @if ($contact?->phone)<div><i class="bi bi-telephone"></i><div><small>{{ __('phone') }}</small><strong>{{ $contact->phone }}</strong></div></div>@endif
                         @if ($contact?->secondary_phone)<div><i class="bi bi-telephone-plus"></i><div><small>{{ __('secondary_phone') }}</small><strong>{{ $contact->secondary_phone }}</strong></div></div>@endif

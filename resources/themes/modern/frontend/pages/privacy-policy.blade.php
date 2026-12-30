@@ -4,7 +4,6 @@
 
 @section('main')
     <x-iw.legal :title="__('privacy_policy')">{!! $privacy_page ?: $privacy_page_default->privary_page !!}</x-iw.legal>
-    @include('frontend.partials.newsletter')
 @endsection
 
 @section('css')
