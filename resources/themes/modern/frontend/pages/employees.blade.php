@@ -89,7 +89,6 @@
             @if ($companies->isNotEmpty())
                 <div class="grid grid-3 company-grid">
                     @foreach ($companies as $company)
-                        @php $company->jobs_count = $company->activejobs; @endphp
                         <x-iw.company-card :company="$company" />
                     @endforeach
                 </div>

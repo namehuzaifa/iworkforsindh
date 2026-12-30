@@ -312,7 +312,6 @@ html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 .iw .company-card:hover h3 { color: var(--primary-500); }
 .iw .company-card__loc { font-size: var(--fs-sm); color: var(--gray-500); display: inline-flex; align-items: center; gap: 4px; }
 .iw .company-card__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px dashed var(--gray-200); font-size: var(--fs-sm); }
-.iw .company-card__foot strong { color: var(--gray-900); }
 
 /* --------------------------------------------------------------------------
    8. Header

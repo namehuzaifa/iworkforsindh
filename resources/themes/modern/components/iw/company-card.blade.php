@@ -14,7 +14,6 @@
         </div>
     </div>
     <div class="company-card__foot">
-        <span><strong>{{ $company->jobs_count ?? 0 }}</strong> {{ __('open_position') }}</span>
         <span class="link-arrow">{{ __('View Profile') }} <i class="bi bi-arrow-right"></i></span>
     </div>
 </a>

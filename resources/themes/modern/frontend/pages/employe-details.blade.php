@@ -7,7 +7,6 @@
     $map = $setting->default_map;
     $place = $company->exact_location ?: $company->full_address;
     $social = $user->socialInfo->filter(fn ($link) => $link->url);
-    $open = $open_jobs->total();
     $hasMap = (float) $company->lat && (float) $company->long;
     if ($viewer?->role === 'candidate') {
         $open_jobs->getCollection()->loadExists(['bookmarkJobs as bookmarked' => fn ($query) => $query->where('candidates.id', $viewer->candidate?->id)]);
@@ -43,7 +42,6 @@
                     <div class="job-hero__meta">
                         @if ($companyDetails->industry)<span><i class="bi bi-briefcase"></i>{{ $companyDetails->industry->name }}</span>@endif
                         @if ($place)<span><i class="bi bi-geo-alt"></i>{{ $place }}</span>@endif
-                        <span class="badge">{{ $open }} {{ $open === 1 ? __('open_position') : __('open_positions') }}</span>
                     </div>
                 </div>
                 <div class="job-hero__actions company-actions">
@@ -70,7 +68,7 @@
                 </article>
 
                 <div class="card" id="open_position" style="scroll-margin-top: 90px">
-                    <h2 class="card-title">{{ __('open_positions') }} ({{ $open }})</h2>
+                    <h2 class="card-title">{{ __('open_positions') }}</h2>
                     @if ($open_jobs->isNotEmpty())
                         <div class="job-list">@foreach ($open_jobs as $job)<x-iw.job-row :job="$job" />@endforeach</div>
                         {{ $open_jobs->links('vendor.pagination.frontend') }}

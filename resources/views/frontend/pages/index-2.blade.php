@@ -319,9 +319,6 @@
                                                 class="tw-px-2 tw-py-0.5 tw-inline-block tw-text-xs tw-font-medium tw-text-[#474C54] tw-rounded-[52px] tw-bg-primary-50 ll-primary-border">
                                                 {{ $company?->industry?->name ?? '' }}
                                             </span>
-                                            <span
-                                                class="tw-px-2 tw-py-0.5 tw-inline-block tw-text-xs tw-font-medium tw-text-[#474C54] tw-rounded-[52px] tw-bg-primary-50 ll-primary-border">{{ $company->jobs_count }}
-                                                {{ __('open_position') }}</span>
                                         </div>
                                     </div>
                                 </a>

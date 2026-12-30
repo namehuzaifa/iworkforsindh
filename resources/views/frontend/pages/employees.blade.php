@@ -345,12 +345,6 @@
                                                         <span
                                                             class="tw-px-3 tw-py-1 tw-inline-block tw-text-sm tw-font-medium tw-text-[#474C54] tw-rounded-[52px] ll-gray-border">{{ $company?->industry?->name ?? '' }}</span>
 
-                                                        @if ($company->activejobs !== 0)
-                                                            <span
-                                                                class="tw-px-3 tw-py-1 tw-inline-block tw-text-sm tw-font-medium tw-text-[#474C54] tw-rounded-[52px] ll-gray-border">{{ $company->activejobs }}
-                                                                {{ __('open_job') }}</span>
-                                                        @endif
-
                                                     </div>
                                                     <div
                                                         class="tw-absolute tw-bottom-6 tw-left-6 tw-text-base tw-font-semibold tw-capitalize tw-inline-flex tw-items-center tw-gap-1">
@@ -406,28 +400,6 @@
                                                             </svg>
 
                                                             {{ $company->exact_location ? $company->exact_location : $company->full_address }}
-                                                        </span>
-                                                        <span class="info-tools">
-                                                            <svg width="22" height="22" viewBox="0 0 22 22"
-                                                                fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                                <path
-                                                                    d="M18.563 6.1875H3.43799C3.05829 6.1875 2.75049 6.4953 2.75049 6.875V17.875C2.75049 18.2547 3.05829 18.5625 3.43799 18.5625H18.563C18.9427 18.5625 19.2505 18.2547 19.2505 17.875V6.875C19.2505 6.4953 18.9427 6.1875 18.563 6.1875Z"
-                                                                    stroke="#C5C9D6" stroke-width="1.3"
-                                                                    stroke-linecap="round" stroke-linejoin="round" />
-                                                                <path
-                                                                    d="M14.4375 6.1875V4.8125C14.4375 4.44783 14.2926 4.09809 14.0348 3.84023C13.7769 3.58237 13.4272 3.4375 13.0625 3.4375H8.9375C8.57283 3.4375 8.22309 3.58237 7.96523 3.84023C7.70737 4.09809 7.5625 4.44783 7.5625 4.8125V6.1875"
-                                                                    stroke="#C5C9D6" stroke-width="1.3"
-                                                                    stroke-linecap="round" stroke-linejoin="round" />
-                                                                <path
-                                                                    d="M19.2506 10.8545C16.7432 12.3052 13.8967 13.0669 10.9999 13.0623C8.10361 13.0669 5.25759 12.3054 2.75049 10.8552"
-                                                                    stroke="#C5C9D6" stroke-width="1.3"
-                                                                    stroke-linecap="round" stroke-linejoin="round" />
-                                                                <path d="M9.96875 10.3125H12.0312" stroke="#C5C9D6"
-                                                                    stroke-width="1.3" stroke-linecap="round"
-                                                                    stroke-linejoin="round" />
-                                                            </svg>
-
-                                                            {{ $company->activejobs }} - {{ __('open_job') }}
                                                         </span>
                                                     </div>
                                                 </div>

@@ -280,7 +280,7 @@
         <div class="container">
             <div class="row" >
                 <div class="flex-grow-1 mb-4">
-                    <h4>{{ __('open_positions') }} ({{ count($open_jobs) }})</h4>
+                    <h4>{{ __('open_positions') }}</h4>
                 </div>
                 @forelse ($open_jobs as $job)
                     <div class="col-xl-4 col-md-6 fade-in-bottom rt-mb-24 cat-1 cat-3 " >
