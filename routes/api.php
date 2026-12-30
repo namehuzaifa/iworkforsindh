@@ -42,7 +42,7 @@ Route::fallback(function(){
 });
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
+    return $request->user()->makeVisible('nic'); // the own CNIC
 });
 
 Route::controller(WebsiteController::class)->group(function () {

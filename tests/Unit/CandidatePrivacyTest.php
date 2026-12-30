@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Name, phone and email of candidates only after a login, on the website and
- * in the app. Runs on an in-memory SQLite database.
+ * in the app; the CNIC never, except in the person's own record. Runs on an in-memory SQLite database.
  */
 class CandidatePrivacyTest extends TestCase
 {
@@ -37,7 +37,7 @@ class CandidatePrivacyTest extends TestCase
 
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            foreach (['name', 'username', 'email', 'role'] as $column) {
+            foreach (['name', 'username', 'email', 'role', 'nic', 'image'] as $column) {
                 $table->string($column)->nullable();
             }
             $table->timestamps();
@@ -46,9 +46,9 @@ class CandidatePrivacyTest extends TestCase
         Schema::create('settings', fn (Blueprint $table) => $table->id());
         DB::table('settings')->insert(['id' => 1]);
         DB::table('users')->insert([
-            ['id' => 1, 'name' => 'Sana Khan', 'username' => 'sana', 'email' => 'sana@example.test', 'role' => 'candidate'],
-            ['id' => 2, 'name' => 'Ali Raza', 'username' => 'ali', 'email' => 'ali@example.test', 'role' => 'candidate'],
-            ['id' => 3, 'name' => 'Rider', 'username' => 'rider', 'email' => 'rider@example.test', 'role' => 'rider'],
+            ['id' => 1, 'name' => 'Sana Khan', 'username' => 'sana', 'nic' => '4210112345671', 'email' => 'sana@example.test', 'role' => 'candidate'],
+            ['id' => 2, 'name' => 'Ali Raza', 'username' => 'ali', 'nic' => '4210112345672', 'email' => 'ali@example.test', 'role' => 'candidate'],
+            ['id' => 3, 'name' => 'Rider', 'username' => 'rider', 'nic' => '4210112345673', 'email' => 'rider@example.test', 'role' => 'rider'],
         ]);
     }
 
@@ -99,6 +99,22 @@ class CandidatePrivacyTest extends TestCase
         $member = $this->listed();
         $this->assertSame('Sana Khan', $member['name']);
         $this->assertSame('sana@example.test', $member['email']);
+    }
+
+    public function test_a_user_record_never_carries_the_cnic_to_others(): void
+    {
+        $user = User::findOrFail(1);
+        $this->assertArrayNotHasKey('nic', $user->toArray());
+        $this->assertStringNotContainsString('4210112345671', User::all()->toJson());
+        // the admin's pages and the forms read it directly
+        $this->assertSame('4210112345671', $user->nic);
+    }
+
+    public function test_people_still_get_their_own_cnic_in_the_app(): void
+    {
+        $this->actingAs(User::findOrFail(1), 'sanctum');
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('nic', '4210112345671');
+        $this->getJson('/api/profile')->assertOk()->assertSee('4210112345671');
     }
 
     public function test_initials(): void

@@ -28,6 +28,9 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        // CNIC (an employer's NTN): only the admin and the person see it. Where
+        // people get their own record, it is added with makeVisible('nic').
+        'nic',
     ];
 
     /**

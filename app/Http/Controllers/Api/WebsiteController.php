@@ -98,6 +98,10 @@ class WebsiteController extends Controller
             }])
             ->firstOrFail();
 
+        if ($candidate->id === $viewer->id) {
+            $candidate->makeVisible('nic');
+        }
+
         $candidate->candidate->birth_date = Carbon::parse($candidate->candidate->birth_date)->format('d F, Y');
 
         $languages = $candidate->candidate->languages()->pluck('name')->toArray();

@@ -242,7 +242,7 @@ class AuthController extends Controller
 
     public function profile()
     {
-        $user = Auth::user();
+        $user = Auth::user()->makeVisible('nic'); // the own CNIC
 
         return $this->respondWithSuccess([
             'status' => true,
