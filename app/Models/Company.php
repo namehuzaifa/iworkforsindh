@@ -53,6 +53,9 @@ class Company extends Model implements HasMedia
                     'order' => 4,
                 ],
             ]);
+
+            // a problem with plans must not stop a sign-up; the plan is then given on the next visit
+            rescue(fn () => \App\Services\Company\FreePlan::ensure($company));
         });
     }
 

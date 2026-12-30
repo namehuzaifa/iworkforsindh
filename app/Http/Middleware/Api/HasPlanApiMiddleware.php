@@ -3,6 +3,7 @@
 namespace App\Http\Middleware\Api;
 
 use App\Models\Earning;
+use App\Services\Company\FreePlan;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -23,7 +24,7 @@ class HasPlanApiMiddleware
 
             $user = Auth::user();
             $company = $user->company;
-            $plan = $company->userPlan;
+            $plan = FreePlan::ensure($company);
             if (! $plan) {
 
                 // check company have any pending order

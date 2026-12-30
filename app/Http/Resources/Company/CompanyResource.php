@@ -52,7 +52,8 @@ class CompanyResource extends JsonResource
             'country' => $this->country,
             'photo_url' => $this->logo_url,
             'profile_complete' => $this->profile_complete,
-            'user_plan' => $this->userPlan,
+            // never empty for the app: a company without a plan gets the free one
+            'user_plan' => \App\Services\Company\FreePlan::ensure($this->resource),
             'social' => $user->socialInfo->map(function ($item) {
                 return [
                     'social_media' => $item->social_media,

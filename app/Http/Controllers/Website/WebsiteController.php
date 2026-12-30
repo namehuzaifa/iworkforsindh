@@ -385,7 +385,7 @@ class WebsiteController extends Controller
                     'success' => false,
                 ]);
             } else {
-                $user_plan = $user->company->userPlan;
+                $user_plan = \App\Services\Company\FreePlan::ensure($user->company);
             }
             if (! $user_plan) {
                 return response()->json([

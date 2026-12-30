@@ -61,7 +61,7 @@ class CompanySeeder extends Seeder
 
         $plan = Plan::find(3);
 
-        $created_company->userPlan()->create([
+        $created_company->userPlan()->updateOrCreate([], [
             'plan_id' => $plan->id,
             'job_limit' => $plan->job_limit,
             'featured_job_limit' => $plan->featured_job_limit,
