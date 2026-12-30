@@ -323,6 +323,7 @@ Route::prefix('admin')->group(function () {
                 Route::put('mode', 'modeUpdate')->name('mode.update');
                 Route::get('theme', 'theme')->name('theme');
                 Route::put('theme', 'colorUpdate')->name('theme.update');
+                Route::put('website-theme', [\App\Http\Controllers\Admin\WebsiteThemeController::class, 'update'])->name('website-theme.update');
                 Route::get('custom', 'custom')->name('custom');
                 Route::put('custom', 'custumCSSJSUpdate')->name('custom.update');
                 Route::get('email', 'email')->name('email');

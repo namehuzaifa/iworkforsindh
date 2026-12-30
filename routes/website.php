@@ -15,6 +15,7 @@ use App\Http\Controllers\Website\CompanyVerifyDocuments;
 use App\Http\Controllers\Website\CounselingController;
 use App\Http\Controllers\Website\CounselingBookingController;
 use App\Http\Controllers\Website\CounselorInvitationController;
+use App\Http\Controllers\Website\ThemePreviewController;
 use App\Http\Controllers\Website\GlobalController;
 use App\Http\Controllers\Website\MessengerController;
 use App\Http\Controllers\Website\WebsiteController;
@@ -103,6 +104,8 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::get('/jobs', 'jobs')->name('job');
     Route::get('/loadmore', 'loadmore');
     Route::get('/jobs/category/{category}', 'jobsCategory')->name('job.category.slug');
+    // before /job/{slug}, or "autocomplete" is looked up as a job
+    Route::get('job/autocomplete', 'jobAutocomplete')->name('job.autocomplete');
     Route::get('/job/{job:slug}', 'jobDetails')->name('job.details');
     Route::get('/jobs/{job:slug}/bookmark', 'toggleBookmarkJob')->name('job.bookmark')->middleware('user_active');
     Route::post('/jobs/apply', 'toggleApplyJob')->name('job.apply')->middleware('user_active');
@@ -120,7 +123,6 @@ Route::controller(WebsiteController::class)->name('website.')->group(function ()
     Route::post('/set/session', 'setSession')->name('set.session');
     Route::get('/selected/country', 'setSelectedCountry')->name('set.country');
     Route::get('/selected/country/remove', 'removeSelectedCountry')->name('remove.country');
-    Route::get('job/autocomplete', 'jobAutocomplete')->name('job.autocomplete');
     Route::post('/job/benefits/create', 'jobBenefitCreate')->name('job.benefit.create');
     Route::get('success-transaction', 'successTransaction')->name('paypal.successTransaction');
     Route::get('mollie-success-web', 'paymentSuccess')->name('mollie.success');
@@ -152,6 +154,10 @@ Route::middleware(['auth', 'user_active', 'restrict.course_manager'])->group(fun
 });
 
 Route::get('/all-courses', [CoursesController::class, 'index'])->name('courses.index');
+
+// Look at a website theme before it is switched on (signed link from Admin > Settings > Theme)
+Route::get('/theme-preview/stop', [ThemePreviewController::class, 'stop'])->name('theme.preview.stop');
+Route::get('/theme-preview/{theme}', [ThemePreviewController::class, 'start'])->name('theme.preview')->middleware('signed:relative');
 
 // Public Counseling Sessions
 Route::get('/counseling-sessions', [CounselingBookingController::class, 'index'])->name('counseling.sessions');
@@ -188,6 +194,7 @@ Route::middleware(['auth:user', 'verified'])->group(function () {
         Route::get('dashboard', 'dashboard')->name('dashboard');
         Route::get('applied-jobs', 'appliedjobs')->name('appliedjob');
         Route::get('bookmarks', 'bookmarks')->name('bookmark');
+        Route::post('companies/{company}/follow', 'bookmarkCompany')->name('company.follow')->middleware('user_active');
         Route::get('settings', 'setting')->name('setting');
         Route::put('settings/update', 'settingUpdate')->name('settingUpdate');
         Route::get('/all/notifications', 'allNotification')->name('allNotification');

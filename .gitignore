@@ -15,6 +15,7 @@
 !/public/images/
 /public/images/*
 !/public/images/internship-programs.png
+!/public/themes/
 /public/manifest.json
 /storage/
 /uploads/

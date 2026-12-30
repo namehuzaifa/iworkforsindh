@@ -19,6 +19,8 @@
 @endsection
 
 @section('website-settings')
+    @include('backend.settings.partials.website-theme')
+
     <div class="alert alert-warning mb-3">
         <h5>{{ __('heads_up_customize_the_way_you_like') }}</h5>
         <hr class="my-2">

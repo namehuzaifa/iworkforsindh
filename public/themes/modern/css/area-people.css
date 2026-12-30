@@ -1,0 +1,157 @@
+/* Candidates, companies and skilled labour: only what theme.css does not have. */
+
+/* Search card: one row of fields, a second row that folds away on a phone */
+.iw .people-filter { padding: var(--s-4); margin-bottom: var(--s-5); }
+.iw .people-filter__row { display: grid; gap: var(--s-3); align-items: center; }
+.iw .people-filter__row--4 { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1.2fr) minmax(0, 1.2fr) auto; }
+.iw .people-filter__row--3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.iw .people-filter__more { display: grid; gap: var(--s-3); align-items: center; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; margin-top: var(--s-3); }
+.iw .people-filter__more--2 { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+.iw .people-filter__more[hidden] { display: grid !important; }
+.iw .people-filter__toggle { display: none; }
+.iw .people-filter__buttons { display: flex; gap: var(--s-2); }
+.iw .people-filter button.select { text-align: left; color: var(--gray-900); }
+.iw .people-filter button.select .badge { margin-left: var(--s-2); }
+.iw .people-filter .switch { padding-inline: var(--s-3); }
+@media (max-width: 1024px) {
+  .iw .people-filter__row--4, .iw .people-filter__more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .iw .people-filter__row, .iw .people-filter__row--4, .iw .people-filter__row--3, .iw .people-filter__more { grid-template-columns: minmax(0, 1fr); }
+  .iw .people-filter__more[hidden] { display: none !important; }
+  .iw .people-filter__toggle { display: inline-flex; }
+  .iw .people-filter__buttons .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--s-4); }
+}
+
+/* The shared location field, drawn as an ordinary input */
+.iw .people-filter .search-bar__field { position: relative; }
+.iw .people-filter .search-bar__field > i { z-index: 1; }
+.iw .people-filter .search-bar__field input[type="text"] { border: 1px solid var(--gray-200); border-radius: var(--r-sm); background: var(--white); transition: border-color .15s, box-shadow .15s; }
+.iw .people-filter .search-bar__field input[type="text"]:focus { border-color: var(--primary-500); box-shadow: var(--ring); }
+.iw .people-filter .auto-search-wrapper { position: static; width: 100%; min-width: 0; }
+.iw .people-filter .input-icon { min-width: 0; }
+.iw .people-filter .auto-results-wrapper.auto-is-active { left: 0; right: 0; top: calc(100% + 8px); z-index: 30; margin: 0; padding: var(--s-2); border: 1px solid var(--gray-200); border-radius: var(--r-md); box-shadow: var(--shadow-lg); }
+.iw .people-filter .auto-results-wrapper ul { max-height: 300px; overflow-y: auto; }
+.iw .people-filter .auto-results-wrapper li { padding: 9px var(--s-3); border-radius: var(--r-sm); font-size: var(--fs-sm); cursor: pointer; }
+.iw .people-filter .auto-results-wrapper li::before { display: none; }
+.iw .people-filter .auto-results-wrapper li p { margin: 0; }
+.iw .people-filter .auto-results-wrapper .auto-selected { background: var(--primary-50); color: var(--primary-500); }
+
+/* Popular professions */
+.iw .people-popular { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-6); min-width: 0; }
+.iw .people-popular > span { flex: none; padding-bottom: 6px; color: var(--gray-500); font-size: var(--fs-sm); }
+.iw .people-popular .pill-scroll { min-width: 0; }
+
+/* Person cards */
+.iw .pcard__avatar img, .iw .initials img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.iw .initials { position: relative; }
+.iw .pcard__avatar { flex: none; }
+.iw .pcard__name { max-width: 100%; overflow-wrap: anywhere; }
+.iw .pcard__role { min-height: 1.6em; }
+.iw .pcard__state { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px var(--s-3); margin-top: 6px; }
+.iw .pcard__private { margin-top: 0; color: var(--gray-500); }
+.iw button.pcard__save { z-index: 2; }
+.iw .pcard__save.is-saved { color: var(--primary-500); background: var(--white); border-color: var(--white); }
+.iw .pcard__seen { position: absolute; top: 14px; left: 14px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--white); background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .35); cursor: help; }
+.iw .pcard__tools { position: absolute; top: 14px; right: 14px; z-index: 2; display: flex; gap: var(--s-2); }
+.iw .pcard__tools form { margin: 0; }
+.iw .pcard__tools .btn { height: 36px; width: 36px; padding: 0; }
+.iw .pcard .badge { position: relative; }
+
+/* The same cards as rows */
+@media (min-width: 1025px) {
+  .iw .people-grid.is-list { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .iw .people-grid.is-list .pcard { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto 36px; grid-template-rows: auto auto auto; column-gap: var(--s-5); align-items: center; text-align: left; padding: var(--s-5) var(--s-6); }
+  .iw .people-grid.is-list .pcard__cover { display: none; }
+  .iw .people-grid.is-list .pcard__avatar { grid-column: 1; grid-row: 1 / 4; margin: 0; }
+  .iw .people-grid.is-list .pcard__name { grid-column: 2; grid-row: 1; margin: 0; }
+  .iw .people-grid.is-list .pcard__role { grid-column: 2; grid-row: 2; }
+  .iw .people-grid.is-list .pcard__state { grid-column: 2; grid-row: 3; justify-content: flex-start; margin-top: 2px; }
+  .iw .people-grid.is-list .pcard__info { grid-column: 3; grid-row: 1 / 4; margin: 0; align-self: center; }
+  .iw .people-grid.is-list .pcard__foot { grid-column: 4; grid-row: 1 / 4; margin: 0; padding: 0; align-self: center; }
+  .iw .people-grid.is-list .pcard__save { position: relative; top: auto; right: auto; grid-column: 5; grid-row: 1 / 4; color: var(--gray-500); border-color: var(--gray-200); background: var(--white); }
+  .iw .people-grid.is-list .pcard__save.is-saved { color: var(--white); background: var(--primary-500); border-color: var(--primary-500); }
+  .iw .people-grid.is-list .pcard__seen { top: 10px; left: 10px; width: 28px; height: 28px; color: var(--gray-500); background: var(--white); border-color: var(--gray-200); }
+}
+
+/* Pop-up with a profile */
+.iw .people-modal { max-width: 980px; }
+.iw .people-modal .profile-head { padding-right: var(--s-10); margin-bottom: var(--s-6); }
+.iw .people-modal .profile-head h2 { font-size: var(--fs-2xl); margin: 0 0 4px; padding: 0; overflow-wrap: anywhere; }
+.iw .people-modal .profile-head p { margin: 0; color: var(--primary-500); font-weight: 600; font-size: var(--fs-sm); }
+.iw .people-modal__grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: var(--s-8); align-items: start; }
+.iw .people-modal__grid > div { min-width: 0; }
+.iw .people-modal h3 { font-size: var(--fs-lg); margin: 0 0 var(--s-3); }
+.iw .people-modal section + section { margin-top: var(--s-6); }
+.iw .people-modal .rich { overflow-wrap: anywhere; }
+.iw .people-modal__side { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--r-md); padding: var(--s-5); }
+.iw .people-modal__side + .people-modal__side { margin-top: var(--s-4); }
+.iw .people-modal .overview { gap: var(--s-4); }
+@media (max-width: 900px) { .iw .people-modal__grid { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); } }
+@media (max-width: 640px) {
+  .iw .modal:has(.people-modal) { padding: var(--s-3); }
+  .iw .people-modal { padding: var(--s-6) var(--s-4); max-height: calc(100vh - 24px); }
+  .iw .people-modal .profile-head { padding-right: 0; }
+  .iw .people-modal .job-hero__actions { width: 100%; }
+}
+.iw .modal .job-hero__actions { display: flex; }
+
+/* Experience and education, newest first */
+.iw .timeline { display: grid; gap: var(--s-5); padding-left: var(--s-5); border-left: 2px solid var(--primary-100); }
+.iw .timeline li { position: relative; }
+.iw .timeline li::before { content: ""; position: absolute; left: calc(var(--s-5) * -1 - 7px); top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--primary-500); border: 3px solid var(--primary-100); }
+.iw .timeline time { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--primary-500); }
+.iw .timeline strong { display: block; color: var(--gray-900); font-size: var(--fs-sm); }
+.iw .timeline span { display: block; color: var(--gray-500); font-size: var(--fs-sm); }
+.iw .timeline p { margin: var(--s-2) 0 0; font-size: var(--fs-sm); white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Lists to pick from inside a pop-up */
+.iw .pick-list { max-height: min(420px, 50vh); overflow-y: auto; }
+.iw .pick-list--save .check { padding: var(--s-3); border: 1px solid var(--gray-200); border-radius: var(--r-sm); }
+.iw .pick-list--save .check + .check { margin-top: var(--s-2); }
+.iw .pick-list--save .check:hover { border-color: var(--primary-300); background: var(--primary-50); }
+
+/* Company page */
+.iw .company-cover { height: 220px; margin-bottom: var(--s-6); border-radius: var(--r-lg); overflow: hidden; background: linear-gradient(120deg, var(--primary-900), var(--primary-500)); }
+.iw .company-cover img { width: 100%; height: 100%; object-fit: cover; }
+.iw .profile-head h1 i { color: var(--green-500); font-size: .7em; vertical-align: .12em; }
+.iw .company-actions form { margin: 0; }
+.iw .rich { color: var(--gray-700); line-height: 1.75; overflow-wrap: anywhere; overflow: hidden; }
+.iw .rich > :last-child { margin-bottom: 0; }
+.iw .rich ul { list-style: disc; padding-left: 1.3em; margin-bottom: var(--s-4); }
+.iw .rich ol { padding-left: 1.3em; margin: 0 0 var(--s-4); }
+.iw .people-map { height: 280px; border-radius: var(--r-md); overflow: hidden; z-index: 0; isolation: isolate; }
+@media (max-width: 1024px) {
+  .iw .page-header .company-actions { display: flex; width: 100%; }
+}
+@media (max-width: 640px) {
+  .iw .company-cover { height: 130px; }
+  .iw .profile-head .job-hero__meta { align-items: flex-start; }
+  .iw .page-header .company-actions > * { flex: 1; }
+  .iw .page-header .company-actions .btn { width: 100%; }
+}
+
+/* A skilled labourer */
+.iw .labour { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s-8); align-items: start; }
+.iw .labour > div { min-width: 0; }
+.iw .labour__photo { width: 100%; max-height: 300px; border-radius: var(--r-md); object-fit: cover; aspect-ratio: 1; background: var(--gray-100); }
+.iw .labour__name { font-size: var(--fs-xl); margin: var(--s-4) 0 2px; overflow-wrap: anywhere; padding: 0; }
+.iw .labour__contact { margin-top: var(--s-5); padding: var(--s-4); border-radius: var(--r-md); background: var(--green-50); }
+.iw .labour__contact strong { display: block; margin-bottom: var(--s-3); font-size: var(--fs-lg); color: var(--gray-900); }
+.iw .labour h3 { font-size: var(--fs-lg); margin: 0 0 var(--s-4); }
+.iw .labour section + section { margin-top: var(--s-6); padding-top: var(--s-6); border-top: 1px solid var(--gray-200); }
+.iw .labour section p { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+.iw .labour-terms ul { display: grid; gap: var(--s-3); margin-bottom: var(--s-5); }
+.iw .labour-terms li { position: relative; padding-left: var(--s-6); font-size: var(--fs-sm); }
+.iw .labour-terms li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--primary-500); }
+@media (max-width: 760px) { .iw .labour { grid-template-columns: minmax(0, 1fr); gap: var(--s-6); } .iw .labour__photo { max-width: 240px; } }
+
+/* Labour forms: pictures */
+.iw .photo-field { display: grid; gap: var(--s-3); }
+.iw .photo-field__box { display: grid; place-items: center; height: 170px; border: 1px dashed var(--gray-300); border-radius: var(--r-md); background: var(--gray-50); color: var(--gray-500); font-size: var(--fs-sm); text-align: center; cursor: pointer; overflow: hidden; }
+.iw .photo-field__box:hover { border-color: var(--primary-500); background: var(--primary-50); color: var(--primary-500); }
+.iw .photo-field__box i { display: block; font-size: 1.6rem; margin-bottom: 4px; }
+.iw .photo-field__box img { width: 100%; height: 100%; object-fit: contain; }
+.iw .photo-field input[type="file"] { width: 100%; font-size: var(--fs-sm); color: var(--gray-600); }
+.iw .photo-field input[type="file"]::file-selector-button { margin-right: var(--s-2); padding: 6px 12px; border: 1px solid var(--primary-200); border-radius: var(--r-sm); background: var(--white); color: var(--primary-500); font: inherit; font-weight: 600; cursor: pointer; }
+.iw .company-grid .company-card__foot { margin-top: auto; }

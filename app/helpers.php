@@ -1727,3 +1727,55 @@ if (! function_exists('loadAdvertisements')) {
         });
     }
 }
+
+if (! function_exists('iw_asset')) {
+    /**
+     * A file of the new design (public/themes/modern); its address changes
+     * when the file does. url(), not asset(): on the live site asset() points
+     * to www., and browsers refuse icon fonts from another host.
+     */
+    function iw_asset(string $path): string
+    {
+        $file = public_path('themes/modern/'.$path);
+
+        return url('themes/modern/'.$path).(is_file($file) ? '?v='.filemtime($file) : '');
+    }
+}
+
+if (! function_exists('iw_notification')) {
+    /**
+     * Title, link and icon of a notification as $role (candidate or company)
+     * sees it. Some notifications go to both and carry a second title and
+     * link for the other side. Null when there is nothing to show.
+     */
+    function iw_notification($notification, string $role): ?array
+    {
+        $type = class_basename($notification->type);
+        $data = $notification->data;
+        $second = $role === 'company'
+            ? ['CandidateBookmarkNotification']
+            : ['ApplyJobNotification', 'BookmarkJobNotification'];
+        $suffix = in_array($type, $second, true) && isset($data['title2']) ? '2' : '';
+
+        if (blank($data['title'.$suffix] ?? null)) {
+            return null;
+        }
+
+        return [
+            'title' => $data['title'.$suffix],
+            'url' => $data['url'.$suffix] ?? '#',
+            'icon' => [
+                'ApplyJobNotification' => 'bi-send-check',
+                'BookmarkJobNotification' => 'bi-bookmark',
+                'CandidateBookmarkNotification' => 'bi-bookmark-heart',
+                'RelatedJobNotification' => 'bi-briefcase',
+                'JobCreatedNotification' => 'bi-plus-circle',
+                'EditApproveNotification' => 'bi-check-circle',
+                'JobApprovalNotification' => 'bi-check-circle',
+                'JobDeletedNotification' => 'bi-trash',
+                'PaymentMarkPaidNotification' => 'bi-cash-coin',
+                'SendProfileVerifiedNotification' => 'bi-patch-check',
+            ][$type] ?? 'bi-bell',
+        ];
+    }
+}
