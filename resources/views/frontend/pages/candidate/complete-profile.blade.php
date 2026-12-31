@@ -132,6 +132,17 @@
                                     <input id="birth_date" type="text" value="{{ $dob }}" class="form-control" readonly>
                                 @endif
                             </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="marital_status">{{ __('Marital status') }} @if ($asks['marital_status'])<span class="req">*</span>@endif</label>
+                                @if ($asks['marital_status'])
+                                    <select id="marital_status" name="marital_status" class="form-control form-select @error('marital_status') is-invalid @enderror">
+                                        <x-forms.marital-status-options :selected="old('marital_status')" />
+                                    </select>
+                                    @error('marital_status') <span class="invalid-feedback d-block">{{ $message }}</span> @enderror
+                                @else
+                                    <input id="marital_status" type="text" value="{{ __(\App\Services\Candidate\SkilledLabourListingService::MARITAL_STATUSES[$selected['marital_status']]) }}" class="form-control" readonly>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="cp-section">{{ __('Where you live') }}</div>

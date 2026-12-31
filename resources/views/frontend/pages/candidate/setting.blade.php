@@ -341,11 +341,8 @@
                                                 <div class="col-lg-6 mb-3">
                                                     <x-forms.label :required="true" name="marital_status"
                                                         class="body-font-4 d-block text-gray-900 rt-mb-8" />
-                                                    <select name="marital_status" class="rt-selectactive w-100-p">
-                                                        <option @if ($candidate->marital_status == 'married') selected @endif
-                                                            value="married">{{ __('married') }}</option>
-                                                        <option @if ($candidate->marital_status == 'single') selected @endif
-                                                            value="single">{{ __('single') }}</option>
+                                                    <select name="marital_status" class="rt-selectactive w-100-p" required>
+                                                        <x-forms.marital-status-options :selected="$candidate->marital_status" />
                                                     </select>
                                                     @error('marital_status')
                                                         <span class="invalid-feedback"

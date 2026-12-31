@@ -272,16 +272,10 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <x-forms.label name="marital_status" />
+                                    <x-forms.label name="marital_status" :required="false" />
                                     <select id="marital_status" name="marital_status"
                                         class="form-control @error('marital_status') is-invalid @enderror">
-                                        <option>{{ __('marital_status') }}</option>
-                                        <option value="married" @if ($candidate->marital_status == 'married') selected
-                                            @endif>
-                                            {{ __('married') }}</option>
-                                        <option value="single" @if ($candidate->marital_status == 'single') selected
-                                            @endif>
-                                            {{ __('single') }}</option>
+                                        <x-forms.marital-status-options :selected="old('marital_status', $candidate->marital_status)" />
                                     </select>
                                     @error('marital_status')
                                     <span class="invalid-feedback" role="alert">{{ __($message) }}</span>

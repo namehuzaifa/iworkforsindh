@@ -50,6 +50,7 @@ class CompleteProfileTest extends TestCase
             $table->unsignedBigInteger('user_id');
             $table->string('photo')->nullable();
             $table->string('gender')->nullable();
+            $table->string('marital_status')->nullable();
             $table->timestamp('birth_date')->nullable();
             $table->unsignedBigInteger('education_id')->nullable();
             $table->unsignedBigInteger('experience_id')->nullable();
@@ -112,7 +113,7 @@ class CompleteProfileTest extends TestCase
     private function submit(User $user, array $fields): array
     {
         $request = Request::create('/candidate/complete-profile', 'POST', $fields + [
-            'gender' => 'female', 'birth_date' => '25-12-1995',
+            'gender' => 'female', 'birth_date' => '25-12-1995', 'marital_status' => 'single',
             'education' => 1, 'experience' => 1, 'profession' => 1, 'district' => 'karachi',
         ]);
         $candidate = Candidate::findOrFail(1);
@@ -137,7 +138,7 @@ class CompleteProfileTest extends TestCase
         $this->assertFalse($asks['nic']);
         $this->assertFalse($asks['phone']);
         // a new account: the rest is still asked (the photo is there in this fixture)
-        $this->assertSame(['gender', 'birth_date', 'district', 'education', 'experience', 'profession'], array_keys(array_filter($asks)));
+        $this->assertSame(['gender', 'birth_date', 'marital_status', 'district', 'education', 'experience', 'profession'], array_keys(array_filter($asks)));
         [$rules] = ProfileCompletionService::rules($user, Candidate::findOrFail(1));
         $this->assertArrayNotHasKey('nic', $rules);
         $this->assertArrayNotHasKey('phone', $rules);
@@ -213,7 +214,8 @@ class CompleteProfileTest extends TestCase
     {
         $user = $this->account('4210112345673', '0312-1234567', $this->fullDetails());
 
-        $this->assertSame([], array_keys(array_filter(ProfileCompletionService::asks($user, Candidate::findOrFail(1)))));
+        // it has no marital status, which came later: that alone does not hold it back
+        $this->assertSame(['marital_status'], array_keys(array_filter(ProfileCompletionService::asks($user, Candidate::findOrFail(1)))));
         $this->assertNull(Candidate::findOrFail(1)->profile_completed_at);
 
         // the first check (login, or the first page) marks it complete
@@ -234,15 +236,15 @@ class CompleteProfileTest extends TestCase
         $this->assertFalse(ProfileCompletionService::isComplete($user));
         $this->assertNull(Candidate::findOrFail(1)->profile_completed_at);
         $asks = ProfileCompletionService::asks($user, Candidate::findOrFail(1));
-        $this->assertSame(['nic', 'gender', 'birth_date', 'profession'], array_keys(array_filter($asks)));
+        $this->assertSame(['nic', 'gender', 'birth_date', 'marital_status', 'profession'], array_keys(array_filter($asks)));
 
         [$rules] = ProfileCompletionService::rules($user, Candidate::findOrFail(1));
-        $this->assertEqualsCanonicalizing(['nic', 'gender', 'birth_date', 'profession', 'photo'], array_keys($rules));
+        $this->assertEqualsCanonicalizing(['nic', 'gender', 'birth_date', 'marital_status', 'profession', 'photo'], array_keys($rules));
 
         // an app that sends every field: only the missing ones are saved
         $request = Request::create('/x', 'POST', [
             'nic' => '42101-7654321-5', 'phone' => '0300-9999999', 'gender' => 'female', 'birth_date' => '01-02-1990',
-            'district' => 'karachi', 'education' => 1, 'experience' => 1, 'profession' => 2,
+            'district' => 'karachi', 'education' => 1, 'experience' => 1, 'profession' => 2, 'marital_status' => 'widowed',
         ]);
         ProfileCompletionService::normalize($request);
         [$rules, $messages] = ProfileCompletionService::rules($user, Candidate::findOrFail(1));
@@ -254,6 +256,7 @@ class CompleteProfileTest extends TestCase
         $this->assertSame('4210176543215', $user->nic);
         $this->assertSame('03121234567', $user->phone);          // had one: kept
         $this->assertSame('female', $candidate->gender);
+        $this->assertSame('widowed', $candidate->marital_status);
         $this->assertSame('1990-02-01', substr((string) $candidate->birth_date, 0, 10));
         $this->assertSame('Hyderabad', $candidate->district);     // had one: kept
         $this->assertSame(2, (int) $candidate->education_id);     // had one: kept
@@ -268,5 +271,82 @@ class CompleteProfileTest extends TestCase
         $this->assertFalse(ProfileCompletionService::isComplete($user));
         $this->assertFalse(\App\Services\Auth\RegistrationService::profileCompleted($user));
         $this->assertNull(Candidate::findOrFail(1)->profile_completed_at);
+    }
+
+    public function test_the_form_requires_the_marital_status(): void
+    {
+        $user = $this->account('4210112345673', '03121234567');
+
+        $this->assertSame(['marital_status' => ['Choose your marital status.']], $this->submit($user, ['marital_status' => '']));
+        $this->assertArrayHasKey('marital_status', $this->submit($user, ['marital_status' => 'Marital Status']));
+        $this->assertNull(Candidate::findOrFail(1)->profile_completed_at);
+
+        $this->assertSame([], $this->submit($user, ['marital_status' => 'divorced']));
+        $this->assertSame('divorced', Candidate::findOrFail(1)->marital_status);
+    }
+
+    public function test_a_candidate_who_finished_the_form_before_is_not_sent_back(): void
+    {
+        $user = $this->account('4210112345673', '03121234567', ['profile_completed_at' => '2026-12-01 10:00:00', 'gender' => 'male']);
+
+        $this->assertTrue(ProfileCompletionService::isComplete($user));
+        $this->assertNull(Candidate::findOrFail(1)->marital_status);
+    }
+
+    public function test_a_marital_status_the_account_has_is_kept(): void
+    {
+        $user = $this->account('4210112345673', '03121234567', ['marital_status' => 'Married']);
+        $candidate = Candidate::findOrFail(1);
+
+        $this->assertSame('married', ProfileCompletionService::values($user, $candidate)['marital_status']);
+        $this->assertFalse(ProfileCompletionService::asks($user, $candidate)['marital_status']);
+        $this->assertSame([], $this->submit($user, ['marital_status' => 'single']));
+        $this->assertSame('Married', Candidate::findOrFail(1)->marital_status);
+
+        // the old admin form saved its own label; that is no answer
+        DB::table('candidates')->where('id', 1)->update(['marital_status' => 'Marital Status']);
+        $this->assertTrue(ProfileCompletionService::asks($user, Candidate::findOrFail(1))['marital_status']);
+    }
+
+    /** What the app gets for these fields. */
+    private function fromApp(User $user, array $fields): \Illuminate\Http\JsonResponse
+    {
+        $request = Request::create('/api/candidate/complete-profile', 'POST', $fields + [
+            'gender' => 'female', 'birth_date' => '25-12-1995',
+            'education' => 2, 'experience' => 2, 'profession' => 2, 'district' => 'karachi',
+        ]);
+        $request->setUserResolver(fn () => $user);
+
+        return (new \App\Http\Controllers\Api\CandidateProfileCompletionController)->store($request);
+    }
+
+    public function test_an_app_that_knows_the_field_must_send_it_and_an_older_one_still_gets_through(): void
+    {
+        $user = $this->account('4210112345673', '03121234567');
+
+        $refused = $this->fromApp($user, ['marital_status' => '']);
+        $this->assertSame(422, $refused->status());
+        $this->assertSame(['marital_status'], array_keys((array) $refused->getData(true)['errors']));
+
+        $this->assertNull(Candidate::findOrFail(1)->profile_completed_at);
+        try {
+            $this->fromApp($user, []);
+        } catch (\Illuminate\Database\QueryException $e) {
+            // building the answer needs tables this small database does not have
+        }
+        $this->assertNotNull(Candidate::findOrFail(1)->profile_completed_at);
+        $this->assertNull(Candidate::findOrFail(1)->marital_status);
+    }
+
+    public function test_nobody_is_preselected_as_married(): void
+    {
+        foreach ([null, '', 'Marital Status'] as $none) {
+            $html = (string) $this->blade('<x-forms.marital-status-options :selected="$value" />', ['value' => $none]);
+            $this->assertMatchesRegularExpression('/value=""\s+selected/', $html);
+            $this->assertSame(1, substr_count($html, 'selected'));
+        }
+        $html = (string) $this->blade('<x-forms.marital-status-options selected="single" />');
+        $this->assertMatchesRegularExpression('/value="single"\s+selected/', $html);
+        $this->assertSame(1, substr_count($html, 'selected'));
     }
 }

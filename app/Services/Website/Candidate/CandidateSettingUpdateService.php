@@ -3,6 +3,7 @@
 namespace App\Services\Website\Candidate;
 
 use App\Services\AccountDeletionService;
+use App\Services\Candidate\SkilledLabourListingService;
 use App\Mail\SendEmailUpdateVerification;
 use App\Models\Candidate;
 use App\Models\ContactInfo;
@@ -202,7 +203,7 @@ class CandidateSettingUpdateService
     {
         $request->validate([
             'gender' => 'required',
-            'marital_status' => 'required',
+            'marital_status' => ['required', Rule::in(array_keys(SkilledLabourListingService::MARITAL_STATUSES))],
             'profession' => 'required',
             'status' => 'required',
         ]);

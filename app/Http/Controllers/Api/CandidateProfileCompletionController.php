@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Candidate\CandidateResource;
 use App\Services\Candidate\ProfileCompletionService;
+use App\Services\Candidate\SkilledLabourListingService;
 use App\Support\CandidateLocation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -54,6 +55,7 @@ class CandidateProfileCompletionController extends Controller
                     'experiences' => $list($options['experiences']),
                     'professions' => $list($options['professions']),
                     'genders' => collect(ProfileCompletionService::GENDERS)->map(fn ($name, $id) => ['id' => $id, 'name' => __($name)])->values(),
+                    'marital_statuses' => collect(SkilledLabourListingService::MARITAL_STATUSES)->map(fn ($name, $id) => ['id' => $id, 'name' => __($name)])->values(),
                 ],
                 'limits' => [
                     'min_age' => ProfileCompletionService::MIN_AGE,
@@ -75,6 +77,11 @@ class CandidateProfileCompletionController extends Controller
 
         ProfileCompletionService::normalize($request);
         [$rules, $messages] = ProfileCompletionService::rules($user, $candidate);
+        // app versions from before this field do not send it and could never
+        // finish the form; a version that has it is held to it
+        if (! $request->has('marital_status')) {
+            unset($rules['marital_status']);
+        }
         $validator = Validator::make($request->all(), $rules, $messages);
 
         if ($validator->fails()) {

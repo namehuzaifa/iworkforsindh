@@ -253,8 +253,7 @@
                                     <x-forms.label name="marital_status" :required="false" />
                                     <select id="marital_status" name="marital_status"
                                         class="form-control select2bs4 @error('marital_status') is-invalid @enderror">
-                                        <option value="married">{{ __('married') }}</option>
-                                        <option value="single">{{ __('single') }}</option>
+                                        <x-forms.marital-status-options :selected="old('marital_status')" />
                                     </select>
                                     @error('marital_status')
                                     <span class="invalid-feedback" role="alert">{{ __($message) }}</span>

@@ -14,8 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * "Complete your profile": photo, CNIC, mobile, gender, date of birth,
- * district or city, education, experience and profession. Every candidate
+ * "Complete your profile": photo, CNIC, mobile, gender, date of birth, marital
+ * status, district or city, education, experience and profession. Every candidate
  * gives them once, on the website (Website\CandidateProfileCompletionController)
  * or in the app (Api\CandidateProfileCompletionController), and the rules
  * and saving are the same in both.
@@ -24,7 +24,8 @@ use Illuminate\Validation\Rule;
  * already takes the CNIC and mobile, and older accounts may have given
  * the rest in Settings. What is already there is shown, not asked again;
  * anything sent for it is ignored, and it is changed in Settings. An older
- * account that already has every detail is let straight in (isComplete()).
+ * account that already has every detail is let straight in (isComplete());
+ * the marital status, asked since 2026-12-31, does not hold anyone back then.
  */
 class ProfileCompletionService
 {
@@ -48,7 +49,7 @@ class ProfileCompletionService
     }
 
     /** The form's fields, in order. */
-    public const FIELDS = ['photo', 'nic', 'phone', 'gender', 'birth_date', 'district', 'education', 'experience', 'profession'];
+    public const FIELDS = ['photo', 'nic', 'phone', 'gender', 'birth_date', 'marital_status', 'district', 'education', 'experience', 'profession'];
 
     /**
      * Which details the form still asks for (true): those the account does
@@ -72,6 +73,7 @@ class ProfileCompletionService
             'birth_date' => ! $birth || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $birth)
                 || $birth > now()->subYears(self::MIN_AGE)->toDateString()
                 || $birth < now()->subYears(self::MAX_AGE)->toDateString(),
+            'marital_status' => ! $have['marital_status'],
             'district' => ! $have['district'],
             'education' => ! $have['education'],
             'experience' => ! $have['experience'],
@@ -96,7 +98,11 @@ class ProfileCompletionService
             return true;
         }
 
-        if (in_array(true, self::asks($user, $candidate), true)) {
+        // the marital status is asked with the rest of the form, but does not
+        // bring back an older account that has everything else
+        $missing = array_filter(self::asks($user, $candidate));
+        unset($missing['marital_status']);
+        if ($missing) {
             return false;
         }
 
@@ -116,6 +122,8 @@ class ProfileCompletionService
         $chosen = fn ($value, $model) => $value && ($done || $value != $model::query()->min('id')) ? (int) $value : null;
 
         [$district, $otherCity] = CandidateLocation::choiceOf($candidate);
+        // the admin form used to save its own label here when none was chosen
+        $marital = strtolower((string) $candidate->marital_status);
 
         return [
             'education' => $chosen($candidate->education_id, Education::class),
@@ -125,6 +133,7 @@ class ProfileCompletionService
             'other_city' => $otherCity,
             'gender' => $candidate->gender ?: null,
             'birth_date' => $candidate->birth_date ? substr((string) $candidate->birth_date, 0, 10) : null,
+            'marital_status' => isset(SkilledLabourListingService::MARITAL_STATUSES[$marital]) ? $marital : null,
             'nic' => preg_match('/^\d{13}$/', PakistanId::digits($user->nic)) ? PakistanId::formatCnic($user->nic) : '',
             'phone' => PakistanId::normalizePhone($user->phone) ? PakistanId::formatPhone($user->phone) : '',
         ];
@@ -157,6 +166,7 @@ class ProfileCompletionService
             'photo' => [$candidate->getRawOriginal('photo') ? 'nullable' : 'required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:'.self::PHOTO_MAX_KB],
             'gender' => ['required', Rule::in(array_keys(self::GENDERS))],
             'birth_date' => ['required', 'date', 'before_or_equal:'.now()->subYears(self::MIN_AGE)->toDateString(), 'after_or_equal:'.now()->subYears(self::MAX_AGE)->toDateString()],
+            'marital_status' => ['required', Rule::in(array_keys(SkilledLabourListingService::MARITAL_STATUSES))],
             'education' => ['required', Rule::exists('education', 'id')],
             'experience' => ['required', Rule::exists('experiences', 'id')],
             'profession' => ['required', Rule::exists('professions', 'id')],
@@ -170,6 +180,7 @@ class ProfileCompletionService
             'birth_date.required' => __('Enter your date of birth.'),
             'birth_date.before_or_equal' => __('You must be at least 16 years old.'),
             'birth_date.after_or_equal' => __('Check your date of birth.'),
+            'marital_status.required' => __('Choose your marital status.'),
             'education.required' => __('Choose your education.'),
             'experience.required' => __('Choose your experience.'),
             'profession.required' => __('Choose your profession.'),
@@ -198,6 +209,7 @@ class ProfileCompletionService
         $details = array_filter([
             'gender' => $asks['gender'] ? $request->gender : null,
             'birth_date' => $asks['birth_date'] ? $request->birth_date.' 00:00:00' : null,
+            'marital_status' => $asks['marital_status'] ? $request->marital_status : null,
             'education_id' => $asks['education'] ? (int) $request->education : null,
             'experience_id' => $asks['experience'] ? (int) $request->experience : null,
             'profession_id' => $asks['profession'] ? (int) $request->profession : null,
