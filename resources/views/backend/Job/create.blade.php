@@ -38,53 +38,7 @@
                                         </div>
                                     </div>
 
-                                    <div class="row" id="company-input-container">
-                                        <div class="col-sm-12 form-group" id="company-input-select">
-                                            <label for="company_id" id="company_label">
-                                                {{ __('select') }} {{ __('company') }}
-                                                <span class="text-red font-weight-bold">*</span></label>
-                                            <select name="company_id"
-                                                class="form-control select2bs4 @error('company_id') is-invalid @enderror"
-                                                id="company_id" required>
-                                                <option value=""> {{ __('Choose a company') }}</option>
-                                                @foreach ($companies as $company)
-                                                    <option {{ old('company_id') == $company->id ? 'selected' : '' }}
-                                                        value="{{ $company->id }}"> {{ $company->user->name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                            @error('company_id')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
-
-                                        <div class="col-sm-12 form-group hidden" id="company_name_container">
-                                            <x-forms.label name="company_name" for="company_name" :required="true" />
-                                            <input id="company_name" type="text" name="company_name"
-                                                placeholder="{{ __('company_name') }}"
-                                                class="form-control  @error('company_name') is-invalid @enderror"
-                                                value="{{ old('company_name') }}">
-                                            @error('company_name')
-                                                <span class="invalid-feedback" style="display: block" role="alert">
-                                                    <strong>{{ $message }}</strong>
-                                                </span>
-                                            @enderror
-
-                                        </div>
-                                        <div class="col-sm-12 form-group">
-                                            <div class="form-check">
-                                                <div class="icheck-success d-inline">
-                                                    <input value="range" name="is_just_name" type="checkbox"
-                                                        class="form-check-input" {{--                                                {{ old('is_just_name')  ? 'checked':'' }} --}} id="just_name">
-                                                    <label class="form-check-label mr-5"
-                                                        for="just_name">{{ __('create_a_job_without_comapany_account') }}</label>
-                                                </div>
-                                            </div>
-
-                                        </div>
-                                    </div>
+                                    <x-forms.job-company :companies="$companies" />
                                     <div class="row form-group">
                                         <div class="col-md-12">
                                             <label for="category_id">
@@ -319,61 +273,9 @@
                                         </div>
                                     </div>
                                     <div class="row form-group">
-                                        <div class="col-md-12 mb-2">
-                                            <x-forms.label name="tags" for="tags" :required="true" />
-                                            <select name="tags[]"
-                                                class="form-control select2tags @error('tags') is-invalid @enderror"
-                                                multiple id="tags">
-                                                @foreach ($tags as $tag)
-                                                    <option
-                                                        {{ old('tags') ? (in_array($tag->id, old('tags')) ? 'selected' : '') : '' }}
-                                                        value="{{ $tag->id }}">
-                                                        {{ $tag->name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                            @error('tags')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
-                                        <div class="col-md-12 mb-2">
-                                            <x-forms.label name="benefits" for="benefits" :required="true" />
-                                            <select name="benefits[]"
-                                                class="form-control @error('benefits') is-invalid @enderror"
-                                                id="benefits" multiple>
-                                                @foreach ($benefits as $benefit)
-                                                    <option
-                                                        {{ old('benefits') ? (in_array($benefit->id, old('benefits')) ? 'selected' : '') : '' }}
-                                                        value="{{ $benefit->id }}">
-                                                        {{ $benefit->name }}</option>
-                                                @endforeach
-                                            </select>
-                                            @error('benefits')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
-                                        <div class="col-md-12 mb-2">
-                                            <x-forms.label name="skills" for="skill" :required="true" />
-                                            <select name="skills[]"
-                                                class="form-control @error('skills') is-invalid @enderror" id="skills"
-                                                multiple>
-                                                @foreach ($skills as $skill)
-                                                    <option
-                                                        {{ old('skills') ? (in_array($skill->id, old('skills')) ? 'selected' : '') : '' }}
-                                                        value="{{ $skill->id }}">
-                                                        {{ $skill->name }}</option>
-                                                @endforeach
-                                            </select>
-                                            @error('skills')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
+                                        <x-forms.job-options name="tags" :options="$tags" />
+                                        <x-forms.job-options name="benefits" :options="$benefits" />
+                                        <x-forms.job-options name="skills" :options="$skills" />
                                     </div>
                                 </div>
                             </div>
@@ -808,34 +710,6 @@
             applyOn == 'email' ? applyEmail.removeClass("d-none") : applyEmail.addClass("d-none");
             applyOn == 'custom_url' ? applyUrl.removeClass("d-none") : applyUrl.addClass("d-none");
         });
-    </script>
-    <script>
-        $("#just_name").change(function() {
-            if (this.checked) {
-                $('#company_name_container').show();
-                $('#company_label').find('span').hide();
-                $('#company-input-select').hide();
-                $('#company_name_container').find('span').show();
-                // Set the company_name field as required and remove required from company_id
-                $('#company_name').prop('required', true);
-                $('#company_id').prop('required', false);
-                $('#company_id').val(null);
-            } else {
-                $('#company_name_container').hide();
-                $('#company-input-select').show();
-                $('#company_label').find('span').show();
-                $('#company-input-container').show();
-
-                // Set the company_id field as required and remove required from company_name
-                $('#company_name').prop('required', false);
-                $('#company_id').prop('required', true);
-            }
-        });
-
-        @if (old('is_just_name'))
-            // Back after an error: keep the job without a company account.
-            $('#just_name').prop('checked', true).trigger('change');
-        @endif
     </script>
     {{-- textarea validation  --}}
     <script>

@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin\Job;
 
-use App\Http\Traits\JobAble;
 use App\Models\Benefit;
 use App\Models\Job;
 use App\Models\Skill;
@@ -11,8 +10,6 @@ use Carbon\Carbon;
 
 class JobUpdateService
 {
-    use JobAble;
-
     /**
      * Update job
      *
@@ -74,16 +71,15 @@ class JobUpdateService
             'status' => $status,
         ]);
 
-        // Benefits
-        $this->jobBenefitsSync(JobOptionIds::from(Benefit::class, $request->benefits, true), $job);
-
-        // Tags
-        $this->jobTagsSync(JobOptionIds::from(Tag::class, $request->tags), $job);
-
-        // skills
-        $skills = $request->skills ?? null;
-        if ($skills) {
-            $this->jobSkillsSync(JobOptionIds::from(Skill::class, $skills), $job);
+        // Benefits, tags and skills are optional: none chosen empties the list
+        if ($request->has('benefits')) {
+            $job->benefits()->sync(JobOptionIds::from(Benefit::class, $request->benefits, true));
+        }
+        if ($request->has('tags')) {
+            $job->tags()->sync(JobOptionIds::from(Tag::class, $request->tags));
+        }
+        if ($request->has('skills')) {
+            $job->skills()->sync(JobOptionIds::from(Skill::class, $request->skills));
         }
 
         // location

@@ -353,6 +353,58 @@ class AdminJobFormTest extends TestCase
         $this->assertSame(0, DB::table('skills')->count());
     }
 
+    public function test_an_edit_can_empty_the_optional_lists_and_older_forms_keep_them(): void
+    {
+        $job = $this->saved(['tags' => ['Night shift'], 'skills' => ['Welding'], 'benefits' => ['Free lunch']]);
+        $counts = fn () => [$job->tags()->count(), $job->skills()->count(), $job->benefits()->count()];
+
+        $payload = $this->payload();
+        unset($payload['tags'], $payload['benefits']);
+        $this->put(route('job.update', $job->id), $payload)->assertSessionHasNoErrors();
+        $this->assertSame([1, 1, 1], $counts());
+
+        $this->put(route('job.update', $job->id), $payload + ['tags' => '', 'skills' => '', 'benefits' => ''])->assertSessionHasNoErrors();
+        $this->assertNull(session('error'), (string) session('error'));
+        $this->assertSame([0, 0, 0], $counts());
+    }
+
+    private function companyFields(?Job $job, array $old = []): string
+    {
+        session()->put('_old_input', $old);
+
+        return (string) $this->blade('<x-forms.job-company :companies="$companies" :job="$job" />', [
+            'companies' => Company::with('user:id,name')->get(), 'job' => $job,
+        ]);
+    }
+
+    public function test_only_the_company_or_the_name_is_asked_for(): void
+    {
+        $account = $this->saved([]);
+        $nameOnly = (new Job)->forceFill(['company_id' => null, 'company_name' => 'Corner Shop']);
+
+        foreach ([[null, [], false], [$account, [], false], [$nameOnly, [], true],
+            [null, ['title' => 'x', 'is_just_name' => '1'], true], [$nameOnly, ['title' => 'x'], false]] as [$job, $old, $justName]) {
+            $html = $this->companyFields($job, $old);
+            $this->assertSame($justName, (bool) preg_match('/class="[^"]*d-none[^"]*" id="company-input-select"/', $html));
+            $this->assertSame(! $justName, (bool) preg_match('/class="[^"]*d-none[^"]*" id="company_name_container"/', $html));
+            $this->assertSame($justName, (bool) preg_match('/id="just_name"\s+checked/', $html));
+        }
+    }
+
+    public function test_tags_benefits_and_skills_are_not_shown_as_required(): void
+    {
+        session()->put('_old_input', []);
+        DB::table('tags')->insert(['id' => 5]);
+        DB::table('tag_translations')->insert(['tag_id' => 5, 'locale' => 'en', 'name' => 'Listed']);
+        $draw = fn () => (string) $this->blade('<x-forms.job-options name="tags" :options="$tags" />', ['tags' => \App\Models\Tag::all()]);
+        $this->assertStringNotContainsString('*', strip_tags($draw()));
+        $this->assertStringNotContainsString('selected', $draw());
+
+        session()->put('_old_input', ['tags' => ['5', 'Typed one']]);
+        $this->assertMatchesRegularExpression('/value="5"\s+selected/', $draw());
+        $this->assertStringContainsString('<option value="Typed one" selected>', $draw());
+    }
+
     public function test_the_form_has_one_email_box(): void
     {
         $form = file_get_contents(resource_path('views/backend/Job/create.blade.php'));

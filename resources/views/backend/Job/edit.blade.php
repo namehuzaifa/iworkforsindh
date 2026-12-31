@@ -38,58 +38,7 @@
                                         </div>
                                     </div>
 
-                                    {{-- Just Company Name  --}}
-                                    <div class="row form-group" id="company-input-container">
-                                        <div class="col-sm-6 form-group {{ !$job->company_id ? 'hidden' : '' }}"
-                                            id="company-input-select">
-                                            <label for="company_id" id="company_label">
-                                                {{ __('select') }} {{ __('company') }}
-                                                <span class="text-red font-weight-bold">*</span></label>
-                                            <select name="company_id"
-                                                class="form-control select2bs4 @error('company_id') is-invalid @enderror"
-                                                id="company_id">
-                                                <option value=""> {{ __('Select One') }}</option>
-                                                @foreach ($companies as $company)
-                                                    <option {{ $job->company_id == $company->id ? 'selected' : '' }}
-                                                        value="{{ $company->id }}"> {{ $company->user->name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                            @error('company_id')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
-                                        <div class="col-md-6 form-group {{ $job->company_id ? 'hidden' : '' }}"
-                                            id="company_name_container">
-                                            <label for="company_name"> :required="true"
-                                                {{ __('company_name') }}
-                                                <span class="text-red font-weight-bold ">*</span></label>
-                                            <input id="company_name" type="text" name="company_name"
-                                                placeholder="Company name"
-                                                class="form-control @error('company_name') is-invalid @enderror"
-                                                value="{{ $job->company_name }}">
-                                            @error('company_name')
-                                                <span class="invalid-feedback" style="display: block" role="alert">
-                                                    <strong>{{ $message }}</strong>
-                                                </span>
-                                            @enderror
-
-                                        </div>
-                                        <div class="col-sm-6 form-group">
-                                            <div class="form-check" style="margin-top: 38px">
-                                                <div class="icheck-success d-inline">
-                                                    <input value="range" name="is_just_name" type="checkbox"
-                                                        class="form-check-input" {{ $job->company_id ? '' : 'checked' }}
-                                                        {{--                                                {{ old('is_just_name')  ? 'checked':'' }} --}} id="just_name">
-                                                    <label class="form-check-label mr-5"
-                                                        for="just_name">{{ __('create_a_job_without_comapany_account') }}</label>
-                                                </div>
-                                            </div>
-
-                                        </div>
-                                    </div>
+                                    <x-forms.job-company :companies="$companies" :job="$job" />
 
 
 
@@ -104,11 +53,11 @@
                                                 <option value=""> {{ __('category') }}</option>
                                                 @foreach ($job_category as $category)
                                                     <option value="{{ $category->id }}"
-                                                        {{ $category->id == $job->category_id ? 'selected' : '' }}>
+                                                        {{ $category->id == old('category_id', $job->category_id) ? 'selected' : '' }}>
                                                         {{ $category->name }}</option>
                                                 @endforeach
                                             </select>
-                                            @error('company_id')
+                                            @error('category_id')
                                                 <span class="invalid-feedback" role="alert">
                                                     <strong>{{ __($message) }}</strong>
                                                 </span>
@@ -232,7 +181,7 @@
                                                 id="salary_type">
                                                 @foreach ($salary_types as $salary_type)
                                                     <option
-                                                        {{ $salary_type->id == $job->salary_type_id ? 'selected' : '' }}
+                                                        {{ $salary_type->id == old('salary_type', $job->salary_type_id) ? 'selected' : '' }}
                                                         value="{{ $salary_type->id }}"> {{ $salary_type->name }}
                                                     </option>
                                                 @endforeach
@@ -262,7 +211,7 @@
                                                 class="form-control select2bs4 @error('experience') is-invalid @enderror"
                                                 id="experience">
                                                 @foreach ($experiences as $experience)
-                                                    <option {{ $experience->id == $job->experience_id ? 'selected' : '' }}
+                                                    <option {{ $experience->id == old('experience', $job->experience_id) ? 'selected' : '' }}
                                                         value="{{ $experience->id }}"> {{ $experience->name }}
                                                     </option>
                                                 @endforeach
@@ -283,7 +232,7 @@
                                                 <option value=""> {{ __('job_role') }}</option>
                                                 @foreach ($job_roles as $role)
                                                     <option value="{{ $role->id }}"
-                                                        @if ($job->role_id == $role->id) selected @endif>
+                                                        @if (old('role_id', $job->role_id) == $role->id) selected @endif>
                                                         {{ $role->name }}
                                                     </option>
                                                 @endforeach
@@ -298,7 +247,7 @@
                                             <select id="education" name="education"
                                                 class="form-control select2bs4 @error('education') is-invalid @enderror">
                                                 @foreach ($educations as $education)
-                                                    <option {{ $education->id == $job->education_id ? 'selected' : '' }}
+                                                    <option {{ $education->id == old('education', $job->education_id) ? 'selected' : '' }}
                                                         value="{{ $education->id }}">{{ $education->name }}
                                                     </option>
                                                 @endforeach
@@ -317,7 +266,7 @@
                                                 class="form-control select2bs4 @error('job_type') is-invalid @enderror"
                                                 id="job_type">
                                                 @foreach ($job_types as $job_type)
-                                                    <option {{ $job_type->id == $job->job_type_id ? 'selected' : '' }}
+                                                    <option {{ $job_type->id == old('job_type', $job->job_type_id) ? 'selected' : '' }}
                                                         value="{{ $job_type->id }}">{{ $job_type->name }} </option>
                                                 @endforeach
                                             </select>
@@ -329,64 +278,9 @@
                                         </div>
                                     </div>
                                     <div class="row form-group">
-                                        <div class="col-md-12 mb-2">
-                                            <x-forms.label name="tags" for="tags" :required="true" />
-                                            <select name="tags[]"
-                                                class="form-control select2tags @error('tags') is-invalid @enderror"
-                                                multiple id="tags">
-                                                @foreach ($tags as $tag)
-                                                    <option
-                                                        @foreach ($job->tags as $job_tag)
-                                                {{ $job_tag->id == $tag->id ? 'selected' : '' }} @endforeach
-                                                        value="{{ $tag->id }}">
-                                                        {{ $tag->name }}
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                            @error('tags')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
-                                        <div class="col-md-12 mb-2">
-                                            <x-forms.label name="benefits" for="benefits" :required="true" />
-                                            <select name="benefits[]"
-                                                class="form-control @error('benefits') is-invalid @enderror"
-                                                id="benefits" multiple>
-                                                @foreach ($benefits as $benefit)
-                                                    <option
-                                                        @foreach ($job->benefits as $job_benefit)
-                                                {{ $job_benefit->id == $benefit->id ? 'selected' : '' }} @endforeach
-                                                        value="{{ $benefit->id }}">
-                                                        {{ $benefit->name }}</option>
-                                                @endforeach
-                                            </select>
-                                            @error('benefits')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
-                                        <div class="col-md-12">
-                                            <x-forms.label name="skills" for="skill" :required="true" />
-                                            <select name="skills[]"
-                                                class="form-control @error('skills') is-invalid @enderror" id="skills"
-                                                multiple>
-                                                @foreach ($skills as $skill)
-                                                    <option
-                                                        @foreach ($job->skills as $job_skill)
-                                                {{ $job_skill->id == $skill->id ? 'selected' : '' }} @endforeach
-                                                        value="{{ $skill->id }}">
-                                                        {{ $skill->name }}</option>
-                                                @endforeach
-                                            </select>
-                                            @error('skills')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
+                                        <x-forms.job-options name="tags" :options="$tags" :job="$job" />
+                                        <x-forms.job-options name="benefits" :options="$benefits" :job="$job" />
+                                        <x-forms.job-options name="skills" :options="$skills" :job="$job" />
                                     </div>
                                 </div>
                             </div>
@@ -403,15 +297,15 @@
                                             <select name="apply_on"
                                                 class="form-control @error('apply_on') is-invalid @enderror"
                                                 id="apply_on">
-                                                <option value="" {{ $job->apply_on === '' ? 'selected' : '' }}>
+                                                <option value="" {{ old('apply_on', $job->apply_on) === '' ? 'selected' : '' }}>
                                                     {{ __('select_one') }}</option>
-                                                <option value="app" {{ $job->apply_on === 'app' ? 'selected' : '' }}>
+                                                <option value="app" {{ old('apply_on', $job->apply_on) === 'app' ? 'selected' : '' }}>
                                                     {{ __('on_our_platform') }}</option>
                                                 <option value="email"
-                                                    {{ $job->apply_on === 'email' ? 'selected' : '' }}>
+                                                    {{ old('apply_on', $job->apply_on) === 'email' ? 'selected' : '' }}>
                                                     {{ __('on_your_email_address') }}</option>
                                                 <option value="custom_url"
-                                                    {{ $job->apply_on === 'custom_url' ? 'selected' : '' }}>
+                                                    {{ old('apply_on', $job->apply_on) === 'custom_url' ? 'selected' : '' }}>
                                                     {{ __('on_a_custom_url') }}</option>
                                             </select>
                                             @error('apply_on')
@@ -420,11 +314,11 @@
                                                 </span>
                                             @enderror
                                         </div>
-                                        <div class="col-sm-12 col-md-12 {{ $job->apply_on === 'email' ? '' : 'd-none' }}"
+                                        <div class="col-sm-12 col-md-12 {{ old('apply_on', $job->apply_on) === 'email' ? '' : 'd-none' }}"
                                             id="apply_email_div">
                                             <x-forms.label name="apply_email" for="apply_email" :required="true" />
                                             <input id="apply_email" type="email" name="apply_email"
-                                                placeholder="{{ __('apply_email') }}" value="{{ $job->apply_email }}"
+                                                placeholder="{{ __('apply_email') }}" value="{{ old('apply_email', $job->apply_email) }}"
                                                 class="form-control @error('apply_email') is-invalid @enderror">
                                             @error('apply_email')
                                                 <span class="invalid-feedback" role="alert">
@@ -432,11 +326,11 @@
                                                 </span>
                                             @enderror
                                         </div>
-                                        <div class="col-sm-12 col-md-12 {{ $job->apply_on == 'custom_url' ? '' : 'd-none' }}"
+                                        <div class="col-sm-12 col-md-12 {{ old('apply_on', $job->apply_on) === 'custom_url' ? '' : 'd-none' }}"
                                             id="apply_url_div">
                                             <x-forms.label name="apply_url" for="apply_url" :required="true" />
                                             <input id="apply_url" type="url" name="apply_url"
-                                                placeholder="{{ __('apply_url') }}" value="{{ $job->apply_url }}"
+                                                placeholder="{{ __('apply_url') }}" value="{{ old('apply_url', $job->apply_url) }}"
                                                 class="form-control @error('apply_url') is-invalid @enderror">
                                             @error('apply_url')
                                                 <span class="invalid-feedback" role="alert">
@@ -459,7 +353,7 @@
                                             <div class="icheck-success d-inline">
                                                 <input value="featured" name="badge" type="checkbox"
                                                     class="form-check-input" id="featured"
-                                                    {{ $job->featured ? 'checked' : '' }}>
+                                                    @checked(session()->hasOldInput() ? old('badge') === 'featured' : $job->featured)>
                                                 <label class="form-check-label mr-5"
                                                     for="featured">{{ __('featured') }}</label>
                                             </div>
@@ -473,7 +367,7 @@
                                             <div class="icheck-success d-inline">
                                                 <input value="highlight" name="badge" type="checkbox"
                                                     class="form-check-input" id="highlight"
-                                                    {{ $job->highlight ? 'checked' : '' }}>
+                                                    @checked(session()->hasOldInput() ? old('badge') === 'highlight' : $job->highlight)>
                                                 <label class="form-check-label mr-5"
                                                     for="highlight">{{ __('highlight') }}</label>
                                             </div>
@@ -487,7 +381,7 @@
                                             <div class="icheck-success d-inline">
                                                 <input value="1" name="is_remote" type="checkbox"
                                                     class="form-check-input" id="is_remote"
-                                                    {{ $job->is_remote ? 'checked' : '' }}>
+                                                    @checked(session()->hasOldInput() ? old('is_remote') : $job->is_remote)>
                                                 <label class="form-check-label mr-5"
                                                     for="is_remote">{{ __('remote') }}</label>
                                             </div>
@@ -809,20 +703,5 @@
         $(document).ready(function() {
             $("[data-toggle=tooltip]").tooltip()
         })
-    </script>
-    <script>
-        $("#just_name").change(function() {
-            if (this.checked) {
-                $('#company_name_container').show();
-                $('#company_label').find('span').hide();
-                $('#company-input-select').hide();
-                $('#company_name_container').find('span').show();
-            } else {
-                $('#company_name_container').hide();
-                $('#company-input-select').show();
-                $('#company_label').find('span').show();
-                $('#company-input-container').show();
-            }
-        });
     </script>
 @endsection
