@@ -11,6 +11,7 @@ use App\Models\JobRole;
 use App\Models\JobRoleTranslation;
 use App\Notifications\Admin\NewEditedJobAvailableNotification;
 use App\Notifications\Website\Company\EditApproveNotification;
+use App\Support\JobSalary;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Notification;
 
@@ -25,13 +26,8 @@ class CompanyUpdateService
      */
     public function execute($request, $job): Job
     {
-        $min = $request->min_salary;
-        $max = $request->max_salary;
-
-        $request->validate([
-            'min_salary' => 'nullable|numeric|between:0,'.$max,
-            'max_salary' => 'nullable|numeric|min:'.$min,
-        ]);
+        JobSalary::prepare($request);
+        $request->validate(JobSalary::rules($request));
 
         if ($request->apply_on === 'custom_url') {
             $request->validate([

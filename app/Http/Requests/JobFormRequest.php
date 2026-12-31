@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\JobLocation;
+use App\Support\JobSalary;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,6 +19,11 @@ class JobFormRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation()
+    {
+        JobSalary::prepare($this);
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *
@@ -25,9 +31,6 @@ class JobFormRequest extends FormRequest
      */
     public function rules()
     {
-        $min = $this->input('min_salary');
-        $max = $this->input('max_salary');
-
         if ($this->method() == 'PUT') {
             return [
                 'title' => 'required|string|max:255',
@@ -41,14 +44,13 @@ class JobFormRequest extends FormRequest
                 'job_type' => 'required',
                 'salary_mode' => 'required',
                 'custom_salary' => 'required_if:salary_mode,==,custom',
-                'min_salary' => 'nullable|numeric|between:0,'.$max,
-                'max_salary' => 'nullable|numeric|min:'.$min,
+                ...JobSalary::rules($this),
                 'salary_type' => 'required',
-                'deadline' => 'required',
+                'deadline' => 'required|date',
                 'description' => 'required|string|min:50',
-                'apply_on' => 'nullable',
-                'apply_email' => 'nullable|email',
-                'apply_url' => 'nullable|url',
+                'apply_on' => 'required|in:app,email,custom_url',
+                'apply_email' => 'nullable|required_if:apply_on,email|email',
+                'apply_url' => 'nullable|required_if:apply_on,custom_url|url',
                 'featured' => 'nullable|numeric',
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
@@ -70,14 +72,13 @@ class JobFormRequest extends FormRequest
                 'job_type' => 'nullable',
                 'salary_mode' => 'required',
                 'custom_salary' => 'required_if:salary_mode,==,custom',
-                'min_salary' => 'nullable|numeric|between:0,'.$max,
-                'max_salary' => 'nullable|numeric|min:'.$min,
+                ...JobSalary::rules($this),
                 'salary_type' => 'nullable',
-                'deadline' => 'required',
+                'deadline' => 'required|date',
                 'description' => 'required|string|min:50',
-                'apply_on' => 'nullable',
-                'apply_email' => 'nullable|email',
-                'apply_url' => 'nullable|url',
+                'apply_on' => 'required|in:app,email,custom_url',
+                'apply_email' => 'nullable|required_if:apply_on,email|email',
+                'apply_url' => 'nullable|required_if:apply_on,custom_url|url',
                 'featured' => 'nullable|numeric',
                 'highlight' => 'nullable|numeric',
                 'is_remote' => 'nullable|numeric',
@@ -92,6 +93,7 @@ class JobFormRequest extends FormRequest
     {
         return [
             'job_city' => __('city'),
+            'apply_on' => __('receive_applications'),
         ];
     }
 

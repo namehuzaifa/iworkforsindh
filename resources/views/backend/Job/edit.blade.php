@@ -15,6 +15,7 @@
                     <form class="form-horizontal" action="{{ route('job.update', $job->id) }}" method="POST">
                         @method('PUT')
                         @csrf
+                        <x-forms.error-list />
                         <div class="section pt-3" id="job-details">
                             <div class="card mb-0">
                                 <div class="card-header">
@@ -132,7 +133,7 @@
                                             <label for="deadline">
                                                 {{ __('deadline') }}
                                             </label>
-                                            <input id="deadline" type="text" name="deadline" placeholder="MM/DD/YYYY"
+                                            <input id="deadline" type="text" name="deadline" placeholder="YYYY-MM-DD"
                                                 value="{{ old('deadline', $job->deadline) }}"
                                                 class="form-control @error('deadline') is-invalid @enderror">
                                             @error('deadline')

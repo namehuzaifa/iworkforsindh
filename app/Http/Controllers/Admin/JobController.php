@@ -143,7 +143,7 @@ class JobController extends Controller
             abort_if(! userCan('job.create'), 403);
 
             $data['countries'] = Country::all();
-            $data['companies'] = Company::all();
+            $data['companies'] = Company::with('user:id,name')->get();
             $data['job_category'] = JobCategory::all()->sortBy('name');
             $data['job_roles'] = JobRole::all()->sortBy('name');
             $data['experiences'] = Experience::all();
@@ -245,9 +245,10 @@ class JobController extends Controller
 
             return redirect()->route('job.index');
         } catch (\Exception $e) {
+            report($e);
             flashError('An error occurred: '.$e->getMessage());
 
-            return back();
+            return back()->withInput();
         }
     }
 
@@ -279,7 +280,7 @@ class JobController extends Controller
         try {
             abort_if(! userCan('job.update'), 403);
 
-            $data['companies'] = Company::all();
+            $data['companies'] = Company::with('user:id,name')->get();
             $data['job_category'] = JobCategory::all()->sortBy('name');
             $data['job_roles'] = JobRole::all()->sortBy('name');
             $data['experiences'] = Experience::all();
@@ -319,9 +320,10 @@ class JobController extends Controller
 
             return back();
         } catch (\Exception $e) {
+            report($e);
             flashError('An error occurred: '.$e->getMessage());
 
-            return back();
+            return back()->withInput();
         }
     }
 

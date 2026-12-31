@@ -3,8 +3,12 @@
 namespace App\Services\Admin\Job;
 
 use App\Http\Traits\JobAble;
+use App\Models\Benefit;
 use App\Models\Job;
+use App\Models\Skill;
+use App\Models\Tag;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class JobCreateService
 {
@@ -13,9 +17,17 @@ class JobCreateService
     /**
      * Create job
      *
+     * All or nothing: if any part cannot be saved, no half-made job is left
+     * behind for the next try to duplicate.
+     *
      * @return Job $jobCreated
      */
     public function execute($request): Job
+    {
+        return DB::transaction(fn () => $this->create($request));
+    }
+
+    private function create($request): Job
     {
         // Highlight & featured
         $highlight = $request->badge == 'highlight' ? 1 : 0;
@@ -66,19 +78,19 @@ class JobCreateService
         // Benefits insert
         $benefits = $request->benefits ?? null;
         if ($benefits) {
-            $this->jobBenefitsInsert($request->benefits, $jobCreated);
+            $this->jobBenefitsInsert(JobOptionIds::from(Benefit::class, $benefits, true), $jobCreated);
         }
 
         // Tags insert
         $tags = $request->tags ?? null;
         if ($tags) {
-            $this->jobTagsInsert($request->tags, $jobCreated);
+            $this->jobTagsInsert(JobOptionIds::from(Tag::class, $tags), $jobCreated);
         }
 
         // skills insert
         $skills = $request->skills ?? null;
         if ($skills) {
-            $this->jobSkillsInsert($request->skills, $jobCreated);
+            $this->jobSkillsInsert(JobOptionIds::from(Skill::class, $skills), $jobCreated);
         }
 
         // location insert

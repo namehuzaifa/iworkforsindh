@@ -14,6 +14,7 @@
                 <div class="col-md-8">
                     <form class="form-horizontal" id="myForm" action="{{ route('job.store') }}" method="POST">
                         @csrf
+                        <x-forms.error-list />
                         <div class="section pt-3" id="job-details">
                             <div class="card mb-0">
                                 <div class="card-header">
@@ -59,23 +60,8 @@
                                             @enderror
                                         </div>
 
-                                        <div class="col-sm-12 col-md-12 d-none mt-2" id="apply_email_div">
-                                            <x-forms.label name="apply_email" for="apply_email" :required="true" />
-                                            <input id="apply_email" type="email" name="apply_email"
-                                                placeholder="{{ __('apply_email') }}"
-                                                class="form-control @error('apply_email') is-invalid @enderror">
-                                            @error('apply_email')
-                                                <span class="invalid-feedback" role="alert">
-                                                    <strong>{{ __($message) }}</strong>
-                                                </span>
-                                            @enderror
-                                        </div>
-
-
                                         <div class="col-sm-12 form-group hidden" id="company_name_container">
-                                            <x-forms.label name="company_name" for="company_name" :required="true">
-                                                {{ __('company_name') }}
-                                                <span class="text-red font-weight-bold hidden">*</span></x-forms.label>
+                                            <x-forms.label name="company_name" for="company_name" :required="true" />
                                             <input id="company_name" type="text" name="company_name"
                                                 placeholder="{{ __('company_name') }}"
                                                 class="form-control  @error('company_name') is-invalid @enderror"
@@ -136,7 +122,7 @@
                                         <div class="col-sm-12 col-md-6">
                                             <x-forms.label name="deadline" for="deadline" :required="true" />
                                             <input id="deadline" type="text" name="deadline"
-                                                placeholder="MM/DD/YYYY"
+                                                placeholder="YYYY-MM-DD"
                                                 class="form-control @error('deadline') is-invalid @enderror"
                                                 value="{{ old('deadline') }}" required>
                                             @error('deadline')
@@ -424,9 +410,10 @@
                                                 </span>
                                             @enderror
                                         </div>
-                                        <div class="col-sm-12 col-md-12 d-none mt-2" id="apply_email_div">
+                                        <div class="col-sm-12 col-md-12 mt-2 {{ old('apply_on') === 'email' ? '' : 'd-none' }}"
+                                            id="apply_email_div">
                                             <x-forms.label name="apply_email" for="apply_email" :required="true" />
-                                            <input id="apply_email" type="email" name="apply_email"
+                                            <input id="apply_email" type="email" name="apply_email" value="{{ old('apply_email') }}"
                                                 placeholder="{{ __('apply_email') }}"
                                                 class="form-control @error('apply_email') is-invalid @enderror">
                                             @error('apply_email')
@@ -435,9 +422,10 @@
                                                 </span>
                                             @enderror
                                         </div>
-                                        <div class="col-sm-12 col-md-12 d-none mt-2" id="apply_url_div">
+                                        <div class="col-sm-12 col-md-12 mt-2 {{ old('apply_on') === 'custom_url' ? '' : 'd-none' }}"
+                                            id="apply_url_div">
                                             <x-forms.label name="apply_url" for="apply_url" :required="true" />
-                                            <input id="apply_url" type="url" name="apply_url"
+                                            <input id="apply_url" type="url" name="apply_url" value="{{ old('apply_url') }}"
                                                 placeholder="{{ __('apply_url') }}"
                                                 class="form-control @error('apply_url') is-invalid @enderror">
                                             @error('apply_url')
@@ -843,6 +831,11 @@
                 $('#company_id').prop('required', true);
             }
         });
+
+        @if (old('is_just_name'))
+            // Back after an error: keep the job without a company account.
+            $('#just_name').prop('checked', true).trigger('change');
+        @endif
     </script>
     {{-- textarea validation  --}}
     <script>
