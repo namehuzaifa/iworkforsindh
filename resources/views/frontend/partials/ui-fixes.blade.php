@@ -9,6 +9,21 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
+   0. Page width
+   The content of every page is at most 1400px wide; coloured backgrounds still
+   fill the screen. The modern design sets the same width with --container in
+   public/themes/modern/css/theme.css. Below 1520px it stays at the 1320px of the
+   compiled CSS (the arrows of the job sliders stand 50px outside the page),
+   unless Admin > Settings > Custom CSS says otherwise.
+   -------------------------------------------------------------------------- */
+@media (min-width: 1520px) {
+    .container, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl,
+    .container.container-full-xxl { max-width: 1400px; }
+}
+/* the resume maker is a page of its own in a frame */
+.cvmaker_div iframe { display: block; max-width: 1400px; margin-inline: auto; }
+
+/* --------------------------------------------------------------------------
    1. Select2 dropdown arrow
    The theme hides Select2's own triangle (`.select2-selection__arrow b`) and
    draws the arrow with an icon font instead (`content:"\f102"; font-family:

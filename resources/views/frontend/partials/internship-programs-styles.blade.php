@@ -36,7 +36,7 @@
     .home-internships > .container {
         position: relative;
         z-index: 1;
-        max-width: 1320px;
+        max-width: 1400px;
         padding-inline: 32px;
     }
 
