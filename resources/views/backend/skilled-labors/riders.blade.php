@@ -1,5 +1,23 @@
 @extends('backend.layouts.app')
 
+@section('title')
+    {{ __('Riders') }}
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">{{ __('Riders') }}</h1>
+        </div>
+        <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('dashboard') }}</a></li>
+                <li class="breadcrumb-item active">{{ __('Riders') }}</li>
+            </ol>
+        </div>
+    </div>
+@endsection
+
 @section('content')
     <!-- DataTable CSS CDN -->
     <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.css">
@@ -7,9 +25,7 @@
     <!-- DataTable Buttons CSS CDN -->
     <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.2.2/css/buttons.dataTables.css">
     
-    <div class="container">
-        <h2 class="mb-4">Riders</h2>
-
+    <div class="card ui-panel">
         <table id="regionTable" class="table table-bordered table-striped">
 
             <thead>

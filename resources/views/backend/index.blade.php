@@ -1,690 +1,407 @@
+{{-- The dashboard. The live numbers come from App\Services\Admin\DashboardStats (counted
+     every five minutes), the hand-entered ones from DashboardFigures, the charts are drawn by
+     public/backend/js/admin-dashboard.js. --}}
 @extends('backend.layouts.app')
 @section('title')
     {{ __('dashboard') }}
 @endsection
+
+@php
+    $regions = ['label' => __('Candidate Region'), 'url' => route('candidates.regions'), 'text' => __('View candidates by district')];
+    $week = fn ($count) => $count ? __('+:count in the last 7 days', ['count' => number_format($count)]) : __('None new in the last 7 days');
+    $sets = [
+        'website' => [
+            'main' => [
+                [__('total_candidates'), $figures['candidates'], null, route('candidate.index')],
+                [__('total_employers'), $figures['companies'], null, route('company.index')],
+                [__('active_jobs'), $figures['jobs'], null, route('job.index')],
+                [__('Visitors'), $figures['visitors'], null, null],
+            ],
+            'more' => [
+                [__('total_verified_users'), $figures['verified_users']],
+                [__('all_jobs'), $figures['all_jobs']],
+                [__('pending_jobs'), $figures['pending_jobs']],
+                [__('expired_jobs'), $figures['expired_jobs']],
+                [__('Learn & Earn enrolled candidates'), $figures['learn_enrolled']],
+                [__('Courses completed'), $figures['courses_completed']],
+                [__('Ongoing courses'), $figures['courses_ongoing']],
+            ],
+        ],
+        'live' => [
+            'main' => [
+                [__('total_candidates'), number_format($stats['candidates']), $week($stats['week']['candidates']), route('candidate.index')],
+                [__('total_employers'), number_format($stats['companies']), $week($stats['week']['companies']), route('company.index')],
+                [__('active_jobs'), number_format($stats['jobs']['active']), $week($stats['week']['jobs']), route('job.index')],
+                [__('Applications'), number_format($stats['applications']), $week($stats['week']['applications']), route('applied.jobs')],
+            ],
+            'more' => [
+                [__('total_verified_users'), number_format($stats['verified_users'])],
+                [__('all_jobs'), number_format($stats['jobs']['all'])],
+                [__('pending_jobs'), number_format($stats['jobs']['pending'])],
+                [__('expired_jobs'), number_format($stats['jobs']['expired'])],
+                [__('Skilled Workers'), number_format($stats['workers'])],
+                [__('Courses'), number_format($stats['courses'])],
+                [__('Counseling bookings'), number_format($stats['bookings'])],
+            ],
+        ],
+    ];
+    $series = [
+        'candidates' => __('Candidates'),
+        'companies' => __('Companies'),
+        'jobs' => __('jobs'),
+        'applications' => __('Applications'),
+    ];
+    $jobStates = [
+        ['active', __('Active'), $stats['jobs']['active']],
+        ['pending', __('Pending'), $stats['jobs']['pending']],
+        ['expired', __('Expired'), $stats['jobs']['expired']],
+    ];
+    $toDo = array_sum(array_column($waiting, 'count'));
+@endphp
+
 @section('breadcrumbs')
-    <div class="row mb-2">
-        <div class="col-sm-6">
+    <div class="dash-head">
+        <div>
             <h1 class="m-0">{{ __('dashboard') }}</h1>
+            <p>{{ now()->format('l, d F Y') }}</p>
         </div>
+        <form action="{{ route('admin.dashboard.refresh') }}" method="post">
+            @csrf
+            <span>{{ __('Live data counted :time', ['time' => $stats['at']->diffForHumans()]) }}</span>
+            <button type="submit" class="btn btn-default"><i class="bi bi-arrow-clockwise"></i> {{ __('Count again') }}</button>
+        </form>
     </div>
 @endsection
 
-
 @section('content')
-    @if($appSetup->where('status', 0)->count())
+    @if ($appSetup->where('status', 0)->count())
         <x-setup-guide />
     @endif
-   
-    {{-- Static --}}
-    <div class="row static" style="display:none">
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-info elevation-1"><i class="fas fa-dollar-sign"></i></span>
-                
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('Candidate Region') }}</span>
-                    <a href="{{ route('candidates.regions') }}"><span class="info-box-number"> {{ 'View candidates region' }}</span></a>
-                </div>
 
-                
+    {{-- Figures: hand-entered or counted --}}
+    <section class="card dash-figures" data-figures>
+        <div class="card-header dash-bar">
+            <h2 class="card-title">{{ __('Figures') }}</h2>
+            <div class="ui-switch" role="group" aria-label="{{ __('Figures') }}">
+                <button type="button" data-figures-show="website" aria-pressed="true">{{ __('Website figures') }}</button>
+                <button type="button" data-figures-show="live" aria-pressed="false">{{ __('Live data') }}</button>
             </div>
         </div>
-        <div class="clearfix hidden-md-up"></div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-warning elevation-1"><i class="fas fa-users"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('total_candidates') }}</span>
-                    <span class="info-box-number">{{ \App\Services\Website\PublicFigures::entered('candidates') ?? 119520 }}</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-info elevation-1"><i class="fas fa-users"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('total_employers') }}</span>
-                    <span class="info-box-number">{{ \App\Services\Website\PublicFigures::entered('companies') ?? 695 }}</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-success elevation-1"><i class="fas fa-user-check"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('total_verified_users') }}</span>
-                    <span class="info-box-number">119520</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-success elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('active_jobs') }}</span>
-                    <span class="info-box-number">{{ \App\Services\Website\PublicFigures::entered('jobs') ?? 17300 }}</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-warning elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('expired_jobs') }}</span>
-                    <span class="info-box-number">8150</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-danger elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('pending_jobs') }}</span>
-                    <span class="info-box-number">20</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-info elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('all_jobs') }}</span>
-                    <span class="info-box-number">25450</span>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-success elevation-1"><i class="fas fa-certificate"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">Learn & Earn Enroll Candidates</span>
-                    <span class="info-box-number">5056</span>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-success elevation-1"><i class="fas fa-certificate"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">Courses Completed </span>
-                    <span class="info-box-number">2885</span>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-warning elevation-1"><i class="fas fa-th"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">Ongoing Courses</span>
-                    <span class="info-box-number">2171</span>
-                </div>
-            </div>
-        </div>
-        
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-success elevation-1"><i class="fas fa-user-check"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">Visitor</span>
-                    <span class="info-box-number">5.3 M</span>
-                </div>
-            </div>
-        </div>
-    </div>
-    {{-- Static end --}}
-
-    {{-- original --}}
-    <div class="row original">
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box">
-                <span class="info-box-icon bg-info elevation-1"><i class="fas fa-dollar-sign"></i></span>
-                
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('Candidate Region') }}</span>
-                    <a href="{{ route('candidates.regions') }}"><span class="info-box-number"> {{ 'View candidates region' }}</span></a>
-                </div>
-
-                {{-- <div class="info-box-content">
-                    <span class="info-box-text">{{ __('earnings') }}</span>
-                    <span class="info-box-number">
-                        {{ currencyPosition($data['earnings']) }}
-                        @if($data['earnings'] == null || $data['earnings'] == 0) 0 @endif
-                        <span data-toggle="tooltip"
-                            title="All the earnings are converted to '{{ config('jobpilot.currency') }}' currency">
-                            title="All the earnings are converted to '{{ config('templatecookie.currency') }}' currency">
-                            <x-svg.info-icon />
-                        </span>
-                    </span>
-                </div> --}}
-            </div>
-        </div>
-        <div class="clearfix hidden-md-up"></div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-warning elevation-1"><i class="fas fa-users"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('total_candidates') }}</span>
-                    <span class="info-box-number"> {{ $data['candidates'] }}</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-info elevation-1"><i class="fas fa-users"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('total_employers') }}</span>
-                    <span class="info-box-number">{{ $data['companies'] }}</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-success elevation-1"><i class="fas fa-user-check"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('total_verified_users') }}</span>
-                    <span class="info-box-number">{{ $data['verified_users'] }}</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-success elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('active_jobs') }}</span>
-                    <span class="info-box-number">{{ $data['active_jobs'] }}</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-warning elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('expired_jobs') }}</span>
-                    <span class="info-box-number">{{ $data['expire_jobs'] }}</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-danger elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('pending_jobs') }}</span>
-                    <span class="info-box-number">{{ $data['pending_jobs'] }}</span>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-sm-6 col-md-3">
-            <div class="info-box mb-3">
-                <span class="info-box-icon bg-info elevation-1"><i class="fas fa-briefcase"></i></span>
-
-                <div class="info-box-content">
-                    <span class="info-box-text">{{ __('all_jobs') }}</span>
-                    <span class="info-box-number">{{ $data['all_jobs'] }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
-    {{-- original end --}}
-    <div class="row">
-        <div class="col-md-6" style="display: none">
-            <!-- BAR CHART -->
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('your_earnings_overview_of_this_year') }}</h3>
-                </div>
-                <div class="card-body">
-                    <div class="chart">
-                        <canvas id="barChart" class="chart-design"></canvas>
-                    </div>
-                </div>
-                <!-- /.card-body -->
-            </div>
-            <!-- /.card -->
-        </div>
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header">
-                    <h3 class="card-title">{{ __('popular_location') }}</h3>
-                </div>
-                @if (count($popular_countries->pluck('country')->all()) == 0)
-                <div class="card-body">
-                    <table class="table table-vcenter mb-0">
-                                <tr>
-                                    <td colspan="4" class="text-center">
-                                        <div class="empty py-5">
-                                            <x-not-found message="{{ __('no_data_found') }}" />
-                                        </div>
-                                    </td>
-                                </tr>
-                        </tbody>
-                    </table>
-                </div>
-                @else
-                <div class="card-body">
-                    <canvas id="locationChart" class="chart-design"></canvas>
-                </div>
-                @endif
-                <!-- /.card-body -->
-            </div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-12 col-lg-12">
-            <div class="card">
-                <div class="card-header">
-                    <div class=" d-flex justify-content-between align-items-center">
-                        <h3 class="card-title">{{ __('recently_published_jobs') }}</h3>
-                        <a href="{{ route('job.index') }}" class="btn btn-dark">{{ __('view_all') }}</a>
-                    </div>
-                </div>
-                <div class="card-table table-responsive p-0">
-                    <table class="table table-vcenter mb-0">
-                        <thead>
-                            <tr>
-                                <th>{{ __('title') }}</th>
-                                <th>{{ __('experience') }}</th>
-                                <th>{{ __('job_type') }}</th>
-                                <th>{{ __('action') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if ($latest_jobs->count() > 0)
-                                @foreach ($latest_jobs as $latest)
-                                    <tr>
-                                        <td>
-                                            <a href="{{ route('job.show', $latest->id) }}">
-                                                {{ $latest->title }}
-                                            </a>
-                                        </td>
-                                        <td class="text-muted">
-                                            {{ $latest->experience ? $latest->experience->name : '' }}</td>
-                                        <td class="text-muted">{{ $latest->job_type ? $latest->job_type->name : '' }}
-                                        </td>
-                                        <td class="text-muted">
-                                            <a href="{{ route('job.show', $latest->id) }}" class="btn bg-info ml-1">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            @else
-                                <tr>
-                                    <td colspan="4" class="text-center">
-                                        <div class="empty py-5">
-                                            <x-not-found message="{{ __('no_data_found') }}" />
-                                        </div>
-                                    </td>
-                                </tr>
+        @foreach ($sets as $name => $set)
+            <div data-figures-set="{{ $name }}" @if ($name !== 'website') hidden @endif>
+                <div class="dash-main">
+                    @foreach ($set['main'] as [$label, $number, $note, $url])
+                        <div class="dash-figure">
+                            <span>{{ $label }}</span>
+                            <strong>{{ $number }}</strong>
+                            @if ($note)
+                                <small>{{ $note }}</small>
                             @endif
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-lg-7" style="display: none">
-            <div class="card">
-                <div class="card-header">
-                    <div class=" d-flex justify-content-between align-items-center">
-                        <h3 class="card-title">{{ __('recently_purchased_orders') }}</h3>
-                        <a href="{{ route('order.index') }}" class="btn btn-dark">{{ __('view_all') }}</a>
-                    </div>
-                </div>
-                <div class="card-body table-responsive p-0">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>{{ __('order_no') }}</th>
-                                <th>{{ __('amount') }}</th>
-                                <th>{{ __('plan_name') }}</th>
-                                <th>{{ __('payment_provider') }}</th>
-                                <th>{{ __('payment_status') }}</th>
-                                <th>{{ __('created_time') }}</th>
-                                <th></th>
-                                <th class="text-center">{{ __('actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @if ($latest_earnings->count() > 0)
-                                @foreach ($latest_earnings as $earning)
-                                    <tr>
-                                        <td>
-                                            #{{ $earning->order_id }}
-                                        </td>
-                                        <td class="text-muted">
-                                        {{
-                                            currencyPosition(
-                                                    currencyConversion($earning->usd_amount, config('templatecookie.currency', 'USD') ), false,
-                                                    $current_currency
-                                            )
-                                       }}
-                                        </td>
-                                        <td class="text-muted">
-                                            @if ($earning->payment_type == 'per_job_based')
-                                                <span class="badge badge-secondary">{{ ucfirst(Str::replace('_', ' ', $earning->payment_type)) }}</span>
-                                            @else
-                                                <span class="badge badge-primary">{{ $earning->plan->label }}</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-muted">
-                                            @if ($earning->payment_provider == 'offline')
-                                                {{ __('offline') }}
-                                                @if (isset($earning->manualPayment->name))
-                                                    (<b>{{ $earning->manualPayment->name }}</b>)
-                                                @endif
-                                            @else
-                                                {{ ucfirst($earning->payment_provider) }}
-                                            @endif
-                                        </td>
-                                        <td>
-                                            @if ($earning->payment_status == 'paid')
-                                                <span class="badge badge-pill bg-success">{{ __('paid') }}</span>
-                                            @else
-                                                <span class="badge badge-pill bg-warning">{{ __('unpaid') }}</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-muted">
-                                            {{ $earning->created_at->diffForHumans() }}
-                                        </td>
-                                        <td class="text-muted">
-                                        <td class="d-flex">
-                                            <a href="{{ route('order.show', $earning->id) }}"
-                                                class="btn bg-primary mr-1">
-                                                <i class="fas fa-eye"></i>
-                                            </a>
-                                            <form action="{{ route('admin.transaction.invoice.download', $earning->id) }}"
-                                                method="POST">
-                                                @csrf
-                                                <button type="submit" class="btn btn-info">
-                                                    <i class=" fas fa-download"></i>
-                                                </button>
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            @else
-                                <tr>
-                                    <td colspan="7" class="text-center">
-                                        <div class="empty py-5">
-                                            <x-not-found message="{{ __('no_data_found') }}" />
-                                        </div>
-                                    </td>
-                                </tr>
+                            @if ($url)
+                                <a href="{{ $url }}" aria-label="{{ $label }}"><i class="bi bi-arrow-up-right"></i></a>
                             @endif
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-        <div class="col-12 col-lg-12">
-            <div class="card">
-                <div class="card-header">
-                    <div class=" d-flex justify-content-between align-items-center">
-                        <h3 class="card-title">{{ __('latest_users') }}</h3>
-                        <div class="d-flex justify-content-center align-items-center">
-                            <a href="{{ route('candidate.index') }}" class="btn btn-success mr-1">
-                                {{ __('view_all_candidates') }}</a>
-                            <a href="{{ route('company.index') }}" class="btn btn-info">{{ __('view_all_company') }}</a>
                         </div>
+                    @endforeach
+                </div>
+                <dl class="dash-more">
+                    @foreach ($set['more'] as [$label, $number])
+                        <div>
+                            <dt>{{ $label }}</dt>
+                            <dd>{{ $number }}</dd>
+                        </div>
+                    @endforeach
+                    @if (userCan('candidate.view'))
+                        <div>
+                            <dt>{{ $regions['label'] }}</dt>
+                            <dd><a href="{{ $regions['url'] }}">{{ $regions['text'] }}</a></dd>
+                        </div>
+                    @endif
+                </dl>
+                @if ($name === 'website')
+                    <p class="dash-note">
+                        {{ __('These numbers are entered by hand.') }}
+                        @if (userCan('setting.view'))
+                            <a href="{{ route('settings.figures') }}">{{ __('Change them') }}</a>
+                        @endif
+                    </p>
+                @endif
+            </div>
+        @endforeach
+    </section>
+
+    <div class="row">
+        {{-- New per month --}}
+        <div class="col-xl-8">
+            <section class="card dash-tall">
+                <div class="card-header dash-bar">
+                    <h2 class="card-title">{{ __('New each month') }}</h2>
+                    <div class="ui-switch" role="group" aria-label="{{ __('New each month') }}">
+                        @foreach ($series as $key => $label)
+                            <button type="button" data-chart-show="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ ucfirst($label) }}</button>
+                        @endforeach
                     </div>
-                    <div class="card-body table-responsive p-0">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>{{ __('name') }}</th>
-                                    <th>{{ __('email') }}</th>
-                                    <th>{{ __('role') }}</th>
-                                    <th>{{ __('status') }}</th>
-                                    @if ($data['email_verification'])
-                                        <th>{{ __('email_verification') }}</th>
-                                    @endif
-                                    <th>{{ __('created_time') }}</th>
-                                    <th>{{ __('action') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @if ($users->count() > 0)
-                                    @foreach ($users as $user)
+                </div>
+                <div class="card-body">
+                    <div class="dash-chart" id="monthChart" role="img" aria-label="{{ __('New records in each of the last twelve months. The same numbers are in the table below.') }}"></div>
+                    <details class="dash-table">
+                        <summary>{{ __('Show as a table') }}</summary>
+                        <div class="table-responsive">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>{{ __('Month') }}</th>
+                                        @foreach ($series as $label)
+                                            <th class="text-right">{{ ucfirst($label) }}</th>
+                                        @endforeach
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($stats['months']['labels'] as $i => $month)
                                         <tr>
-                                            <td>
-                                                {{ $loop->iteration }}
-                                            </td>
-                                            <td class="text-muted">
-                                                {{ $user->name }}
-                                            </td>
-                                            <td class="text-muted">
-                                                {{ $user->email }}
-                                            </td>
-                                            <td class="text-muted">
-                                                @if ($user->role == 'company')
-                                                    <span class="badge badge-info">
-                                                        {{ ucfirst($user->role) }}
-                                                    </span>
-                                                @else
-                                                    <span class="badge badge-success">
-                                                        {{ ucfirst($user->role) }}
-                                                    </span>
-                                                @endif
-                                            </td>
-                                            <td class="text-muted">
-                                                {{ $user->status ? __('active') : __('inactive') }}
-                                            </td>
-                                            @if (userCan('candidate.update') && $data['email_verification'])
-                                                <td class="text-center" tabindex="0">
-                                                    {{ $user->email_verified_at ? __('verified') : __('not_verified') }}
-                                                </td>
-                                            @endif
-                                            <td class="text-muted">
-                                                {{ $user->created_at->diffForHumans() }}
-                                            </td>
-                                            <td class="d-flex">
-                                                @if ($user->role == 'company')
-                                                    @if ($user->company && $user->company->id)
-                                                        <a href="{{ route('company.show', $user->company->id) }}"
-                                                            class="btn bg-primary mr-1">
-                                                            <i class="fas fa-eye"></i>
-                                                        </a>
-                                                    @else
-                                                    -
-                                                    @endif
-                                                @else
-                                                    @if ($user->candidate && $user->candidate->id)
-                                                        <a href="{{ route('candidate.show', $user->candidate->id) }}"
-                                                            class="btn bg-primary mr-1">
-                                                            <i class="fas fa-eye"></i>
-                                                        </a>
-                                                    @else
-                                                    -
-                                                    @endif
-                                                @endif
-                                            </td>
+                                            <td>{{ $month }}</td>
+                                            @foreach ($series as $key => $label)
+                                                <td class="text-right">{{ number_format($stats['months'][$key][$i]) }}</td>
+                                            @endforeach
                                         </tr>
                                     @endforeach
-                                @else
-                                    <tr class="text-center">
-                                        <td colspan="7">
-                                            <div class="empty py-5">
-                                                <x-not-found message="{{ __('no_data_found') }}" />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endif
-                            </tbody>
-                        </table>
-                    </div>
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
                 </div>
+            </section>
+        </div>
+
+        {{-- Waiting for an admin --}}
+        <div class="col-xl-4">
+            <section class="card dash-tall">
+                <div class="card-header dash-bar">
+                    <h2 class="card-title">{{ __('Waiting for you') }}</h2>
+                    <span class="badge {{ $toDo ? 'badge-warning' : 'badge-success' }}">{{ $toDo ? number_format($toDo) : __('All done') }}</span>
+                </div>
+                <ul class="dash-list">
+                    @foreach ($waiting as $row)
+                        <li>
+                            <a href="{{ $row['url'] }}" class="{{ $row['count'] ? '' : 'is-none' }}">
+                                <i class="bi bi-{{ $row['icon'] }}"></i>
+                                <span>{{ $row['label'] }}</span>
+                                <strong>{{ number_format($row['count']) }}</strong>
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        </div>
+    </div>
+
+    <div class="row">
+        @foreach ([[__('Candidates by district'), $stats['candidate_districts'], __('candidates have no district in their profile.'), userCan('candidate.view') ? route('candidates.regions') : null], [__('Open jobs by district'), $stats['job_districts'], __('open jobs name no district.'), null]] as [$title, $districts, $none, $url])
+            <div class="col-lg-6 col-xl-4">
+                <section class="card dash-tall">
+                    <div class="card-header dash-bar">
+                        <h2 class="card-title">{{ $title }}</h2>
+                        @if ($url)
+                            <a href="{{ $url }}">{{ __('view_all') }}</a>
+                        @endif
+                    </div>
+                    <div class="card-body">
+                        @php $most = max([1, ...array_column($districts['top'], 'total')]); @endphp
+                        @if ($districts['top'])
+                            <ul class="dash-bars">
+                                @foreach ($districts['top'] as $row)
+                                    <li>
+                                        <span>{{ ucwords(strtolower($row['name'])) }}</span>
+                                        <strong>{{ number_format($row['total']) }}</strong>
+                                        <i style="width: {{ max(0.6, round($row['total'] / $most * 100, 1)) }}%"></i>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="dash-empty">{{ __('no_data_found') }}</p>
+                        @endif
+                        @if ($districts['more'] || $districts['none'])
+                            <p class="dash-note">
+                                @if ($districts['more'])
+                                    {{ __(':count more districts.', ['count' => number_format($districts['more'])]) }}
+                                @endif
+                                @if ($districts['none'])
+                                    {{ number_format($districts['none']) }} {{ $none }}
+                                @endif
+                            </p>
+                        @endif
+                    </div>
+                </section>
+            </div>
+        @endforeach
+
+        {{-- Jobs by status, counseling --}}
+        <div class="col-xl-4">
+            <section class="card">
+                <div class="card-header dash-bar">
+                    <h2 class="card-title">{{ __('Jobs by status') }}</h2>
+                    <a href="{{ route('job.index') }}">{{ __('all_jobs') }}</a>
+                </div>
+                <div class="card-body">
+                    @if (array_sum(array_column($jobStates, 2)))
+                        <div class="dash-split" aria-hidden="true">
+                            @foreach ($jobStates as [$state, $label, $total])
+                                @if ($total)
+                                    <i class="is-{{ $state }}" style="flex-grow: {{ $total }}"></i>
+                                @endif
+                            @endforeach
+                        </div>
+                    @endif
+                    <ul class="dash-legend">
+                        @foreach ($jobStates as [$state, $label, $total])
+                            <li><i class="is-{{ $state }}"></i> <span>{{ $label }}</span> <strong>{{ number_format($total) }}</strong></li>
+                        @endforeach
+                    </ul>
+                </div>
+            </section>
+            <section class="card">
+                <div class="card-header dash-bar">
+                    <h2 class="card-title">{{ __('Next counseling sessions') }}</h2>
+                    <a href="{{ route('admin.counseling-bookings.index', ['status' => 'upcoming']) }}">{{ __('view_all') }}</a>
+                </div>
+                @if ($bookings->isEmpty())
+                    <p class="dash-empty">{{ __('No session is booked.') }}</p>
+                @else
+                    <ul class="dash-list">
+                        @foreach ($bookings as $booking)
+                            <li>
+                                <a href="{{ $booking->counselingSession ? route('admin.counseling-sessions.show', $booking->counselingSession->id) : route('admin.counseling-bookings.index') }}">
+                                    <span>
+                                        {{ $booking->candidate?->user?->name ?? '-' }}
+                                        <small>{{ __('with :name', ['name' => $booking->counselingSession?->counselor?->user?->name ?? '-']) }}</small>
+                                    </span>
+                                    <span class="dash-when">
+                                        {{ $booking->booking_date?->format('d M') }}
+                                        <small>{{ \Carbon\Carbon::parse($booking->start_time)->format('h:i A') }}</small>
+                                    </span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        </div>
+    </div>
+
+    <section class="card">
+        <div class="card-header dash-bar">
+            <h2 class="card-title">{{ __('recently_published_jobs') }}</h2>
+            <a href="{{ route('job.index') }}" class="btn btn-default">{{ __('view_all') }}</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>{{ __('title') }}</th>
+                        <th>{{ __('company') }}</th>
+                        <th>{{ __('experience') }}</th>
+                        <th>{{ __('job_type') }}</th>
+                        <th>{{ __('status') }}</th>
+                        <th>{{ __('created_time') }}</th>
+                        <th class="text-right">{{ __('action') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($latest_jobs as $latest)
+                        <tr>
+                            <td><a class="dash-strong" href="{{ route('job.show', $latest->id) }}">{{ $latest->title }}</a></td>
+                            <td>{{ $latest->company?->user?->name ?? ($latest->company_name ?: '-') }}</td>
+                            <td>{{ $latest->experience?->name ?? '-' }}</td>
+                            <td>{{ $latest->job_type?->name ?? '-' }}</td>
+                            <td>
+                                <span class="badge badge-{{ ['active' => 'success', 'pending' => 'warning'][$latest->status] ?? 'secondary' }}">{{ ucfirst($latest->status) }}</span>
+                            </td>
+                            <td class="text-muted text-nowrap">{{ $latest->created_at?->diffForHumans() }}</td>
+                            <td class="text-right">
+                                <a href="{{ route('job.show', $latest->id) }}" class="btn btn-default" aria-label="{{ __('view') }}: {{ $latest->title }}"><i class="bi bi-eye"></i></a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5"><x-not-found message="{{ __('no_data_found') }}" /></td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header dash-bar">
+            <h2 class="card-title">{{ __('latest_users') }}</h2>
+            <div class="dash-actions">
+                <a href="{{ route('candidate.index') }}" class="btn btn-default">{{ __('view_all_candidates') }}</a>
+                <a href="{{ route('company.index') }}" class="btn btn-default">{{ __('view_all_company') }}</a>
             </div>
         </div>
-    @endsection
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{{ __('name') }}</th>
+                        <th>{{ __('email') }}</th>
+                        <th>{{ __('role') }}</th>
+                        <th>{{ __('status') }}</th>
+                        @if ($email_verification)
+                            <th>{{ __('email_verification') }}</th>
+                        @endif
+                        <th>{{ __('created_time') }}</th>
+                        <th class="text-right">{{ __('action') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($users as $row)
+                        @php
+                            $page = match (true) {
+                                $row->role === 'company' && $row->company => route('company.show', $row->company->id),
+                                $row->role === 'counselor' => route('admin.counselors.index', ['keyword' => $row->email]),
+                                (bool) $row->candidate => route('candidate.show', $row->candidate->id),
+                                default => null,
+                            };
+                        @endphp
+                        <tr>
+                            <td class="text-muted">{{ $loop->iteration }}</td>
+                            <td>
+                                @if ($page)
+                                    <a class="dash-strong" href="{{ $page }}">{{ $row->name }}</a>
+                                @else
+                                    {{ $row->name }}
+                                @endif
+                            </td>
+                            <td>{{ $row->email }}</td>
+                            <td><span class="badge badge-{{ $row->role === 'company' ? 'info' : 'secondary' }}">{{ ucfirst(str_replace('_', ' ', $row->role)) }}</span></td>
+                            <td><span class="badge badge-{{ $row->status ? 'success' : 'warning' }}">{{ $row->status ? __('active') : __('inactive') }}</span></td>
+                            @if ($email_verification)
+                                <td>{{ $row->email_verified_at ? __('verified') : __('not_verified') }}</td>
+                            @endif
+                            <td class="text-muted text-nowrap">{{ $row->created_at?->diffForHumans() }}</td>
+                            <td class="text-right">
+                                @if ($page)
+                                    <a href="{{ $page }}" class="btn btn-default" aria-label="{{ __('view') }}: {{ $row->name }}"><i class="bi bi-eye"></i></a>
+                                @else
+                                    -
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center py-5"><x-not-found message="{{ __('no_data_found') }}" /></td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
+@endsection
 
-    @section('script')
-        <script src="{{ asset('backend') }}/plugins/chart.js/Chart.min.js"></script>
-        <script src="{{ asset('backend') }}/plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
-        <script>
-            var areaChartData = {
-                // labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-                labels: {!! json_encode($earnings['months']) !!},
-                datasets: [{
-                    label: 'Earnings',
-                    backgroundColor: 'rgba(60,141,188,0.9)',
-                    borderColor: 'rgba(60,141,188,0.8)',
-                    pointRadius: false,
-                    pointColor: '#3b8bba',
-                    pointStrokeColor: 'rgba(60,141,188,1)',
-                    pointHighlightFill: '#fff',
-                    pointHighlightStroke: 'rgba(60,141,188,1)',
-                    // data: {!! json_encode($earnings) !!}
-                    data: {!! json_encode($earnings['amount']) !!}
-                }, ]
-            }
-
-            //-------------
-            //- BAR CHART -
-            //-------------
-            var barChartCanvas = $('#barChart').get(0).getContext('2d')
-            var barChartData = jQuery.extend(true, {}, areaChartData)
-            var temp = areaChartData.datasets
-            barChartData.datasets = temp
-
-            var barChartOptions = {
-                responsive: true,
-                maintainAspectRatio: false,
-                datasetFill: false,
-                display: false
-            }
-
-            var barChart = new Chart(barChartCanvas, {
-                type: 'bar',
-                data: barChartData,
-                options: barChartOptions
-            })
-
-            //-------------
-            //- PIE CHART -
-            //-------------
-            var locationChart = $('#locationChart').get(0).getContext('2d')
-            var locationData = {
-                labels: {!! json_encode($popular_countries->pluck('country')->all()) !!},
-                datasets: [{
-                    data: {!! json_encode($popular_countries->pluck('total')->all()) !!},
-                    backgroundColor: ['#f56954', '#00a65a', '#f39c12', '#00c0ef', '#3c8dbc', '#d2d6de', '#AE4CCF',
-                        '#FF5F7E', '#99FEFF', '#000000', '#FB3640'
-                    ],
-                }]
-            }
-            var locationChartOptions = {
-                maintainAspectRatio: false,
-                responsive: true,
-            }
-            //Create pie or douhnut chart
-            // You can switch between pie and douhnut using the method below.
-            var donutChart = new Chart(locationChart, {
-                type: 'pie',
-                data: locationData,
-                options: locationChartOptions
-            })
-        </script>
-
-        <script>
-            jQuery(document).ready(function() {
-               jQuery('#toggleSwitch').click();
-            });
-            jQuery(document).on('change', '#toggleSwitch input[type="checkbox"]', function () {
-                if (this.checked) {
-                    jQuery('.static').show();
-                    jQuery('.original').hide();
-                } else {
-                    jQuery('.static').hide();
-                    jQuery('.original').show();
-                }
-            });
-        </script>
-    @endsection
-
-    @section('style')
-        <style>
-            .chart-design {
-                height: 230px;
-                min-height: 230px
-            }
-        </style>
-
-        <style>
-        /* From Uiverse.io by gharsh11032000 */ 
-        /* The switch - the box around the slider */
-        .switch {
-           font-size: 10px;
-            position: relative;
-            display: inline-block;
-            width: 3.5em;
-            height: 20px;
-        }
-
-        /* Hide default HTML checkbox */
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        /* The slider */
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            inset: 0;
-            background: #9fccfa;
-            border-radius: 50px;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            height: 2em;
-            width: 2em;
-            inset: 0;
-            background-color: white;
-            border-radius: 50px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        }
-
-        .switch input:checked + .slider {
-            background: #0974f1;
-        }
-
-        .switch input:focus + .slider {
-            box-shadow: 0 0 1px #0974f1;
-        }
-
-        .switch input:checked + .slider:before {
-            transform: translateX(1.6em);
-        }
-    </style>
-    @endsection
+@section('script')
+    <script>
+        window.dashboardMonths = @json($stats['months']);
+    </script>
+    <script src="{{ asset('backend/js/admin-dashboard.js') }}?v={{ @filemtime(public_path('backend/js/admin-dashboard.js')) }}"></script>
+@endsection

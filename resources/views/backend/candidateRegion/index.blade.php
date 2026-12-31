@@ -1,70 +1,73 @@
 @extends('backend.layouts.app')
 
-@section('content')
-    <!-- DataTable CSS CDN -->
+@section('title')
+    {{ __('Candidates by district') }}
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">{{ __('Candidates by district') }}</h1>
+        </div>
+        <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('dashboard') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('candidate.index') }}">{{ __('Candidates') }}</a></li>
+                <li class="breadcrumb-item active">{{ __('Candidates by district') }}</li>
+            </ol>
+        </div>
+    </div>
+@endsection
+
+@section('style')
     <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.css">
-
-    <!-- DataTable Buttons CSS CDN -->
     <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.2.2/css/buttons.dataTables.css">
-    
-    <div class="container">
-        <h2 class="mb-4">Candidate Count by Region</h2>
+@endsection
 
-        <table id="regionTable" class="table table-bordered table-striped">
-
+@section('content')
+    <div class="card">
+        <table id="regionTable" class="table table-hover">
             <thead>
                 <tr>
-                    <th>Region</th>
-                    <th>Number of Candidates</th>
-                    <th>Action</th>
+                    <th>{{ __('District') }}</th>
+                    <th>{{ __('Number of candidates') }}</th>
+                    <th>{{ __('action') }}</th>
                 </tr>
             </thead>
             <tbody>
-                @foreach($regionCounts as $region)
+                @foreach ($regionCounts as $region)
                     <tr>
                         <td>{{ $region->district }}</td>
-                        <td>{{ $region->total }}</td>
-                        <td>
-                            <a href="{{ route('candidates.region', $region->district) }}">View Detail</a>
-                        </td>                    
+                        <td data-order="{{ $region->total }}">{{ number_format($region->total) }}</td>
+                        <td><a href="{{ route('candidates.region', $region->district) }}">{{ __('View candidates') }}</a></td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
     </div>
 @endsection
+
 @section('script')
-<!-- DataTable JS CDN -->
-<script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
-
-<!-- DataTable Buttons JS CDN -->
-<script src="https://cdn.datatables.net/buttons/3.2.2/js/dataTables.buttons.js"></script>
-
-<!-- DataTable Buttons Extension for Export -->
-<script src="https://cdn.datatables.net/buttons/3.2.2/js/buttons.dataTables.js"></script>
-
-<!-- JSZip for Excel export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
-<!-- PDFMake for PDF export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
-
-<!-- PDFMake Fonts -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-
-<!-- DataTable Buttons HTML5 for Export Options (CSV, Excel, PDF) -->
-<script src="https://cdn.datatables.net/buttons/3.2.2/js/buttons.html5.min.js"></script>
-<script>
-    jQuery(document).ready(function() {
-        jQuery('#regionTable').DataTable({
-            "pageLength" : 25,
-            "order": [[0, 'asc']], 
-            layout: {
-                topStart: {
-                    buttons: ['copyHtml5', 'excelHtml5', 'csvHtml5', 'pdfHtml5']
+    <script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.2.2/js/dataTables.buttons.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.2.2/js/buttons.dataTables.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/3.2.2/js/buttons.html5.min.js"></script>
+    <script>
+        jQuery(document).ready(function() {
+            jQuery('#regionTable').DataTable({
+                pageLength: 50,
+                order: [[1, 'desc']],
+                layout: {
+                    topStart: {
+                        buttons: ['copyHtml5', 'excelHtml5', 'csvHtml5', 'pdfHtml5'].map(function (kind) {
+                            return { extend: kind, exportOptions: { columns: [0, 1] } };
+                        })
+                    }
                 }
-            }
+            });
         });
-    });
-</script>
+    </script>
 @endsection

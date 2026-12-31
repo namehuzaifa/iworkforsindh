@@ -79,8 +79,8 @@
                                 @empty
                                     <tr>
                                         <td colspan="10" class="text-center">
-                                            @if (userCan('setting.pages.create'))
-                                                <x-admin.not-found word="{{ __('page') }}" route="setting.pages.create" />
+                                            @if (userCan('setting.update'))
+                                                <x-admin.not-found word="{{ __('page') }}" route="settings.pages.create" />
                                             @else
                                                 <x-admin.not-found word="page" route="" />
                                             @endif

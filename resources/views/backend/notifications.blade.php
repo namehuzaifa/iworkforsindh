@@ -10,39 +10,20 @@
     </div>
 @endsection
 @section('content')
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="card card-default">
-                <div class="card-header">
-                    <h3 class="card-title">
-                        <i class="fas fa-bell mr-2"></i>
-                        {{ __('notifications') }}
-                    </h3>
-                </div>
-                <div class="card-body">
-                    @if ($notifications->count() > 0)
-                        @foreach ($notifications as $notification)
-                            @php
-                                $class = ['callout-danger', 'callout-info', 'callout-warning', 'callout-success'];
-                                $rand_keys = array_rand($class, 2);
-                            @endphp
-                            <div class="callout {{ $class[$rand_keys[0]] }}">
-                                <h5>{{ $notification->data['title'] }}!</h5>
-                                <a class="text-primary text-decoration-none" href="#" onclick="return false;">
-                                    {{ $notification->data['title'] }}
-                                </a>
-                            </div>
-                        @endforeach
-                    @else
-                        <div class="empty py-5 d-flex justify-content-center text-ceter">
-                            <x-not-found message="{{ __('no_data_found') }}" />
-                        </div>
-                    @endif
-                </div>
-                <div class="d-flex justify-content-center">
-                    {{ $notifications->links() }}
-                </div>
-            </div>
-        </div>
+    <div class="card ui-letter">
+        @forelse ($notifications as $notification)
+            <a href="{{ adminNotificationUrl($notification) }}" class="ui-note {{ $notification->read_at ? '' : 'is-new' }}">
+                <i class="bi bi-{{ adminNotificationIcon($notification->type) }}"></i>
+                <span>
+                    {{ $notification->data['title'] ?? '-' }}
+                    <small>{{ $notification->created_at->format('d M Y, h:i A') }} ({{ $notification->created_at->diffForHumans() }})</small>
+                </span>
+            </a>
+        @empty
+            <p class="ui-notes__none">{{ __('no_notification') }}</p>
+        @endforelse
+        @if ($notifications->hasPages())
+            <div class="card-footer">{{ $notifications->links() }}</div>
+        @endif
     </div>
 @endsection

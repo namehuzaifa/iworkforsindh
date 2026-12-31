@@ -955,6 +955,38 @@ if (! function_exists('adminNotifications')) {
     }
 }
 
+if (! function_exists('adminNotificationIcon')) {
+
+    /** The icon (bootstrap-icons name) of an admin notification, by its class. */
+    function adminNotificationIcon(string $type): string
+    {
+        return match (class_basename($type)) {
+            'NewJobAvailableNotification', 'NewEditedJobAvailableNotification' => 'briefcase',
+            'NewPlanPurchaseNotification' => 'credit-card',
+            'NewUserRegisteredNotification' => 'person-plus',
+            'NewCounselorRegisteredNotification' => 'person-heart',
+            'NewSkilledLabourListingNotification' => 'tools',
+            'NewContactMessageNotification' => 'envelope',
+            'SendProfileVerificationDocumentSubmittedNotification' => 'building-check',
+            default => 'bell',
+        };
+    }
+}
+
+if (! function_exists('adminNotificationUrl')) {
+
+    /** Where a notification leads. Older ones about edited jobs were saved with an address that does not exist. */
+    function adminNotificationUrl($notification): string
+    {
+        $url = $notification->data['url'] ?? null;
+        if (! $url || $url === '#') {
+            return route('admin.all.notification');
+        }
+
+        return preg_replace('~^(https?://[^/]+)/edited/job/list.*$~', '$1/admin/edited/job/list', $url);
+    }
+}
+
 if (! function_exists('adminUnNotifications')) {
 
     function adminUnNotifications()

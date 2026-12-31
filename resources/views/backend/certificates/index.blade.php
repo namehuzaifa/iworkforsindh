@@ -1,14 +1,24 @@
 @extends('backend.layouts.app')
 
+@section('title')
+    {{ __('Certificates') }}
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">{{ __('Certificates') }}</h1>
+        </div>
+        <div class="col-sm-6">
+            <div class="text-sm-right">
+                <a href="{{ route('admin.certificates.create') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Generate Certificate</a>
+            </div>
+        </div>
+    </div>
+@endsection
+
 @section('content')
     <div class="container-fluid">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="mb-0">Certificates</h2>
-            <a href="{{ route('admin.certificates.create') }}" class="btn btn-primary btn-sm rounded-pill px-3">
-                <i class="fas fa-plus"></i> Generate Certificate
-            </a>
-        </div>
-
         <div class="card card-default">
             <div class="card-body">
                 <form action="{{ route('admin.certificates.index') }}" method="GET" class="row g-3 mb-4">

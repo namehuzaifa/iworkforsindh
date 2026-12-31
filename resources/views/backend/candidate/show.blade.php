@@ -461,84 +461,8 @@
             border-radius: 50%;
         }
     </style>
-    <!-- >=>Leaflet Map<=< -->
-    <x-map.leaflet.map_links />
-
-    @include('map::links')
 @endsection
+
 @section('script')
-    {{-- Leaflet  --}}
-    <script src="{{ asset('frontend') }}/assets/js/axios.min.js"></script>
-    <x-map.leaflet.map_scripts />
-    <script>
-        var oldlat = {!! $candidate->lat ? $candidate->lat : $setting->default_lat !!};
-        var oldlng = {!! $candidate->long ? $candidate->long : $setting->default_long !!};
-
-        // Map preview
-        var element = document.getElementById('leaflet-map');
-
-        // Height has to be set. You can do this in CSS too.
-        element.style = 'height:300px;';
-
-        // Create Leaflet map on map element.
-        var leaflet_map = L.map(element);
-
-        // Add OSM tile layer to the Leaflet map.
-        L.tileLayer('http://{s}.tile.osm.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="http://osm.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(leaflet_map);
-
-        // Target's GPS coordinates.
-        var target = L.latLng(oldlat, oldlng);
-
-        // Set map's center to target with zoom 14.
-        const zoom = 14;
-        leaflet_map.setView(target, zoom);
-
-        // Place a marker on the same location.
-        L.marker(target).addTo(leaflet_map);
-    </script>
-
-    <!-- ================ google map ============== -->
-    <x-website.map.google-map-check />
-    <script>
-        function initMap() {
-            var token = "{{ $setting->google_map_key }}";
-
-            var oldlat = {!! $candidate->lat ? $candidate->lat : $setting->default_lat !!};
-            var oldlng = {!! $candidate->long ? $candidate->long : $setting->default_long !!};
-
-            const map = new google.maps.Map(document.getElementById("google-map"), {
-                zoom: 7,
-                center: {
-                    lat: oldlat,
-                    lng: oldlng
-                },
-            });
-
-            const image =
-                "https://gisgeography.com/wp-content/uploads/2018/01/map-marker-3-116x200.png";
-            const beachMarker = new google.maps.Marker({
-
-                draggable: false,
-                position: {
-                    lat: oldlat,
-                    lng: oldlng
-                },
-                map,
-                // icon: image
-            });
-        }
-        window.initMap = initMap;
-    </script>
-    <script>
-        @php
-            $link1 = 'https://maps.googleapis.com/maps/api/js?key=';
-            $link2 = $setting->google_map_key;
-            $Link3 = '&callback=initMap&libraries=places,geometry';
-            $scr = $link1 . $link2 . $Link3;
-        @endphp;
-    </script>
-    <script src="{{ $scr }}" async defer></script>
-    <!-- ================ google map ============== -->
+    @include('backend.candidate.partials.switches')
 @endsection

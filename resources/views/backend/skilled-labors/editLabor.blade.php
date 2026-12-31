@@ -1,13 +1,29 @@
 @extends('backend.layouts.app')
 
+@section('title')
+    Edit Skilled Labour
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">Edit Skilled Labour</h1>
+        </div>
+        <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('dashboard') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('admin-skilled-labour.index') }}">{{ __('Skilled labour') }}</a></li>
+                <li class="breadcrumb-item active">Edit Skilled Labour</li>
+            </ol>
+        </div>
+    </div>
+@endsection
+
 @section('content')
 
-    <div class="container mt-5 mb-5">
-        <div class="form-container bg-white">
-            <div class="form-header">
-                <h2>Edit Skilled Labour</h2>
-                <p class="text-muted">Please fill all required fields</p>
-            </div>
+    <div class="container">
+        <div class="form-container">
+            <p class="text-muted">Please fill all required fields</p>
 
             @if ($errors->any())
                 <div class="alert alert-danger">

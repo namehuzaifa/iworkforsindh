@@ -11,18 +11,6 @@
 <script src="{{ asset('backend') }}/plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
 <script src="{{ asset('backend') }}/plugins/dropify/js/dropify.min.js"></script>
 <script>
-    @if (Session::has('success'))
-        toastr.success("{{ Session::get('success') }}", 'Success!')
-    @endif
-
-    @if (Session::has('warning'))
-        toastr.warning("{{ Session::get('warning') }}", 'Warning!')
-    @endif
-
-    @if (Session::has('error'))
-        toastr.error("{{ Session::get('error') }}", 'Error!')
-    @endif
-
     // toast config
     toastr.options = {
         "closeButton": false,
@@ -41,18 +29,22 @@
         "hideMethod": "fadeOut"
     }
 
+    @if (Session::has('success'))
+        toastr.success("{{ Session::get('success') }}", 'Success!')
+    @endif
+
+    @if (Session::has('warning'))
+        toastr.warning("{{ Session::get('warning') }}", 'Warning!')
+    @endif
+
+    @if (Session::has('error'))
+        toastr.error("{{ Session::get('error') }}", 'Error!')
+    @endif
+
     $.ajaxSetup({
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
         }
-    });
-
-    // Navbar Collapse Toggle
-    var isNavCollapse = JSON.parse(localStorage.getItem("sidebar_collapse"))
-    isNavCollapse ? $('body').addClass('sidebar-collapse') : null;
-
-    $('#nav_collapse').on('click', function() {
-        localStorage.setItem("sidebar_collapse", isNavCollapse == true ? false : true);
     });
 </script>
 <!-- Custom Script -->
@@ -150,9 +142,5 @@
     })
     $('.dropify').dropify();
 </script>
-<script>
-    window.onload = function() {
-        document.querySelector('.preloader').style.display = 'none';
-    };
-</script>
+<script src="{{ asset('backend/js/admin-ui.js') }}?v={{ @filemtime(public_path('backend/js/admin-ui.js')) }}"></script>
 @yield('script')

@@ -1,5 +1,23 @@
 @extends('backend.layouts.app')
 
+@section('title')
+    {{ __('Skilled labour') }}
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">{{ $riderId && $riders->firstWhere('id', (int) $riderId) ? 'Skilled Labors Registered by '.$riders->firstWhere('id', (int) $riderId)->name : 'All Skilled Labors' }}</h1>
+        </div>
+        <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('dashboard') }}</a></li>
+                <li class="breadcrumb-item active">{{ __('Skilled labour') }}</li>
+            </ol>
+        </div>
+    </div>
+@endsection
+
 @section('content')
 
     <!-- DataTable CSS CDN -->
@@ -8,16 +26,7 @@
     <!-- DataTable Buttons CSS CDN -->
     {{-- <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.2.2/css/buttons.dataTables.css"> --}}
     
-    <div class="container">
-        @php($selectedRider = $riderId ? $riders->firstWhere('id', (int) $riderId) : null)
-        <h2 class="mb-3">
-            @if ($selectedRider)
-                Skilled Labors Registered by {{ $selectedRider->name }}
-            @else
-                All Skilled Labors
-            @endif
-        </h2>
-
+    <div class="card ui-panel">
         {{-- Filters --}}
         <form action="{{ route('admin-skilled-labour.index') }}" method="GET" class="d-flex flex-wrap align-items-center mb-3" style="gap: 8px;">
             <div class="input-group" style="max-width: 280px;">

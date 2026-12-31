@@ -1,91 +1,84 @@
 @extends('backend.layouts.app')
 
-@section('content')
-    <!-- DataTable CSS CDN -->
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.2.2/css/dataTables.dataTables.css">
+@section('title')
+    {{ __('Candidates') }}: {{ $district }}
+@endsection
 
-    <!-- DataTable Buttons CSS CDN -->
-    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/3.2.2/css/buttons.dataTables.css">
-    
-    <div class="container" style="margin-right: 400px;">
-
-        <h3>Candidates from: {{ $district }}</h3>
-
-        <table id="regionTable" class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Name</th>
-                    <th>Email</th>
-                    <th>Phone</th>
-                    <th>Region</th>
-                    <th>District</th>
-                    <th>Gender</th>
-                    <th>Marital Status</th>
-                    <th>CV</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($candidates as $candidate)
-                    @php
-                        $resumes = 'Not Defined';
-                        if (isset($candidate?->resumes[0])) {
-                            $resumes = url($candidate?->resumes[0]?->file);
-                        }
-                    @endphp 
-                    <tr>
-                        <td>{{ $candidate->id }}</td>
-                        <td>{{ $candidate?->user?->name ?? 'Not Defined' }}</td>
-                        <td>{{ $candidate?->user?->email ?? 'Not Defined' }}</td>
-                        <td>{{ $candidate?->user?->phone ?? 'Not Defined' }}</td>
-                        <td>{{ $candidate->region ?? 'Not Defined' }}</td>
-                        <td>{{ $candidate->district ?? 'Not Defined' }}</td>
-                        <td>{{ $candidate->gender ?? 'Not Defined' }}</td>
-                        <td>{{ $candidate->marital_status ?? 'Not Defined' }}</td>
-                        <td> <a href="{{ $resumes }}"> {{ $resumes }} </a></td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="4">No candidates found in this region.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
-
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">{{ __('Candidates') }}: {{ $district }}</h1>
+        </div>
+        <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('dashboard') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('candidates.regions') }}">{{ __('Candidates by district') }}</a></li>
+                <li class="breadcrumb-item active">{{ $district }}</li>
+            </ol>
+        </div>
     </div>
 @endsection
-@section('script')
-<!-- DataTable JS CDN -->
-<script src="https://cdn.datatables.net/2.2.2/js/dataTables.js"></script>
 
-<!-- DataTable Buttons JS CDN -->
-<script src="https://cdn.datatables.net/buttons/3.2.2/js/dataTables.buttons.js"></script>
-
-<!-- DataTable Buttons Extension for Export -->
-<script src="https://cdn.datatables.net/buttons/3.2.2/js/buttons.dataTables.js"></script>
-
-<!-- JSZip for Excel export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-
-<!-- PDFMake for PDF export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
-
-<!-- PDFMake Fonts -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
-
-<!-- DataTable Buttons HTML5 for Export Options (CSV, Excel, PDF) -->
-<script src="https://cdn.datatables.net/buttons/3.2.2/js/buttons.html5.min.js"></script>
-<script>
-    jQuery(document).ready(function() {
-        jQuery('#regionTable').DataTable({
-            "pageLength" : 25,
-            "order": [[0, 'asc']], 
-            layout: {
-                topStart: {
-                    buttons: ['copyHtml5', 'excelHtml5', 'csvHtml5', 'pdfHtml5']
-                }
-            }
-        });
-    });
-</script>
+@section('content')
+    <div class="card">
+        <div class="card-header ui-tools">
+            <form action="{{ route('candidates.region', $district) }}" method="GET" class="input-group">
+                <input type="search" name="keyword" value="{{ request('keyword') }}" class="form-control" placeholder="{{ __('Name, email or phone') }}" aria-label="{{ __('search') }}">
+                <div class="input-group-append">
+                    <button class="btn btn-default" type="submit" aria-label="{{ __('search') }}"><i class="bi bi-search"></i></button>
+                </div>
+            </form>
+            <div class="dash-actions">
+                @foreach (['csv' => 'CSV', 'xlsx' => 'Excel', 'pdf' => 'PDF'] as $type => $label)
+                    <a class="btn btn-default" href="{{ route('candidate.export', ['type' => $type, 'district' => $district]) }}"><i class="bi bi-download"></i> {{ $label }}</a>
+                @endforeach
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>{{ __('name') }}</th>
+                        <th>{{ __('email') }}</th>
+                        <th>{{ __('Phone') }}</th>
+                        <th>{{ __('Region') }}</th>
+                        <th>{{ __('District') }}</th>
+                        <th>{{ __('Gender') }}</th>
+                        <th>{{ __('Marital status') }}</th>
+                        <th>CV</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($candidates as $candidate)
+                        @php $resume = $candidate->resumes->first(); @endphp
+                        <tr>
+                            <td class="text-muted">{{ $candidate->id }}</td>
+                            <td><a class="dash-strong" href="{{ route('candidate.show', $candidate->id) }}">{{ $candidate->user?->name ?? '-' }}</a></td>
+                            <td>{{ $candidate->user?->email ?? '-' }}</td>
+                            <td class="text-nowrap">{{ $candidate->user?->phone ?? '-' }}</td>
+                            <td>{{ $candidate->region ?: '-' }}</td>
+                            <td>{{ $candidate->district ?: '-' }}</td>
+                            <td>{{ $candidate->gender ? ucfirst($candidate->gender) : '-' }}</td>
+                            <td>{{ $candidate->marital_status ? ucfirst($candidate->marital_status) : '-' }}</td>
+                            <td>
+                                @if ($resume?->file)
+                                    <a href="{{ url($resume->file) }}" target="_blank" rel="noopener">{{ __('Open CV') }}</a>
+                                @else
+                                    -
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="9" class="text-center py-5">{{ request('keyword') ? __('No candidate matches.') : __('No candidates found in this district.') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        @if ($candidates->hasPages())
+            <div class="card-footer">{{ $candidates->links() }}</div>
+        @endif
+    </div>
 @endsection

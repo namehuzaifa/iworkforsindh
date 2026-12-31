@@ -18,7 +18,7 @@
                                             class="fas fa-plus mr-1"></i> {{ __('create') }}
                                     </a>
                                 @endif
-                                @if (request('keyword') || request('ev_status') || request('sort_by') || request('organization_type') || request('industry_type') || request('is_counselor'))
+                                @if (request('keyword') || request('ev_status') || request('sort_by') || request('organization_type') || request('industry_type') || request('is_counselor') || request('documents'))
                                     <a href="{{ route('company.index') }}"
                                         class="btn bg-danger"><i
                                             class="fas fa-times"></i>&nbsp; {{ __('clear') }}
@@ -90,6 +90,14 @@
                                 </select>
                             </div>
                             <div class="col-xl-2 col-md-6 col-12">
+                                <label>{{ __('Documents') }}</label>
+                                <select name="documents" class="form-control select2bs4">
+                                    <option value="">{{ __('all') }}</option>
+                                    <option value="waiting" @selected(request('documents') === 'waiting')>{{ __('Waiting to be checked') }}</option>
+                                    <option value="verified" @selected(request('documents') === 'verified')>{{ __('verified') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-xl-2 col-md-6 col-12">
                                 <label>{{ __('sort_by') }}</label>
                                 <select name="sort_by" class="form-control select2bs4">
                                     <option {{ !request('sort_by') || request('sort_by') == 'latest' ? 'selected' : '' }}
@@ -106,7 +114,7 @@
 
                     <div class="card-body table-responsive p-0">
                         @include('backend.layouts.partials.message')
-                        <table class="ll-table table table-hover text-nowrap">
+                        <table class="ll-table is-tight table table-hover text-nowrap">
                             <thead>
                                 <tr class="text-center">
                                     <th>{{ __('company') }}</th>
@@ -123,7 +131,7 @@
                                         <th>{{ __('profile') }} {{ __('status') }}</th>
                                         <th>{{ __('Job Tracking') }}</th>
                                     @endif
-                                    @if (userCan('company.update') || userCan('compnay.delete'))
+                                    @if (userCan('company.update') || userCan('company.delete'))
                                         <th width="12%">
                                             {{ __('action') }}
                                         </th>
@@ -192,7 +200,7 @@
                                                 </a>
                                             </td>
                                         @endif
-                                        @if (userCan('company.update') || userCan('compnay.delete'))
+                                        @if (userCan('company.update') || userCan('company.delete'))
                                             <td tabindex="0">
                                                 <a href="#" class="active-status">
                                                     <label class="switch ">
@@ -226,7 +234,7 @@
                                             </td>
                                         @endif
 
-                                    @if (userCan('company.update') || userCan('compnay.delete'))
+                                    @if (userCan('company.update') || userCan('company.delete'))
                                             <td>
                                                 @if (userCan('company.view'))
                                                     <a href="{{ route('company.show', $company->id) }}"

@@ -50,7 +50,7 @@
                                                 colspan="1"
                                                 aria-label="Rendering engine: activate to sort column ascending"
                                                 aria-sort="descending" width="50%">{{ __('country') }}</th>
-                                            @if (userCan('post.edit') || userCan('post.delete'))
+                                            @if (userCan('post.update') || userCan('post.delete'))
                                                 <th class="sorting" tabindex="0" aria-controls="example1" rowspan="1"
                                                     colspan="1" aria-label="CSS grade: activate to sort column ascending"
                                                     width="100px"> {{ __('actions') }}</th>

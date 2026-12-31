@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Candidate;
-use App\Models\Company;
+use App\Models\CounselingBooking;
 use App\Models\Earning;
 use App\Models\Job;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
+use App\Services\Admin\AdminCounts;
+use App\Services\Admin\DashboardFigures;
+use App\Services\Admin\DashboardStats;
 use PDF;
 
 class AdminController extends Controller
@@ -33,50 +34,52 @@ class AdminController extends Controller
         return view('backend.home');
     }
 
-    /*
-    * Show the application dashboard.
-    *
-    * @return \Illuminate\Contracts\Support\Renderable
-    */
+    /** The dashboard: the figures, what is waiting for an admin, and the latest records. */
     public function dashboard()
     {
-        session(['layout_mode' => 'left_nav']);
-        $jobs = Job::withoutEdited()->get();
+        return view('backend.index', [
+            'stats' => DashboardStats::all(),
+            'figures' => DashboardFigures::all(),
+            'waiting' => $this->waiting(),
+            'email_verification' => setting('email_verification'),
+            'latest_jobs' => Job::withoutEdited()->with(['company.user:id,name', 'job_type', 'experience'])->latest()->take(10)->get(),
+            'users' => User::with('company:id,user_id', 'candidate:id,user_id')
+                ->select(['id', 'name', 'email', 'role', 'status', 'email_verified_at', 'created_at', 'image', 'username'])
+                ->latest()->take(10)->get(),
+            'bookings' => CounselingBooking::query()->yetToHappen()
+                ->with('candidate.user:id,name', 'counselingSession.counselor.user:id,name')
+                ->orderBy('booking_date')->orderBy('start_time')->take(5)->get(),
+        ]);
+    }
 
-        $data['all_jobs'] = $jobs->count();
-        $data['active_jobs'] = $jobs->where('status', 'active')->count();
-        $data['expire_jobs'] = $jobs->where('status', 'expired')->count();
-        $data['pending_jobs'] = $jobs->where('status', 'pending')->count();
-        $data['verified_users'] = User::whereNotNull('email_verified_at')->count();
-        $data['candidates'] = Candidate::all()->count();
-        $data['companies'] = Company::all()->count();
-        $data['earnings'] = currencyConversion(Earning::sum('usd_amount'));
-        $data['email_verification'] = setting('email_verification');
+    /** Count the live numbers again now, without waiting for the five minutes. */
+    public function refreshDashboard()
+    {
+        DashboardStats::forget();
 
-        $months = Earning::select(
-            \DB::raw('MIN(created_at) AS created_at'),
-            \DB::raw('sum(usd_amount) as `amount`'),
-            \DB::raw("DATE_FORMAT(created_at,'%M') as month")
-        )
-            ->where('created_at', '>', \Carbon\Carbon::now()->startOfYear())
-            ->orderBy('created_at')
-            ->groupBy('month')
-            ->get();
+        return redirect()->route('admin.dashboard');
+    }
 
-        $earnings = $this->formatEarnings($months);
-        $latest_jobs = Job::withoutEdited()->with(['company', 'job_type', 'experience'])->latest()->get()->take(10);
-        $latest_earnings = Earning::with('plan', 'manualPayment:id,name')->latest()->take(10)->get();
-        $users = User::select(['id', 'name', 'email', 'role', 'status', 'email_verified_at', 'created_at', 'image', 'username'])->latest()->take(10)->get();
-        $popular_countries = DB::table('jobs')
-            ->select('country', DB::raw('count(*) as total'))
-            ->orderBy('total', 'desc')
-            ->groupBy('country')
-            ->limit(10)
-            ->get();
+    /** Things an admin has to look at, with the page that shows them. */
+    private function waiting(): array
+    {
+        $counts = AdminCounts::all();
+        $rows = [
+            ['pending_jobs', __('Jobs waiting for approval'), 'briefcase', 'job.index', ['filter_by' => 'pending'], 'job.view'],
+            ['edited_jobs', __('Edited jobs waiting for approval'), 'pencil-square', 'admin.job.edited.index', [], 'job.view'],
+            ['duplicate_jobs', __('Jobs held as duplicates'), 'files', 'duplicate-job.index', [], 'job.view'],
+            ['company_documents', __('Company documents to check'), 'building-check', 'company.index', ['documents' => 'waiting'], 'company.view'],
+            ['workers', __('Skilled workers waiting for approval'), 'tools', 'admin-skilled-labour.index', ['status' => 0], 'candidate.view'],
+            ['counselors', __('Counselors not active yet'), 'person-heart', 'admin.counselors.index', ['status' => 0], 'candidate.view'],
+            ['disputed_bookings', __('Absences in dispute'), 'calendar-x', 'admin.counseling-bookings.index', ['status' => 'disputed'], 'candidate.view'],
+            ['messages', __('Contact messages not read'), 'envelope', 'admin.contact-messages.index', ['status' => 'unread'], 'contact.view'],
+            ['unpaid_orders', __('Orders not paid'), 'receipt', 'order.index', [], 'order.view'],
+        ];
 
-        $current_currency = currentCurrency();
-
-        return view('backend.index', compact('data', 'earnings', 'popular_countries', 'latest_jobs', 'latest_earnings', 'users', 'current_currency'));
+        return collect($rows)
+            ->filter(fn ($row) => userCan($row[5]))
+            ->map(fn ($row) => ['label' => $row[1], 'icon' => $row[2], 'url' => route($row[3], $row[4]), 'count' => $counts[$row[0]]])
+            ->sortByDesc('count')->values()->all();
     }
 
     /*
@@ -104,25 +107,6 @@ class AdminController extends Controller
         $notifications = auth()->user()->notifications()->paginate(20);
 
         return view('backend.notifications', compact('notifications'));
-    }
-
-    /*
-    * Format earnings data
-    *
-    * @param object $data
-    * @return array
-    */
-    private function formatEarnings(object $data)
-    {
-        $amountArray = [];
-        $monthArray = [];
-
-        foreach ($data as $value) {
-            array_push($amountArray, $value->amount);
-            array_push($monthArray, $value->month);
-        }
-
-        return ['amount' => $amountArray, 'months' => $monthArray];
     }
 
     /*

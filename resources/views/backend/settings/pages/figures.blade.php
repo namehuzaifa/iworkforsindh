@@ -64,4 +64,38 @@
             </form>
         </div>
     </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">{{ __('Figures only on the admin dashboard') }}</h3>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">
+                {{ __('The dashboard shows these beside the three website figures. The website never shows them. Leave a box empty to go back to the number in grey.') }}
+            </p>
+            <form action="{{ route('settings.figures.dashboard') }}" method="post">
+                @method('put')
+                @csrf
+                <div class="row">
+                    @foreach ($dashboard_labels as $name => $label)
+                        <div class="col-sm-6 col-lg-4">
+                            <div class="form-group">
+                                <label for="dashboard-{{ $name }}">{{ $label }}</label>
+                                <input type="text" autocomplete="off" maxlength="20" id="dashboard-{{ $name }}" name="{{ $name }}"
+                                    class="form-control @error($name, 'dashboard') is-invalid @enderror"
+                                    value="{{ $errors->dashboard->any() ? old($name) : \App\Services\Admin\DashboardFigures::text((string) $dashboard_figures[$name]) }}"
+                                    placeholder="{{ \App\Services\Admin\DashboardFigures::text(\App\Services\Admin\DashboardFigures::DEFAULTS[$name]) }}">
+                                @error($name, 'dashboard')
+                                    <span class="invalid-feedback" role="alert"><strong>{{ $message }}</strong></span>
+                                @enderror
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+                @if (userCan('setting.update'))
+                    <button type="submit" class="btn btn-success"><i class="fas fa-sync"></i> {{ __('update') }}</button>
+                @endif
+            </form>
+        </div>
+    </div>
 @endsection

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Admin\DashboardFigures;
 use App\Services\Website\PublicFigures;
 use Illuminate\Http\Request;
 
@@ -18,7 +19,30 @@ class PublicFiguresController extends Controller
             $figures[$name] = ['entered' => PublicFigures::entered($name), 'counted' => PublicFigures::counted($name)];
         }
 
-        return view('backend.settings.pages.figures', compact('figures'));
+        return view('backend.settings.pages.figures', [
+            'figures' => $figures,
+            'dashboard_labels' => DashboardFigures::labels(),
+            'dashboard_figures' => DashboardFigures::entered(),
+        ]);
+    }
+
+    /** The numbers only the admin dashboard shows. */
+    public function updateDashboard(Request $request)
+    {
+        abort_if(! userCan('setting.update'), 403);
+
+        foreach (array_keys(DashboardFigures::DEFAULTS) as $name) {
+            $value = trim((string) $request->input($name));
+            // "8,150" is a number; "5.3 M" stays as typed
+            $request->merge([$name => preg_match('/^[\d,\s]+$/', $value) ? preg_replace('/\D/', '', $value) : $value]);
+        }
+        $data = $request->validateWithBag('dashboard', array_fill_keys(array_keys(DashboardFigures::DEFAULTS), ['nullable', 'string', 'max:20']));
+
+        DashboardFigures::save($data);
+
+        flashSuccess(__('Dashboard figures updated.'));
+
+        return back();
     }
 
     public function update(Request $request)

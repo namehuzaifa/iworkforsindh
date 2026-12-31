@@ -54,7 +54,14 @@ class CompanyListService
             $query->where('is_counselor', $request->is_counselor == 'yes' ? true : false);
         }
 
-        $companies = $query->with('organization.translations', 'user')->paginate(10)->through(function ($company) {
+        // sent documents that no admin has checked yet, or already checked ones
+        if ($request->documents === 'waiting') {
+            $query->whereNull('document_verified_at')->whereHas('media');
+        } elseif ($request->documents === 'verified') {
+            $query->whereNotNull('document_verified_at');
+        }
+
+        $companies = $query->with('organization.translations', 'user')->paginate(10)->withQueryString()->through(function ($company) {
             $company->active_jobs = Job::where('company_id', $company->id)->openPosition()->count();
 
             return $company;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\AdminSearchController;
 use App\Http\Controllers\Admin\AffiliateSettingsController;
 use App\Http\Controllers\Admin\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\Auth\LoginController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\CandidateController;
 use App\Http\Controllers\Admin\CandidateLanguageController;
 use App\Http\Controllers\Admin\CmsController;
 use App\Http\Controllers\Admin\CompanyController;
+use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\DuplicateJobController;
 use App\Http\Controllers\Admin\EducationController;
 use App\Http\Controllers\Admin\EmailTemplateController;
@@ -42,6 +44,7 @@ use App\Http\Controllers\Admin\CounselorController;
 use App\Http\Controllers\Admin\CounselingSessionController as AdminCounselingSessionController;
 use App\Http\Controllers\Admin\CounselingBookingController as AdminCounselingBookingController;
 use App\Http\Controllers\Admin\CounselingCategoryController;
+use App\Http\Controllers\Admin\CounselingReviewController;
 use App\Http\Controllers\Admin\JobPostingReportController;
 use App\Http\Controllers\Admin\JobSourceController;
 use App\Http\Controllers\Admin\PushBroadcastController;
@@ -113,6 +116,17 @@ Route::prefix('admin')->group(function () {
         Route::post('/counseling-sessions/{session}/status', [AdminCounselingSessionController::class, 'statusChange'])->name('admin.counseling-sessions.status');
         Route::delete('/counseling-sessions/{session}', [AdminCounselingSessionController::class, 'destroy'])->name('admin.counseling-sessions.destroy');
         Route::get('/counseling-bookings', [AdminCounselingBookingController::class, 'index'])->name('admin.counseling-bookings.index');
+        Route::get('/counseling-reviews', [CounselingReviewController::class, 'index'])->name('admin.counseling-reviews.index');
+        Route::delete('/counseling-reviews/{review}', [CounselingReviewController::class, 'destroy'])->name('admin.counseling-reviews.destroy');
+
+        // Messages from the "Contact us" form
+        Route::get('/contact-messages', [ContactMessageController::class, 'index'])->name('admin.contact-messages.index');
+        Route::get('/contact-messages/{message}', [ContactMessageController::class, 'show'])->name('admin.contact-messages.show');
+        Route::post('/contact-messages/{message}/unread', [ContactMessageController::class, 'unread'])->name('admin.contact-messages.unread');
+        Route::delete('/contact-messages/{message}', [ContactMessageController::class, 'destroy'])->name('admin.contact-messages.destroy');
+
+        // The search in the top bar
+        Route::get('/search', AdminSearchController::class)->name('admin.search');
         
         //Dashboard Route
         Route::get('/', [AdminController::class, 'dashboard']);
@@ -272,7 +286,7 @@ Route::prefix('admin')->group(function () {
         Route::controller(AdminController::class)->group(function () {
             Route::get('/', 'dashboard');
             Route::get('/dashboard', 'dashboard')->name('admin.dashboard');
-            Route::post('/admin/search', 'search')->name('admin.search');
+            Route::post('/dashboard/refresh', 'refreshDashboard')->name('admin.dashboard.refresh');
             Route::post('/admin/download/transaction/invoice/{transaction}', 'downloadTransactionInvoice')->name('admin.transaction.invoice.download');
             Route::post('/view/transaction/invoice/{transaction}', 'viewTransactionInvoice')->name('admin.transaction.invoice.view');
         });
@@ -326,6 +340,7 @@ Route::prefix('admin')->group(function () {
                 Route::put('website-theme', [\App\Http\Controllers\Admin\WebsiteThemeController::class, 'update'])->name('website-theme.update');
                 Route::get('figures', [\App\Http\Controllers\Admin\PublicFiguresController::class, 'edit'])->name('figures');
                 Route::put('figures', [\App\Http\Controllers\Admin\PublicFiguresController::class, 'update'])->name('figures.update');
+                Route::put('figures/dashboard', [\App\Http\Controllers\Admin\PublicFiguresController::class, 'updateDashboard'])->name('figures.dashboard');
                 Route::get('custom', 'custom')->name('custom');
                 Route::put('custom', 'custumCSSJSUpdate')->name('custom.update');
                 Route::get('email', 'email')->name('email');

@@ -55,7 +55,7 @@
                                     {{ __('all') }}
                                 </option>
                                 @foreach ($job_types as $job_type)
-                                    <option {{ request('job_type') == $job_type->slug ? 'selected' : '' }}
+                                    <option {{ request('job_type') && request('job_type') == $job_type->slug ? 'selected' : '' }}
                                         value="{{ $job_type->slug }}">
                                         {{ $job_type->name }}
                                     </option>

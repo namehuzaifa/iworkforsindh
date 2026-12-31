@@ -1,5 +1,24 @@
 @extends('backend.layouts.app')
 
+@section('title')
+    Certificate
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">Certificate</h1>
+        </div>
+        <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('dashboard') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('admin.certificates.index') }}">{{ __('Certificates') }}</a></li>
+                <li class="breadcrumb-item active">Certificate</li>
+            </ol>
+        </div>
+    </div>
+@endsection
+
 @section('style')
     <link
         href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Pinyon+Script&family=Alex+Brush&family=Cinzel:wght@500;700;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;600&display=swap"

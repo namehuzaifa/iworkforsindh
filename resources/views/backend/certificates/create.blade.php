@@ -1,5 +1,24 @@
 @extends('backend.layouts.app')
 
+@section('title')
+    Generate Certificate
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">Generate Certificate</h1>
+        </div>
+        <div class="col-sm-6">
+            <ol class="breadcrumb float-sm-right">
+                <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">{{ __('dashboard') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('admin.certificates.index') }}">{{ __('Certificates') }}</a></li>
+                <li class="breadcrumb-item active">Generate Certificate</li>
+            </ol>
+        </div>
+    </div>
+@endsection
+
 @section('style')
     <link
         href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Pinyon+Script&family=Alex+Brush&family=Cinzel:wght@500;700;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Outfit:wght@300;400;600&display=swap"
@@ -70,8 +89,7 @@
 @section('content')
     <div class="container-fluid">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="mb-0">Generate Certificate</h2>
-            <a href="{{ route('admin.certificates.index') }}" class="btn btn-secondary btn-sm rounded-pill px-3">
+            <a href="{{ route('admin.certificates.index') }}" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i> Back to List
             </a>
         </div>

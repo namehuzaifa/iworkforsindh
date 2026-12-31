@@ -54,7 +54,7 @@ class NewEditedJobAvailableNotification extends Notification
         return (new MailMessage)
             ->subject($subject)
             ->line($message)
-            ->action('Visit Job', url('edited/job/list', ['title' => $this->job->title]))
+            ->action('Visit Job', route('admin.job.edited.index', ['title' => $this->job->title]))
             ->view('mails.email-template', ['content' => $message]);
     }
 
@@ -68,7 +68,7 @@ class NewEditedJobAvailableNotification extends Notification
     {
         return [
             'title' => __('A new edited job is available for approval'),
-            'url' => url('edited/job/list', ['title' => $this->job->title]),
+            'url' => route('admin.job.edited.index', ['title' => $this->job->title]),
         ];
     }
 }

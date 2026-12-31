@@ -35,34 +35,45 @@ use Modules\Location\Entities\Country;
 
 class CandidateController extends Controller {
 
-    public function viewRegions() {
-        $regionCounts = Candidate::select('district', DB::raw('count(*) as total'))
-        ->groupBy('district')
-        ->get();
+    /** What the pages call the candidates without a district. */
+    private const NO_DISTRICT = 'District not defined';
 
-        // dd($regionCounts);
+    /** How many candidates there are in each district. */
+    public function viewRegions()
+    {
+        abort_if(! userCan('candidate.view'), 403);
 
-        // Move "Region not defined" to the last
-        $regionCounts = $regionCounts->map(function ($item) {
-            if (is_null($item->district)) {
-                $item->district = 'Region not defined'; // Replace null with custom text
-            }
-            return $item;
-        })->sortBy(function ($item) {
-            // Move "Region not defined" to the last position
-            return $item->region == 'Region not defined' ? 1 : 0;
-        });
+        $regionCounts = Candidate::toBase()
+            ->selectRaw("nullif(trim(district), '') as name, count(*) as total")
+            ->groupByRaw("nullif(trim(district), '')")
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn ($row) => (object) ['district' => $row->name ?? self::NO_DISTRICT, 'total' => $row->total]);
 
         return view('backend.candidateRegion.index', compact('regionCounts'));
     }
 
-    public function viewRegionDetail($district) {
-        // Handle "district not defined"
-        $districtName = $district === 'District not defined' ? null : $district;
-    
-        $candidates = Candidate::where('district', $districtName)->get();
-    
+    public function viewRegionDetail(Request $request, $district)
+    {
+        abort_if(! userCan('candidate.view'), 403);
+
+        $query = $this->inDistrict($district)->with('user', 'resumes');
+        if ($request->filled('keyword')) {
+            $keyword = trim($request->keyword);
+            $query->whereHas('user', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', "%$keyword%")
+                ->orWhere('email', 'like', "%$keyword%")->orWhere('phone', 'like', "%$keyword%")));
+        }
+        $candidates = $query->latest('id')->paginate(25)->withQueryString();
+
         return view('backend.candidateRegion.detail', compact('candidates', 'district'));
+    }
+
+    /** The old name for "no district" was "Region not defined". */
+    private function inDistrict(string $district)
+    {
+        return in_array($district, [self::NO_DISTRICT, 'Region not defined'], true)
+            ? Candidate::where(fn ($q) => $q->whereNull('district')->orWhereRaw("trim(district) = ''"))
+            : Candidate::where('district', $district);
     }
 
     /**
@@ -768,6 +779,8 @@ class CandidateController extends Controller {
      */
     public function statusChange(Request $request)
     {
+        abort_if(! userCan('candidate.update'), 403);
+
         try {
             $user = User::findOrFail($request->id);
             $user->status = $request->status;
@@ -811,11 +824,33 @@ class CandidateController extends Controller {
         }
     }
 
-    public function candidateExport($type)
+    /**
+     * The candidate list as a file, all of it or one district (?district=).
+     * CSV has no limit, because it is written while it downloads. Excel and
+     * PDF files are built in the server's memory first.
+     */
+    public function candidateExport(Request $request, $type)
     {
-        $name = time().'_candidates.'.$type;
+        abort_if(! userCan('candidate.view'), 403);
+        abort_unless(in_array($type, ['csv', 'xlsx', 'pdf'], true), 404);
+
+        $district = $request->query('district');
+        $query = is_string($district) && $district !== '' ? $this->inDistrict($district) : Candidate::query();
+        $export = new CandidateExport($query);
+        $name = time().'_candidates'.($district ? '_'.Str::slug($district) : '').'.'.$type;
         try {
-            return Excel::download(new CandidateExport, $name);
+            if ($type === 'csv') {
+                return $export->csv($name);
+            }
+
+            $most = CandidateExport::MOST[$type];
+            if ((clone $query)->count() > $most) {
+                flashError(__('This list is too long for :type (at most :most candidates). Choose CSV: it has no limit and opens in Excel.', ['type' => $type === 'pdf' ? 'PDF' : 'Excel', 'most' => number_format($most)]));
+
+                return back();
+            }
+
+            return Excel::download($export, $name);
         } catch (\Exception $e) {
             flashError('An error occurred: '.$e->getMessage());
 

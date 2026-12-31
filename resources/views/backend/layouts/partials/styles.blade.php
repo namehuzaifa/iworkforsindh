@@ -54,15 +54,9 @@
     .select2-results__option[aria-selected=true] {
         display: none;
     }
-
-    .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice {
-        color: #fff;
-        border: 1px solid #fff;
-        background: #007bff;
-        border-radius: 30px;
-    }
-
-    .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove {
-        color: #fff;
-    }
 </style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{{ asset('themes/modern/css/bootstrap-icons.css') }}">
+{{-- the look of the panel: always last --}}
+<link rel="stylesheet" href="{{ asset('backend/css/admin-ui.css') }}?v={{ @filemtime(public_path('backend/css/admin-ui.css')) }}">

@@ -326,54 +326,7 @@
 
 @section('script')
     <script src="{{ asset('backend') }}/plugins/bootstrap-switch/js/bootstrap-switch.min.js"></script>
-    <script>
-        $('.status-switch').on('change', function() {
-            var status = $(this).prop('checked') == true ? 1 : 0;
-            var id = $(this).data('id');
-            $.ajax({
-                type: "GET",
-                dataType: "json",
-                url: '{{ route('candidate.status.change') }}',
-                data: {
-                    'status': status,
-                    'id': id
-                },
-                success: function(response) {
-                    toastr.success(response.message, 'Success');
-                }
-            });
-
-            if (status == 1) {
-                $(`#status_${id}`).text("{{ __('activated') }}")
-            }else{
-                $(`#status_${id}`).text("{{ __('deactivated') }}")
-            }
-        });
-
-        $('.email-verification-switch').on('change', function() {
-            var status = $(this).prop('checked') == true ? 1 : 0;
-            var id = $(this).data('userid');
-
-            $.ajax({
-                type: "GET",
-                dataType: "json",
-                url: '{{ route('company.verify.change') }}',
-                data: {
-                    'status': status,
-                    'id': id
-                },
-                success: function(response) {
-                    toastr.success(response.message, 'Success');
-                }
-            });
-
-            if (status == 1) {
-                $(`#verification_status_${id}`).text("{{ __('verified') }}")
-            }else{
-                $(`#verification_status_${id}`).text("{{ __('unverified') }}")
-            }
-        });
-    </script>
+    @include('backend.candidate.partials.switches')
     <script>
         $(document).ready(function() {
             validate();

@@ -481,6 +481,7 @@
 @section('script')
     <script>
         $(document).ready(function() {
+            if (!$('#title').length) return;
             validate();
             $('#title').keyup(validate);
         });

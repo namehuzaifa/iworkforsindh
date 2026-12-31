@@ -2,13 +2,11 @@
 
 namespace Modules\Contact\Http\Controllers;
 
-use App\Models\Admin;
+use App\Services\Contact\ContactInbox;
 use Illuminate\Contracts\Support\Renderable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Str;
 use Modules\Contact\Entities\Contact;
-use Modules\Contact\Notifications\ContactNotification;
 
 class ContactController extends Controller
 {
@@ -39,48 +37,30 @@ class ContactController extends Controller
      */
     public function store(Request $request)
     {
+        // the errors go back to the form, under each field
+        $data = $request->validate(
+            [
+                'name' => 'required|string|min:3|max:255',
+                'email' => 'required|email|max:255',
+                'subject' => 'required|string|min:5|max:255',
+                'message' => 'required|string|min:10|max:5000',
+                'g-recaptcha-response' => config('captcha.active') ? 'required|captcha' : '',
+            ],
+            [
+                'g-recaptcha-response.required' => 'Please verify that you are not a robot.',
+                'g-recaptcha-response.captcha' => 'Captcha error! try again later or contact site admin.',
+            ],
+        );
+
         try {
-            $request->validate(
-                [
-                    'name' => 'required|min:3',
-                    'email' => 'required',
-                    'subject' => 'required|min:5',
-                    'message' => 'required|min:10',
-                    'g-recaptcha-response' => config('captcha.active') ? 'required|captcha' : '',
-                ],
-                [
-                    'g-recaptcha-response.required' => 'Please verify that you are not a robot.',
-                    'g-recaptcha-response.captcha' => 'Captcha error! try again later or contact site admin.',
-                ],
-            );
-
-            // to form creator first step
-            if (checkMailConfig()) {
-                $name = $request->name;
-                $email = $request->email;
-                $subject = $request->subject;
-                $message = $request->message;
-
-                $contact = [
-                    'name' => $name,
-                    'email' => $email,
-                    'subject' => $subject,
-                    'message' => $message,
-                    'token' => Str::random(12),
-                ];
-
-                Admin::all()->each(function ($admin) use ($contact) {
-                    $admin->notify(new ContactNotification($contact));
-                });
-                flashSuccess(__('your_contact_mail_has_been_sent'));
-            }
-
-            return back();
+            ContactInbox::receive($data, ContactInbox::WEBSITE);
+            flashSuccess(__('your_contact_mail_has_been_sent'));
         } catch (\Exception $e) {
-            flashError('An error occurred: '.$e->getMessage());
-
-            return back();
+            report($e);
+            flashError(__('Messages cannot be sent right now. Please try again later.'));
         }
+
+        return back();
     }
 
     /**

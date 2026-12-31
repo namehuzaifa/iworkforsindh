@@ -1,19 +1,26 @@
 @extends('backend.layouts.app')
 
+@section('title')
+    {{ __('Courses') }}
+@endsection
+
+@section('breadcrumbs')
+    <div class="row mb-2">
+        <div class="col-sm-6">
+            <h1 class="m-0">{{ __('Courses') }}</h1>
+        </div>
+        <div class="col-sm-6">
+            <div class="text-sm-right">
+                <a href="{{ route('courses.index') }}" target="_blank" class="btn btn-default"><i class="bi bi-box-arrow-up-right"></i> View Courses</a>
+            </div>
+        </div>
+    </div>
+@endsection
+
 @section('content')
     
-    <div class="container">
+    <div class="card ui-panel">
        
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 class="mb-0">Courses</h2>
-
-            <a href="{{ route('courses.index') }}"
-            target="_blank"
-            class="fw-semibold text-decoration-none view">
-                View Courses
-            </a>
-        </div>
-
         <div class="mb-4">
             <div class="btn-group" role="group" aria-label="Course Status Filter">
                 <a href="{{ route('admin.courses.index', ['status' => 'all']) }}" class="btn btn-{{ request('status') == 'all' || !request('status') ? 'primary' : 'outline-primary' }}">All</a>

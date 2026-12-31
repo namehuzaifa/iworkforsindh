@@ -2,15 +2,14 @@
 
 namespace App\Services\API\Website;
 
-use App\Models\Admin;
+use App\Services\Contact\ContactInbox;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Str;
-use Modules\Contact\Notifications\ContactNotification;
 
 /**
  * POST /api/contact: the website's contact form for the app. Same fields and
- * rules as the form; the message is emailed to every admin, as the form does.
+ * rules as the form; the message goes to Admin > Contact messages and by email
+ * to every admin, as the form does.
  * The website's reCAPTCHA can't be shown in the app, so the route is rate
  * limited instead.
  */
@@ -33,25 +32,8 @@ class ContactService
             ], 422);
         }
 
-        if (! checkMailConfig()) {
-            return response()->json([
-                'status' => false,
-                'message' => __('Messages cannot be sent right now. Please try again later.'),
-            ], 503);
-        }
-
-        $contact = [
-            'name' => $request->input('name'),
-            'email' => $request->input('email'),
-            'subject' => $request->input('subject'),
-            'message' => $request->input('message'),
-            'token' => Str::random(12),
-        ];
-
         try {
-            Admin::all()->each(function ($admin) use ($contact) {
-                $admin->notify(new ContactNotification($contact));
-            });
+            ContactInbox::receive($validator->validated(), ContactInbox::APP);
         } catch (\Throwable $e) {
             report($e);
 
