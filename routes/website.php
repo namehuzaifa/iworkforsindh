@@ -334,8 +334,8 @@ Route::controller(GlobalController::class)->group(function () {
     Route::get('/check/username/{name}', 'checkUsername');
     Route::get('/translated/texts', 'fetchCurrentTranslatedText');
     Route::get('/lang/{lang}', 'changeLanguage');
-    Route::get('/migrate/data', 'migrateData');
-    Route::get('/optimize-clear', 'optimizeClear')->name('app.optimize-clear');
+    Route::get('/migrate/data', 'migrateData')->middleware('auth:admin');
+    Route::get('/optimize-clear', 'optimizeClear')->middleware('auth:admin')->name('app.optimize-clear');
     Route::post('/ckeditor/upload', 'ckeditorImageUpload')->name('ckeditor.upload');
 });
 

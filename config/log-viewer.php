@@ -53,7 +53,12 @@ return [
         'attributes' => [
             'prefix' => 'log-viewer',
 
-            'middleware' => env('ARCANEDEV_LOGVIEWER_MIDDLEWARE') ? explode(',', env('ARCANEDEV_LOGVIEWER_MIDDLEWARE')) : null,
+            // the logs hold people's details: only a signed-in admin opens them, whatever .env says
+            'middleware' => array_values(array_unique(array_merge(
+                ['web'],
+                array_filter(explode(',', (string) env('ARCANEDEV_LOGVIEWER_MIDDLEWARE'))),
+                ['auth:admin', 'can:setting.view']
+            ))),
         ],
     ],
 
